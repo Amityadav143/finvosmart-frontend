@@ -22,6 +22,7 @@ import { SalarySetupModal } from '@/components/payroll/SalarySetupModal'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { inr, stateName } from '@/lib/money'
 import type { SalarySetupRow } from '@/types/payroll'
+import { LoadError } from '@/components/ui/LoadError'
 
 const PREPARE = ['PAYROLL_PROCESS', 'PAYROLL_ADMIN']
 
@@ -29,7 +30,7 @@ export default function SalarySetupPage() {
   const qc = useQueryClient()
   const { canAny } = usePermissions()
   const allowed = canAny(...PREPARE)
-  const { data, isLoading, isError } = useQuery({ queryKey: ['payroll-setups'], queryFn: payrollApi.setups, enabled: allowed })
+  const { data, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['payroll-setups'], queryFn: payrollApi.setups, enabled: allowed })
   const [editing, setEditing] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [onlyMissing, setOnlyMissing] = useState(false)
@@ -101,7 +102,7 @@ export default function SalarySetupPage() {
       </div>
 
       {isError ? (
-        <div className="card text-sm" style={{ color: '#dc2626' }}>Salary set-ups couldn't be loaded. Check your connection and try again.</div>
+        <LoadError error={loadError} what="Salary set-ups" onRetry={() => reloadList()} />
       ) : (
         <DataTable columns={columns} data={rows} loading={isLoading} keyExtractor={r => r.employeeId} onRowClick={r => setEditing(r.employeeId)}
           emptyMessage={search ? 'Nobody matches.' : onlyMissing ? 'Everyone has a salary set-up.' : 'No employees yet. Add employees under People → Employees first.'} />

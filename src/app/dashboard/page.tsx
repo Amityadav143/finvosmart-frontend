@@ -28,6 +28,7 @@ import { usePermissions } from '@/lib/hooks/usePermissions'
 import { formatDate } from '@/lib/utils'
 import { inr } from '@/lib/money'
 import type { DashAction, DashboardSummary, DashDeadline } from '@/types/dashboard'
+import { LoadError } from '@/components/ui/LoadError'
 
 const n = (x: unknown) => Number(x ?? 0)
 
@@ -37,7 +38,7 @@ const rupees = (x: unknown) => new Intl.NumberFormat('en-IN', { style: 'currency
 export default function DashboardPage() {
   const { user } = useAuthStore()
   const { isDark } = useTheme()
-  const { data, isLoading, isError, refetch, isFetching } = useQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.summary, staleTime: 60_000 })
+  const { data, isLoading, isError, refetch, isFetching, error: loadError } = useQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.summary, staleTime: 60_000 })
 
   const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }))
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
@@ -60,7 +61,7 @@ export default function DashboardPage() {
       <OnboardingChecklist companyName={user?.companyName} />
       <SectorTiles />
 
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The dashboard couldn't be loaded. Check your connection and refresh.</div>}
+      {isError && <LoadError error={loadError} what="The dashboard" onRetry={() => refetch()} />}
       {isLoading && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading your numbers…</div>}
 
       {data && (

@@ -37,6 +37,7 @@ import type { ItemPreset } from '@/types/industry'
 import { useExtraFields, ExtraFields } from '@/components/industry/ExtraFields'
 import { useIndustry } from '@/lib/hooks/useIndustry'
 import { documentsAllowed } from '@/lib/billing/documentsGate'
+import { LoadError } from '@/components/ui/LoadError'
 
 type Form = { itemCode: string; itemName: string; category: string; hsnSacCode: string; unit: string; purchasePrice: string
   sellingPrice: string; gstRate: string; reorderLevel: string; description: string; active: boolean; openingStock: string
@@ -85,7 +86,7 @@ export default function InventoryItemsPage() {
     if (p.get('new') === '1' && canAny('INVENTORY_CREATE', 'INVENTORY_ADMIN')) setEditing('new')
   })
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError: listFailed, error: listError, refetch: reloadList } = useQuery({
     queryKey: ['inv-items', page, q, category],
     queryFn: () => inventoryApi.items.list({ page, size: 20, q: q || undefined, category: category || undefined }),
   })
@@ -275,7 +276,7 @@ export default function InventoryItemsPage() {
 
       <DataTable columns={columns} data={data?.content ?? []} loading={isLoading} keyExtractor={i => i.id}
         emptyMessage="No items match."
-        empty={q || category ? undefined : (
+        empty={listFailed ? <LoadError error={listError} what={things} onRetry={() => reloadList()} /> : q || category ? undefined : (
           <EmptyState compact icon={Boxes} title={`No ${things.toLowerCase()} yet`}
             description="Add what you sell or keep in stock, with its HSN code and GST rate — invoices then fill in prices and tax for you, stock moves with your invoices and bills, and low stock is flagged."
             action={canAny('INVENTORY_CREATE', 'INVENTORY_ADMIN') ? { label: thing === 'Item' ? 'Add an item' : `Add a ${thing.toLowerCase()}`, onClick: () => setEditing('new') } : undefined}

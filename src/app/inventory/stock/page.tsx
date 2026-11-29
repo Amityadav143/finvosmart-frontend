@@ -24,6 +24,7 @@ import { formatDate } from '@/lib/utils'
 import { inr } from '@/lib/money'
 import { MOVEMENT_LABEL, qty } from '@/lib/inventory'
 import type { MovementType, StockLedgerRow } from '@/types'
+import { LoadError } from '@/components/ui/LoadError'
 
 /** Where a movement came from: a link to the invoice or bill that made it, or its reference. */
 function Reference({ m }: { m: StockLedgerRow }) {
@@ -54,7 +55,7 @@ function StockLedger() {
   const itemId = params.get('item') || undefined
   const [type, setType] = useState<'' | MovementType>('')
   const [page, setPage] = useState(0)
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({
     queryKey: ['stock-ledger', itemId, type, page],
     queryFn: () => inventoryApi.movements.list({ itemId, type: type || undefined, page, size: 50 }),
   })
@@ -120,7 +121,7 @@ function StockLedger() {
         ))}
       </div>
 
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The stock ledger couldn't be loaded.</div>}
+      {isError && <LoadError error={loadError} what="The stock ledger" onRetry={() => reloadList()} />}
       <div className="table-wrap">
         <table className="w-full text-sm">
           <thead><tr style={{ borderBottom: '1px solid var(--border)' }}>

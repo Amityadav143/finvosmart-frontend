@@ -17,10 +17,11 @@ import { ArrowLeft } from 'lucide-react'
 import { invoicingApi } from '@/lib/api/invoicing'
 import { InvoiceForm } from '@/components/invoicing/InvoiceForm'
 import { SkeletonCard } from '@/components/ui/Skeleton'
+import { LoadError } from '@/components/ui/LoadError'
 
 export default function EditInvoicePage() {
   const { id } = useParams<{ id: string }>()
-  const { data: invoice, isLoading, isError } = useQuery({ queryKey: ['invoice', id], queryFn: () => invoicingApi.get(id) })
+  const { data: invoice, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['invoice', id], queryFn: () => invoicingApi.get(id) })
   return (
     <div className="space-y-4">
       <div>
@@ -28,7 +29,7 @@ export default function EditInvoicePage() {
         <h1 className="page-title mt-1">Edit draft {invoice?.invoiceNumber ?? ''}</h1>
       </div>
       {isLoading && <SkeletonCard lines={6} />}
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>This invoice couldn't be loaded.</div>}
+      {isError && <LoadError error={loadError} what="This invoice" onRetry={() => reloadList()} />}
       {invoice && invoice.status !== 'DRAFT' && (
         <div className="card text-sm">Only drafts can be edited. To correct an issued invoice, create a credit note or debit note.</div>
       )}

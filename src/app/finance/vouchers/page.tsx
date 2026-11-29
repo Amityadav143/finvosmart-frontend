@@ -26,6 +26,7 @@ import { formatDate } from '@/lib/utils'
 import type { JournalEntry, JournalEntryType } from '@/types'
 import { useUrlParams } from '@/lib/hooks/useUrlParams'
 import { DocumentReview } from '@/components/ca/DocumentReview'
+import { LoadError } from '@/components/ui/LoadError'
 
 const TYPES: { value: '' | JournalEntryType; label: string }[] = [
   { value: '', label: 'All' }, { value: 'JOURNAL', label: 'Journal' }, { value: 'RECEIPT', label: 'Receipts' },
@@ -53,7 +54,7 @@ export default function JournalEntriesPage() {
     if (o) { setType(''); setPage(0); setOpen(o); setFocus(o) }
   })
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({
     queryKey: ['journal-entries', type, page],
     queryFn: () => financeApi.journalEntries.list({ type: type || undefined, page, size: 25 }),
   })
@@ -102,7 +103,7 @@ export default function JournalEntriesPage() {
         ))}
       </div>
 
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The journal couldn't be loaded.</div>}
+      {isError && <LoadError error={loadError} what="The journal" onRetry={() => reloadList()} />}
       {focused && !onPage && (
         <div className="card" data-testid="focused-entry">
           <div className="flex items-center justify-between gap-3 flex-wrap" style={{ marginBottom: '10px' }}>

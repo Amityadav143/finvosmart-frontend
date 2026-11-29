@@ -18,6 +18,7 @@ import { Building2, Globe, Phone, Mail, Save } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useSearchParams } from 'next/navigation'
 import { PaymentSettings } from '@/components/settings/PaymentSettings'
+import { DocumentBranding } from '@/components/settings/DocumentBranding'
 import { apiError } from '@/lib/utils'
 import { useExtraFields, ExtraFields } from '@/components/industry/ExtraFields'
 import { usePermissions } from '@/lib/hooks/usePermissions'
@@ -47,6 +48,8 @@ function validate(f: Form): string | null {
 
 function CompanySettings(){
   const qc = useQueryClient()
+  const { can: may } = usePermissions()
+  const canEditCompany = may('SETTINGS_COMPANY')
   const params = useSearchParams()
   const [tab, setTab] = useState<typeof TABS[number]>(params.get('tab') === 'payments' ? 'Payments & invoices' : 'General')
   const [form, setForm] = useState<Form>(EMPTY)
@@ -155,6 +158,7 @@ function CompanySettings(){
       {company && tab==='General' && <BusinessSectorsCard />}
       {company && tab==='General' && <CompanyDetails companyId={company.id} />}
 
+      {company && tab==='Payments & invoices' && <DocumentBranding canEdit={canEditCompany}/>}
       {company && tab==='Payments & invoices' && <PaymentSettings/>}
 
       {company && tab==='Financial' && (

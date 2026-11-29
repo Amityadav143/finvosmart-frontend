@@ -32,6 +32,7 @@ import type { Invoice, InvoicePaymentRecord } from '@/types'
 import { DocumentReview } from '@/components/ca/DocumentReview'
 import { PdfViewer } from '@/components/pdf/PdfViewer'
 import { documentsAllowed, useDocumentsGate } from '@/lib/billing/documentsGate'
+import { LoadError } from '@/components/ui/LoadError'
 
 const errText = (e: any, fallback: string) => apiError(e, fallback)
 
@@ -74,7 +75,7 @@ function InvoiceDetail() {
   const [pdf, setPdf] = useState<Blob | null>(null)
   const [pdfFailed, setPdfFailed] = useState(false)
 
-  const { data: inv, isLoading, isError } = useQuery({ queryKey: ['invoice', id], queryFn: () => invoicingApi.get(id) })
+  const { data: inv, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['invoice', id], queryFn: () => invoicingApi.get(id) })
   const { data: payments = [] } = useQuery({ queryKey: ['invoice-payments', id], queryFn: () => invoicingApi.payments(id), enabled: !!inv && inv.status !== 'DRAFT' })
 
   // the PDF exactly as the customer gets it (refreshes when the invoice changes), drawn on the page by pdf.js
@@ -114,7 +115,7 @@ function InvoiceDetail() {
   const linksLocked = useDocumentsGate(g => g.locked)
 
   if (isLoading) return <SkeletonCard lines={8} />
-  if (isError || !inv) return <div className="card text-sm" style={{ color: '#dc2626' }}>This invoice couldn't be loaded. It may not exist, or you may not have access.</div>
+  if (isError || !inv) return <LoadError error={loadError} what="This invoice" onRetry={() => reloadList()} />
 
   const issued = !['DRAFT', 'CANCELLED'].includes(inv.status)
   const opening = inv.invoiceType === 'OPENING_BALANCE'

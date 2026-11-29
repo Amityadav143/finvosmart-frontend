@@ -27,6 +27,7 @@ import { formatDate, apiError } from '@/lib/utils'
 import { inr, todayIST } from '@/lib/money'
 import { BILL_TYPE_LABEL, ITC_STATUS, billBadge, billStatusLabel, fyStart } from '@/lib/purchases'
 import type { Bill, PayablesSummary } from '@/types/purchases'
+import { LoadError } from '@/components/ui/LoadError'
 
 type Filter = 'all' | 'unpaid' | 'overdue' | 'drafts' | 'expenses' | 'credit' | 'paid'
 const FILTERS: { key: Filter; label: string }[] = [
@@ -54,7 +55,7 @@ export default function PurchasesPage() {
   const today = todayIST()
 
   const { data: summary } = useSummary()
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({
     queryKey: ['bills', filter, page, q],
     queryFn: () => billsApi.list({ page, size: 20, q: q || undefined, ...params(filter) }),
   })
@@ -221,7 +222,7 @@ export default function PurchasesPage() {
       </div>
 
       {isError ? (
-        <div className="card text-sm" style={{ color: '#dc2626' }}>Bills couldn't be loaded. Check your connection and try again.</div>
+        <LoadError error={loadError} what="Bills" onRetry={() => reloadList()} />
       ) : (
         <DataTable columns={columns} data={data?.content ?? []} loading={isLoading} keyExtractor={b => b.id}
           onRowClick={b => router.push(`/purchases/bills/${b.id}`)}

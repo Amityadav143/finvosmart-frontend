@@ -32,6 +32,7 @@ import { MSME_ACTIVITIES, MSME_CATEGORIES, TDS_NATURES, errText, msmeCovered } f
 import type { Vendor } from '@/types'
 import { useExtraFields, ExtraFields } from '@/components/industry/ExtraFields'
 import { useIndustry } from '@/lib/hooks/useIndustry'
+import { LoadError } from '@/components/ui/LoadError'
 
 const BLANK: VendorInput = {
   name: '', gstin: '', pan: '', contactPerson: '', email: '', phone: '', billingAddress: '', city: '', state: '',
@@ -58,7 +59,7 @@ function VendorsInner() {
     if (id) vendorsApi.get(id).then(v => setEditing(v)).catch(e => toast.error(errText(e, 'That supplier could not be opened')))
   }, [params])
 
-  const { data, isLoading } = useQuery({ queryKey: ['vendors', q, page], queryFn: () => vendorsApi.list({ size: 25, page, q: q || undefined }) })
+  const { data, isLoading, isError: listFailed, error: listError, refetch: reloadList } = useQuery({ queryKey: ['vendors', q, page], queryFn: () => vendorsApi.list({ size: 25, page, q: q || undefined }) })
   const vendors = data?.content ?? []
 
   const columns = [
@@ -95,7 +96,7 @@ function VendorsInner() {
       <SearchInput value={search} onChange={v => { setSearch(v); setPage(0) }} placeholder="Search by name, email or GSTIN…" className="w-72" />
       <DataTable columns={columns} data={vendors} loading={isLoading} keyExtractor={(v: Vendor) => v.id} onRowClick={v => setEditing(v)}
         emptyMessage="No suppliers match."
-        empty={search ? undefined : (
+        empty={listFailed ? <LoadError error={listError} what="Suppliers" onRetry={() => reloadList()} /> : search ? undefined : (
           <EmptyState compact icon={Truck} title="No suppliers yet"
             description="Add the businesses you buy from — with their Udyam (MSME) status, Finvosmart tracks the 45-day pay-by date for you. You can also add them as you enter bills."
             action={canAny('PROCUREMENT_CREATE', 'FINANCE_CREATE') ? { label: 'Add a supplier', onClick: () => setEditing('new') } : undefined}

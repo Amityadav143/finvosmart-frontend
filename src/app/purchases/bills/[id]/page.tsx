@@ -31,6 +31,7 @@ import { BILL_TYPE_LABEL, ITC_STATUS, billBadge, billStatusLabel, errText } from
 import type { Bill, BillPaymentRecord } from '@/types/purchases'
 import { DocumentReview } from '@/components/ca/DocumentReview'
 import { BillAttachments } from '@/components/purchases/BillAttachments'
+import { LoadError } from '@/components/ui/LoadError'
 
 export default function BillDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -40,7 +41,7 @@ export default function BillDetailPage() {
   const [modal, setModal] = useState<'pay' | 'credit' | 'cancel' | 'delete' | 'release' | null>(null)
   const [voiding, setVoiding] = useState<BillPaymentRecord | null>(null)
 
-  const { data: bill, isLoading, isError } = useQuery({ queryKey: ['bill', id], queryFn: () => billsApi.get(id) })
+  const { data: bill, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['bill', id], queryFn: () => billsApi.get(id) })
   const { data: payments = [] } = useQuery({ queryKey: ['bill-payments', id], queryFn: () => billsApi.payments(id), enabled: !!bill && bill.status !== 'DRAFT' })
   const { data: accounts = [] } = useQuery({ queryKey: ['bill-accounts'], queryFn: billsApi.accounts, staleTime: 300_000 })
   const { data: credits = [] } = useQuery({ queryKey: ['bill-credits', id], queryFn: () => billsApi.openCreditNotes(id),
@@ -57,7 +58,7 @@ export default function BillDetailPage() {
   const record = useMutation({ mutationFn: () => billsApi.record(id), onSuccess: b => { refresh(b); toast.success(`${b.referenceNumber} recorded in your books`) }, onError: (e: any) => toast.error(errText(e, 'Could not record the bill')) })
 
   if (isLoading) return <SkeletonCard lines={8} />
-  if (isError || !bill) return <div className="card text-sm" style={{ color: '#dc2626' }}>This bill couldn't be loaded. It may not exist, or you may not have access.</div>
+  if (isError || !bill) return <LoadError error={loadError} what="This bill" onRetry={() => reloadList()} />
 
   const cn = bill.billType === 'CREDIT_NOTE'
   const open = bill.status === 'OPEN' || bill.status === 'PARTIAL'

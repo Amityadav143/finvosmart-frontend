@@ -24,6 +24,7 @@ import { apiError, formatDate } from '@/lib/utils'
 import { inr } from '@/lib/money'
 import { IMS_LABEL, ITC_LINE, errText } from '@/lib/purchases'
 import type { ItcLine, ItcLineStatus, ItcReport } from '@/types/purchases'
+import { LoadError } from '@/components/ui/LoadError'
 
 const ORDER: ItcLineStatus[] = ['MISMATCH', 'ONLY_IN_2B', 'ONLY_IN_BOOKS', 'PROBABLE', 'NOT_AVAILABLE', 'MATCHED', 'OTHER']
 const KIND: Record<string, string> = {
@@ -39,7 +40,7 @@ function GstCreditCheckPageContent() {
 
   const { data: statements = [] } = useQuery({ queryKey: ['itc-statements'], queryFn: itcApi.statements })
   useEffect(() => { if (!period && statements.length) setPeriod(statements[0].period) }, [statements, period])
-  const { data: report, isLoading, isError } = useQuery({ queryKey: ['itc-report', period], queryFn: () => itcApi.report(period), enabled: !!period })
+  const { data: report, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['itc-report', period], queryFn: () => itcApi.report(period), enabled: !!period })
 
   const after = (r: ItcReport, msg: string) => {
     qc.setQueryData(['itc-report', r.statement.period], r)
@@ -127,7 +128,7 @@ function GstCreditCheckPageContent() {
         <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>No statement uploaded yet. Once you upload one, each bill in your books shows whether its GST credit is on GSTR-2B.</div>
       )}
       {isLoading && period && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The check for this month couldn't be loaded.</div>}
+      {isError && <LoadError error={loadError} what="The check for this month" onRetry={() => reloadList()} />}
 
       {report && s && (
         <>

@@ -510,9 +510,11 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
           {lines.map((l, i) => {
             const r = totals.value?.lines[lines.filter(x => x.description.trim() || x.unitPrice !== '').indexOf(l)]
             return (
-              <div key={l.key} className="grid grid-cols-12 gap-2 items-start pb-3" style={{ borderBottom: '1px solid var(--border)' }}>
-                <div className="col-span-12 md:col-span-3">
-                  {i === 0 && <label className="label">Description</label>}
+              // one row on wide screens, each column as wide as it needs (a large amount never runs into the GST column);
+              // stacked on narrower ones, every line with its labels
+              <div key={l.key} data-testid="bill-line" className="grid grid-cols-12 gap-2 items-start pb-3 xl:grid-cols-[minmax(11rem,1fr)_minmax(9rem,12rem)_6.5rem_6rem_7.5rem_5rem_6rem_minmax(9rem,auto)_2.5rem]" style={{ borderBottom: '1px solid var(--border)' }}>
+                <div className="col-span-12 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Description</label>
                   <ItemPicker value={l.description} price="purchase" placeholder="Item, service or expense" label={`Line ${i + 1} description`}
                     onChange={v => setLine(l.key, { description: v })}
                     onPick={it => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '', unit: it.unit ?? '',
@@ -521,47 +523,47 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
                   {l.itemId && <LinkedItem itemId={l.itemId} quantity={l.quantity} onUnlink={() => setLine(l.key, { itemId: undefined, byBatch: false, batchNo: '', expiry: '', mrp: '' })} />}
 
                 </div>
-                <div className="col-span-6 md:col-span-2">
-                  {i === 0 && <label className="label">Book to</label>}
+                <div className="col-span-12 sm:col-span-6 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Book to</label>
                   <select className="input h-10 text-sm" value={l.accountCode || defaultAccount} onChange={e => setLine(l.key, { accountCode: e.target.value })} aria-label="Account">
                     {accounts.map(a => <option key={a.code} value={a.code}>{a.name}</option>)}
                     {!accounts.some(a => a.code === (l.accountCode || defaultAccount)) && <option value={l.accountCode || defaultAccount}>{l.accountCode || defaultAccount}</option>}
                   </select>
                 </div>
-                <div className="col-span-6 md:col-span-1">
-                  {i === 0 && <label className="label">HSN/SAC</label>}
+                <div className="col-span-6 sm:col-span-3 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>HSN/SAC</label>
                   <input className="input h-10 font-mono" value={l.hsnSacCode} maxLength={8} inputMode="numeric" onChange={e => setLine(l.key, { hsnSacCode: e.target.value.replace(/\D/g, '') })} />
                 </div>
-                <div className="col-span-3 md:col-span-1">
-                  {i === 0 && <label className="label">Qty</label>}
+                <div className="col-span-6 sm:col-span-3 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Qty</label>
                   <input className="input h-10 text-right" value={l.quantity} inputMode="decimal" onChange={e => setLine(l.key, { quantity: e.target.value })} />
                 </div>
-                <div className="col-span-3 md:col-span-1">
-                  {i === 0 && <label className="label">Rate (₹)</label>}
+                <div className="col-span-6 sm:col-span-3 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Rate (₹)</label>
                   <input className="input h-10 text-right" value={l.unitPrice} inputMode="decimal" placeholder="0.00" onChange={e => setLine(l.key, { unitPrice: e.target.value })} />
                 </div>
-                <div className="col-span-3 md:col-span-1">
-                  {i === 0 && <label className="label">Disc %</label>}
+                <div className="col-span-6 sm:col-span-2 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Disc %</label>
                   <input className="input h-10 text-right" value={l.discountPct} inputMode="decimal" placeholder="0" onChange={e => setLine(l.key, { discountPct: e.target.value })} />
                 </div>
-                <div className="col-span-3 md:col-span-1">
-                  {i === 0 && <label className="label">GST</label>}
+                <div className="col-span-6 sm:col-span-2 xl:col-span-1 min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>GST</label>
                   <select className="input h-10" value={l.gstRate} onChange={e => setLine(l.key, { gstRate: e.target.value })}>
                     {GST_RATE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.value}%</option>)}
                     {!GST_RATE_OPTIONS.some(o => o.value === l.gstRate) && <option value={l.gstRate}>{l.gstRate}%</option>}
                   </select>
                 </div>
-                <div className="col-span-10 md:col-span-1 text-right">
-                  {i === 0 && <label className="label">Amount</label>}
-                  <p className="font-mono text-sm h-10 flex items-center justify-end">{r ? inr(rcm ? r.taxable : r.total) : '—'}</p>
+                <div className="col-span-9 sm:col-span-4 xl:col-span-1 text-right min-w-0">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Amount</label>
+                  <p className="font-mono text-sm h-10 flex items-center justify-end whitespace-nowrap tabular-nums" data-testid="line-amount">{r ? inr(rcm ? r.taxable : r.total) : '—'}</p>
                 </div>
-                <div className="col-span-2 md:col-span-1 flex justify-end">
-                  {i === 0 && <label className="label">&nbsp;</label>}
+                <div className="col-span-3 sm:col-span-1 xl:col-span-1 flex flex-col items-end">
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'} aria-hidden>&nbsp;</label>
                   <button type="button" className="btn-icon w-9 h-10" aria-label="Remove line" disabled={lines.length === 1}
                     onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={14} /></button>
                 </div>
                 {l.itemId && stockKind && (
-                  <div className="col-span-12 -mt-1">
+                  <div className="col-span-12 xl:col-span-full -mt-1">
                     <BatchEntry itemId={l.itemId} kept={l.byBatch} batchNo={l.batchNo} expiry={l.expiry} mrp={l.mrp} kind={stockKind}
                       onChange={patch => setLine(l.key, patch)} onKeptByBatch={yes => setLine(l.key, { byBatch: yes })} />
                   </div>

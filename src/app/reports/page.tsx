@@ -20,6 +20,7 @@ import { useTheme } from '@/lib/context/ThemeContext'
 import { formatDate, csvCell, downloadBlob } from '@/lib/utils'
 import { inr } from '@/lib/money'
 import type { DashAnalytics, DashBucket, DashNamed } from '@/types/dashboard'
+import { LoadError } from '@/components/ui/LoadError'
 
 const n = (x: unknown) => Number(x ?? 0)
 const rupees = (x: unknown) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Math.round(n(x)))
@@ -31,7 +32,7 @@ const LEAD_LABEL: Record<string, string> = {
 export default function AnalyticsPage() {
   const [months, setMonths] = useState<3 | 6 | 12>(12)
   const { isDark } = useTheme()
-  const { data, isLoading, isError, isFetching } = useQuery({
+  const { data, isLoading, isError, isFetching, error: loadError, refetch: reloadList } = useQuery({
     queryKey: ['analytics', months], queryFn: () => dashboardApi.analytics(months), placeholderData: prev => prev,
   })
   const bar = isDark ? SERIES.dark.invoiced : SERIES.light.invoiced
@@ -59,7 +60,7 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>Analytics couldn't be loaded. Check your connection and try again.</div>}
+      {isError && <LoadError error={loadError} what="Analytics" onRetry={() => reloadList()} />}
       {isLoading && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}
 
       {data && (

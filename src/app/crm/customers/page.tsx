@@ -34,6 +34,7 @@ import { checkGstin } from '@/lib/gstin'
 import { apiError } from '@/lib/utils'
 import { useExtraFields, ExtraFields } from '@/components/industry/ExtraFields'
 import { useIndustry } from '@/lib/hooks/useIndustry'
+import { LoadError } from '@/components/ui/LoadError'
 
 interface Form {
   name: string; email: string; phone: string; gstin: string; creditLimit: string; customerType: string
@@ -101,7 +102,7 @@ export default function CustomersPage() {
     const id = p.get('open')
     if (id) crmApi.customers.get(id).then(c => { setEditing(c); setForm(fromCustomer(c)) }).catch(e => toast.error(apiError(e, 'That customer could not be opened')))
   })
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError: listFailed, error: listError, refetch: reloadList } = useQuery({
     queryKey: ['customers', page, q],
     queryFn: () => crmApi.customers.list({ page, size: 20, q: q || undefined }),
   })
@@ -202,7 +203,7 @@ export default function CustomersPage() {
       </div>
 
       <DataTable columns={columns} data={rows} loading={isLoading} keyExtractor={c => c.id} emptyMessage="No customers match."
-        empty={q ? undefined : (
+        empty={listFailed ? <LoadError error={listError} what={many} onRetry={() => reloadList()} /> : q ? undefined : (
           <EmptyState compact icon={Users} title={`No ${many.toLowerCase()} yet`}
             description="Add the people and businesses you bill. With a GSTIN, the state and the right tax split come in by themselves."
             action={canCreate ? { label: `Add a ${one.toLowerCase()}`, onClick: () => { setForm({ ...BLANK_CUST }); setShowCreate(true) } } : undefined}

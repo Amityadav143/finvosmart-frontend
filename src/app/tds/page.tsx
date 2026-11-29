@@ -21,11 +21,12 @@ import { Notice } from '@/components/invoicing/InvoiceForm'
 import { formatDate } from '@/lib/utils'
 import { inr, todayIST } from '@/lib/money'
 import { addDays, quarterOf } from '@/lib/purchases'
+import { LoadError } from '@/components/ui/LoadError'
 
 function TdsRegisterPageContent() {
   const [anchor, setAnchor] = useState(todayIST())
   const q = useMemo(() => quarterOf(anchor), [anchor])
-  const { data: reg, isLoading, isError } = useQuery({ queryKey: ['tds-register', q.from, q.to], queryFn: () => tdsRegisterApi.register(q.from, q.to) })
+  const { data: reg, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['tds-register', q.from, q.to], queryFn: () => tdsRegisterApi.register(q.from, q.to) })
   const today = todayIST()
 
   return (
@@ -44,7 +45,7 @@ function TdsRegisterPageContent() {
       </div>
 
       {isLoading && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The register couldn't be loaded.</div>}
+      {isError && <LoadError error={loadError} what="The register" onRetry={() => reloadList()} />}
 
       {reg && (
         <>

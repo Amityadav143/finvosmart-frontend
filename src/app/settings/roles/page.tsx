@@ -16,6 +16,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronDown, ChevronRight, Shield, X } from 'lucide-react'
 import { api } from '@/lib/api/client'
 import type { ApiResponse } from '@/types'
+import { LoadError } from '@/components/ui/LoadError'
 
 interface RoleInfo { name: string; displayName: string | null; system: boolean; users: number; permissions: string[] }
 
@@ -143,7 +144,7 @@ const PERMISSION_GROUPS = [
 ]
 
 export default function RolesPage() {
-  const { data: roles = [], isLoading, isError } = useQuery({
+  const { data: roles = [], isLoading, isError, error: loadError, refetch: reloadList } = useQuery({
     queryKey: ['admin-roles'],
     queryFn: async () => (await api.get<ApiResponse<RoleInfo[]>>('/admin/roles')).data.data ?? [],
   })
@@ -174,7 +175,7 @@ export default function RolesPage() {
       </div>
 
       {isLoading && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The roles couldn't be loaded.</div>}
+      {isError && <LoadError error={loadError} what="The roles" onRetry={() => reloadList()} />}
 
       {roles.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">

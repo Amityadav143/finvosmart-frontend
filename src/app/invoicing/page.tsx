@@ -32,6 +32,7 @@ import { DOC_LABEL, STATUS_LABEL, inr, todayIST } from '@/lib/money'
 import type { Invoice } from '@/types'
 import { useIndustry } from '@/lib/hooks/useIndustry'
 import { documentsAllowed } from '@/lib/billing/documentsGate'
+import { LoadError } from '@/components/ui/LoadError'
 
 const FILTERS: { status: string; label: string; icon: any; color: string; count: (s: any) => number }[] = [
   { status: 'OVERDUE', label: 'Overdue',   icon: AlertTriangle, color: '#dc2626', count: s => s?.overdue ?? 0 },
@@ -59,7 +60,7 @@ export default function InvoicingPage() {
   const [type, setType] = useState('')
   const query = useDebounce(search, 350)
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['invoices', page, status, type, query],
     queryFn: () => invoicingApi.list({ page, size: 20, status: status || undefined, invoiceType: type || undefined, query: query || undefined }),
   })
@@ -195,7 +196,7 @@ export default function InvoicingPage() {
       </div>
 
       {isError ? (
-        <div className="card text-sm" style={{ color: '#dc2626' }}>Invoices couldn't be loaded. Check your connection and try again.</div>
+        <LoadError error={error} what="Invoices" onRetry={() => refetch()} />
       ) : (
         <DataTable columns={columns} data={data?.content ?? []} loading={isLoading} keyExtractor={inv => inv.id}
           onRowClick={inv => router.push(`/invoicing/${inv.id}`)}

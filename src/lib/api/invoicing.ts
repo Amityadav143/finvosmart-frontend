@@ -94,6 +94,27 @@ export interface CompanyPaymentSettings {
   razorpay?: { connected: boolean; keyId?: string; webhookSecretSet: boolean; webhookUrl: string; webhookEvents: string; encryptionReady: boolean }
 }
 
+/** The logo and the footer line on the company's documents (Settings → Company → Payments & invoices), on every plan. */
+export interface CompanyDocumentSettings {
+  showLogo: boolean; hasLogo: boolean; logoId: string | null
+  footer: string | null; draftFooter: string | null
+  /** What prints when no footer of its own is set. */
+  standardFooter: string; maxFooter: number
+}
+
+export const companyDocumentsApi = {
+  get: async () => (await api.get<ApiResponse<CompanyDocumentSettings>>('/admin/company/documents')).data.data!,
+  save: async (d: { showLogo: boolean; footer: string | null; draftFooter: string | null }) =>
+    (await api.put<ApiResponse<CompanyDocumentSettings>>('/admin/company/documents', d)).data.data!,
+  uploadLogo: async (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return (await api.post<ApiResponse<CompanyDocumentSettings>>('/admin/company/documents/logo', form)).data.data!
+  },
+  removeLogo: async () => (await api.delete<ApiResponse<CompanyDocumentSettings>>('/admin/company/documents/logo')).data.data!,
+  logo: async () => (await api.get('/admin/company/documents/logo', { responseType: 'blob' })).data as Blob,
+}
+
 export const companyPaymentsApi = {
   get: async () => (await api.get<ApiResponse<CompanyPaymentSettings>>('/admin/company/payments')).data.data!,
   save: async (d: CompanyPaymentSettings) => (await api.put<ApiResponse<CompanyPaymentSettings>>('/admin/company/payments', d)).data.data!,

@@ -26,6 +26,7 @@ import { formatDate } from '@/lib/utils'
 import { inr, todayIST } from '@/lib/money'
 import { errText } from '@/lib/purchases'
 import type { PayrollRun } from '@/types/payroll'
+import { LoadError } from '@/components/ui/LoadError'
 
 const SEE = ['PAYROLL_PROCESS', 'PAYROLL_ADMIN', 'PAYROLL_REPORTS']
 const PREPARE = ['PAYROLL_PROCESS', 'PAYROLL_ADMIN']
@@ -49,7 +50,7 @@ export default function PayrollPage() {
   const { canAny } = usePermissions()
   const allowed = canAny(...SEE)
   const [showRun, setShowRun] = useState(false)
-  const { data: runs, isLoading, isError } = useQuery({ queryKey: ['payroll-runs'], queryFn: payrollApi.runs, enabled: allowed })
+  const { data: runs, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['payroll-runs'], queryFn: payrollApi.runs, enabled: allowed })
 
   const issued = (runs ?? []).filter(r => r.status === 'APPROVED' || r.status === 'PAID')
   const latest = issued[0]
@@ -133,7 +134,7 @@ export default function PayrollPage() {
       )}
 
       {isError ? (
-        <div className="card text-sm" style={{ color: '#dc2626' }}>Payroll couldn't be loaded. Check your connection and try again.</div>
+        <LoadError error={loadError} what="Payroll" onRetry={() => reloadList()} />
       ) : !isLoading && (runs ?? []).length === 0 ? (
         <div className="card">
           <h3 className="font-semibold">Run your first payroll</h3>

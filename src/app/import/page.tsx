@@ -25,6 +25,7 @@ import { inr, todayIST } from '@/lib/money'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { Modal } from '@/components/ui/Modal'
 import type { ImportKind, ImportKindInfo, ImportPreview, ImportResult, ImportRow, ImportRowStatus } from '@/types/imports'
+import { LoadError } from '@/components/ui/LoadError'
 
 type Card = { kind: ImportKind; icon: any; blurb: string; after: { href: string; label: string } }
 
@@ -69,7 +70,7 @@ export default function ImportPage() {
 function ImportHome() {
   const params = useSearchParams()
   const chosen = params.get('kind') as ImportKind | null
-  const { data: kinds, isLoading, isError } = useQuery({ queryKey: ['import-kinds'], queryFn: importsApi.kinds, staleTime: 5 * 60_000 })
+  const { data: kinds, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['import-kinds'], queryFn: importsApi.kinds, staleTime: 5 * 60_000 })
   const info = kinds?.find(k => k.kind === chosen)
 
   return (
@@ -81,7 +82,7 @@ function ImportHome() {
         </p>
       </div>
       {isLoading && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}
-      {isError && <div className="card text-sm" style={{ color: '#dc2626' }}>The import options couldn't be loaded. Check your connection and try again.</div>}
+      {isError && <LoadError error={loadError} what="The import options" onRetry={() => reloadList()} />}
       {kinds && (info ? <ImportPanel key={info.kind} info={info} /> : <Chooser kinds={kinds} />)}
     </div>
   )
