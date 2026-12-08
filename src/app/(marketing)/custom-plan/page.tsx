@@ -335,7 +335,7 @@ export default function CustomPlanPage() {
                 }}>Talk to Sales</Link>
 
                 <p style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '12px' }}>
-                  7-day free trial · No credit card · Cancel anytime
+                  14-day free trial · No credit card · We import your data free
                 </p>
               </div>
             </div>

@@ -22,11 +22,12 @@ import Link from 'next/link'
 import { Plus, Shield, Edit2, UserX, UserCheck, Check, Clock, KeyRound, Copy, UserPlus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { apiError } from '@/lib/utils'
+import { useBranchPicks } from '@/lib/api/branches'
 
-interface UserRow { id: string; name: string; email: string; phone?: string; role: string; active: boolean; lastLogin?: string; mfa?: boolean }
+interface UserRow { id: string; name: string; email: string; phone?: string; role: string; active: boolean; lastLogin?: string; mfa?: boolean; branchId?: string | null }
 interface RoleInfo { name: string; displayName?: string | null; system: boolean; users: number }
-interface InviteForm { name: string; email: string; phone: string; role: string }
-const BLANK: InviteForm = { name: '', email: '', phone: '', role: 'EMPLOYEE' }
+interface InviteForm { name: string; email: string; phone: string; role: string; branchId: string }
+const BLANK: InviteForm = { name: '', email: '', phone: '', role: 'EMPLOYEE', branchId: '' }
 
 const COLORS: Record<string, string> = {
   COMPANY_ADMIN: '#2563eb', MANAGER: '#7c3aed', FINANCE_ADMIN: '#16a34a', HR_ADMIN: '#db2777', ACCOUNTANT: '#0d9488',
@@ -52,6 +53,9 @@ export default function UsersPage() {
   const [form, setForm] = useState<InviteForm>(BLANK)
   const [secret, setSecret] = useState<{ title: string; name: string; email: string; password: string } | null>(null)
   const [confirm, setConfirm] = useState<{ user: UserRow; action: 'off' | 'on' | 'reset' } | null>(null)
+  // where each person works: shown, and chosen, once a branch has been added beside the head office (Settings → Branches)
+  const branches = useBranchPicks()
+  const ho = branches.picks.find(b => b.headOffice)
 
   const { data: users = [], isLoading, isError, error } = useQuery<UserRow[]>({
     queryKey: ['admin-users'],
@@ -77,7 +81,8 @@ export default function UsersPage() {
   }
 
   const inviteMut = useMutation({
-    mutationFn: () => api.post('/admin/users', { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), role: form.role }).then(r => r.data.data),
+    mutationFn: () => api.post('/admin/users', { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), role: form.role,
+      ...(branches.many ? { branchId: form.branchId === ho?.id ? '' : form.branchId } : {}) }).then(r => r.data.data),
     onSuccess: (data: any) => {
       refresh(); setShowInvite(false)
       if (data?.tempPassword) setSecret({ title: 'Account created', name: data.name, email: data.email, password: data.tempPassword })
@@ -87,7 +92,8 @@ export default function UsersPage() {
     onError: (e: any) => toast.error(apiError(e, 'The user could not be added')),
   })
   const editMut = useMutation({
-    mutationFn: () => api.patch(`/admin/users/${editUser!.id}`, { name: editUser!.name, phone: editUser!.phone, role: editUser!.role }),
+    mutationFn: () => api.patch(`/admin/users/${editUser!.id}`, { name: editUser!.name, phone: editUser!.phone, role: editUser!.role,
+      ...(branches.many ? { branchId: !editUser!.branchId || editUser!.branchId === ho?.id ? '' : editUser!.branchId } : {}) }),
     onSuccess: () => { refresh(); toast.success('Saved'); setEditUser(null) },
     onError: (e: any) => toast.error(apiError(e, 'The user could not be updated')),
   })
@@ -176,7 +182,8 @@ export default function UsersPage() {
                         </div>
                         <div>
                           <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)', margin: 0 }}>{u.name}{self ? <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}> (you)</span> : null}</p>
-                          <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>{u.email}</p>
+                          <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>{u.email}
+                            {branches.many && <span data-testid="user-branch"> · {branches.name(u.branchId) ?? 'Head office'}</span>}</p>
                         </div>
                       </div>
                     </td>
@@ -231,6 +238,13 @@ export default function UsersPage() {
               </select>
             </div>
           </div>
+          {branches.many && (
+            <div><label className="label" htmlFor="u-branch">Works at</label>
+              <select id="u-branch" data-testid="invite-branch" className="input h-10" value={form.branchId || ho?.id || ''} onChange={e => setForm(f => ({ ...f, branchId: e.target.value }))}>
+                {branches.picks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+          )}
           {HINT[form.role] && <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: 0 }}>{label(form.role, roles)}: {HINT[form.role].toLowerCase()}.</p>}
           <p className="text-xs" style={{ color: 'var(--text-muted)', margin: 0 }}>
             To let them see their payslips and ask for leave, also add them as an employee with this same email.
@@ -258,6 +272,15 @@ export default function UsersPage() {
                 </select>
                 {editUser.id === me?.userId && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Your own role can only be changed by another administrator.</p>}
               </div>
+              {branches.many && (
+                <div className="sm:col-span-2"><label className="label" htmlFor="e-branch">Works at</label>
+                  <select id="e-branch" data-testid="edit-branch" className="input h-10" value={editUser.branchId || ho?.id || ''}
+                    onChange={e => setEditUser(u => u ? { ...u, branchId: e.target.value } : null)}>
+                    {branches.picks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                  <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>What they make is this branch’s within the hour — at once from their next sign-in.</p>
+                </div>
+              )}
             </div>
             <div className="flex gap-2 justify-end">
               <button onClick={() => setEditUser(null)} className="btn-secondary h-10">Cancel</button>

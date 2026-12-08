@@ -28,8 +28,11 @@ import { SectorPicker } from '@/components/onboarding/SectorPicker'
 import { lastDay } from '@/lib/hooks/useSubscription'
 import { apiError } from '@/lib/utils'
 import { ServerNotice } from '@/components/auth/ServerNotice'
-import { FALLBACK_PLANS, checkoutHref, cycleFrom, planFrom, priceLine, webPlans, type BillingCycle, type SelfServePlan, type WebPlan } from '@/lib/billing/plans'
+import { FALLBACK_PLANS, TRIAL_DAYS, checkoutHref, cycleFrom, planFrom, priceLine, webPlans, type BillingCycle, type SelfServePlan, type WebPlan } from '@/lib/billing/plans'
 import { billingApi } from '@/lib/api/billing'
+import { useSignedInHere } from '@/lib/auth/signedIn'
+import { verifyStoredSession } from '@/lib/auth/sessionCheck'
+import { forgetHere } from '@/lib/auth/session'
 
 type Field = 'companyName' | 'fullName' | 'email' | 'phone' | 'password' | 'gstin' | 'acceptTerms'
 type Form = Record<Exclude<Field, 'acceptTerms'> | 'website', string>
@@ -91,26 +94,31 @@ export default function RegisterPage() {
   const [sectorOther, setSectorOther] = useState('')
   const [sectorSaved, setSectorSaved] = useState<SectorChoice | null>(null)
   const [savingSectors, setSavingSectors] = useState(false)
-  // how they start: the 7-day free trial, or a plan paid for right after the account is made (the trial's days kept).
+  // how they start: the free trial (TRIAL_DAYS, or as the server says), or a plan paid for right after the account is made
+  // (the trial's days kept).
   // From the pricing page: ?plan=growth (&cycle=monthly) picks the plan; &start=pay (or checkout=1) picks paying now;
   // &code=WELCOME20 brings a discount code (checked by the server when they pay).
   const [start, setStart] = useState<'trial' | 'pay'>('trial')
   const [plan, setPlan] = useState<SelfServePlan>('GROWTH')
   const [cycle, setCycle] = useState<BillingCycle>('ANNUAL')
   const [offered, setOffered] = useState<WebPlan[]>(FALLBACK_PLANS)
+  const [trialDays, setTrialDays] = useState(TRIAL_DAYS)
   const [users, setUsers] = useState(1)
   const [discount, setDiscount] = useState('')
+  const [askedPlan, setAskedPlan] = useState(false)       // the link chose a plan (?plan=growth)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     const asked = q.get('plan')
     const chosen = planFrom(asked)
     if (chosen) setPlan(chosen)
+    setAskedPlan(!!asked && asked.toLowerCase() !== 'custom')
     setCycle(cycleFrom(q.get('cycle')))
     if (q.get('start') === 'pay' || q.get('checkout') === '1') setStart('pay')
     const code = (q.get('code') ?? '').replace(/\s+/g, '').toUpperCase().slice(0, 24)
     if (code) setDiscount(code)
     // the plans kept in the console (their prices, and plans added there); while they can't be had, the built-in ones stand
     billingApi.publicPlans().then(r => {
+      if (typeof r.trialDays === 'number' && r.trialDays > 0) setTrialDays(r.trialDays)
       const live = webPlans(r.plans ?? [])
       if (!live.length) return
       setOffered(live)
@@ -118,6 +126,26 @@ export default function RegisterPage() {
     }).catch(() => setOffered(FALLBACK_PLANS))
   }, [])
   const chosenPlan = offered.find(p => p.code === plan) ?? offered[0]
+
+  // Already signed in here (a trial company that came from the pricing page or a discount link): the sign-up form is
+  // the wrong page — it would start a second company, or refuse their email. They pay on their Subscription page
+  // (Razorpay opens there for the plan the link chose, with its code) — unless they mean to start another company.
+  const me = useSignedInHere()
+  const [anotherCompany, setAnotherCompany] = useState(false)
+  // a session made here, by signing up, is the new company's own: nothing to check (renewing it straight away would
+  // only race the sign-up's own answer)
+  const madeHere = useRef(false)
+  useEffect(() => {
+    if (!me || madeHere.current) return
+    let live = true
+    // a session the server has ended is forgotten: the form is then the page for them
+    verifyStoredSession().then(v => { if (live && !madeHere.current && v.state === 'ended') forgetHere() })
+    return () => { live = false }
+  }, [me?.userId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const payHref = chosenPlan ? checkoutHref(chosenPlan.code, cycle, { discount: discount || null, users: chosenPlan.perUser ? users : null })
+    : '/settings/subscription'
+  // "Already have an account? Sign in": back to paying for the plan chosen, when that is what the link was for
+  const signInHref = start === 'pay' && askedPlan ? `/login?next=${encodeURIComponent(payHref)}` : '/login'
   const [paying, setPaying] = useState<{ plan: SelfServePlan; cycle: BillingCycle; users: number; discount: string } | null>(null)
   const payingPlan = paying ? offered.find(p => p.code === paying.plan) : undefined
 
@@ -188,6 +216,7 @@ export default function RegisterPage() {
           + `${why.title}. ${why.detail} ${why.fix}`.trim())
         return
       }
+      madeHere.current = true
       takeAuth(auth)                         // signed in straight away, as the company's admin
       announceSignIn(auth)
       setDone({ code: auth.companyCode ?? '', name: auth.companyName ?? f.companyName.trim(), withGoogle: !!g,
@@ -245,7 +274,7 @@ export default function RegisterPage() {
               </p>
               {paying && <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 10px' }}>{payingPlan ? `${priceLine(payingPlan, paying.cycle, paying.users)}.` : ''}
                 {paying.discount && ` Your discount code ${paying.discount} is checked and taken off when you pay.`}
-                {done.access !== 'READ_ONLY' && ' Your 7 free days are kept: the paid period starts when the trial ends.'}</p>}
+                {done.access !== 'READ_ONLY' && ` Your ${trialDays} free days are kept: the paid period starts when the trial ends.`}</p>}
               <button type="button" className="btn-primary w-full" style={{ height: '44px' }} data-testid="register-pay-now"
                       onClick={() => router.push(paying ? checkoutHref(paying.plan, paying.cycle, { discount: paying.discount || null, users: paying.users }) : '/settings/subscription')}>
                 {paying ? 'Pay now' : 'See the plans'} <ArrowRight size={16} />
@@ -260,10 +289,22 @@ export default function RegisterPage() {
                         background: done.access === 'READ_ONLY' ? 'rgba(220,38,38,0.08)' : 'var(--bg-surface)', border: '1px solid var(--border)', textAlign: 'left' }}>
               {done.access === 'READ_ONLY'
                 ? <>A free trial was already used with these details, so this company opens read-only. Choose a plan under <strong>Settings → Subscription</strong> to start working.</>
-                : <>Your <strong>7-day free trial</strong> has started — its last day is <strong>{lastDay(done.trialEndsAt)}</strong>. Make and see everything in
+                : <>Your <strong>{trialDays}-day free trial</strong> has started — its last day is <strong>{lastDay(done.trialEndsAt)}</strong>. Make and see everything in
                     Finvosmart; downloading, printing and sending documents — and customising invoice designs — come with a plan.</>}
             </p>
           )}
+          {/* the service every plan includes, the trial too (the app's Free setup help page) */}
+          <div data-testid="register-setup-help" style={{ textAlign: 'left', margin: '0 0 18px', padding: '12px 14px', borderRadius: '12px', border: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
+            <p style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px' }}>Free: a setup call, and we import your data</p>
+            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 8px', lineHeight: 1.5 }}>
+              Book a call with our team on the day and at the time that suit you — the earliest is the next working day — in English or Hindi.
+              Send us your customers, items and balances, and we bring them in for you.
+            </p>
+            <button type="button" className="btn-secondary w-full" style={{ height: '40px' }} onClick={() => router.push('/setup-help?call=1')}
+                    data-testid="register-book-call">
+              Book your free setup call <ArrowRight size={15} />
+            </button>
+          </div>
           {!sectorSaved && sectorCatalog.length > 0 && (
             <div style={{ textAlign: 'left', marginBottom: '16px' }} data-testid="register-sectors">
               <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px' }}>What does your business do?</h2>
@@ -312,6 +353,38 @@ export default function RegisterPage() {
     </div>
   )
 
+  if (me && !anotherCompany) return (
+    <Shell>
+      <div className="card" style={cardStyle} data-testid="register-signed-in">
+        <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>You&apos;re already signed in</h1>
+        <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '18px' }}>
+          As {me.fullName}{me.companyName ? <> at <strong>{me.companyName}</strong></> : null}{me.companyCode ? ` (${me.companyCode})` : ''}.{' '}
+          {askedPlan && chosenPlan
+            ? <>To subscribe to <strong>{chosenPlan.name}</strong> — {priceLine(chosenPlan, cycle)} — pay on your Subscription page: Razorpay opens there.
+                {discount ? ` Your discount code ${discount} goes with it.` : ''}</>
+            : <>Your plan, the free trial and payments are on your Subscription page.</>}
+        </p>
+        <Link href={askedPlan ? payHref : '/settings/subscription'} className="btn-primary w-full" data-testid="register-signed-in-pay"
+              style={{ height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', textDecoration: 'none' }}>
+          {askedPlan && chosenPlan ? `Continue to payment — ${chosenPlan.name}, billed ${cycle === 'ANNUAL' ? 'yearly' : 'monthly'}` : 'See the plans and pay'}
+          <ArrowRight size={16} />
+        </Link>
+        <Link href="/dashboard" className="btn-secondary w-full" data-testid="register-signed-in-open"
+              style={{ height: '42px', marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>
+          Open Finvosmart
+        </Link>
+        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '16px', lineHeight: 1.6 }}>
+          Setting up another business?{' '}
+          <button type="button" onClick={() => setAnotherCompany(true)} data-testid="register-another-company"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--gold)', fontFamily: 'inherit', fontSize: '13px',
+                           textDecoration: 'underline', textUnderlineOffset: '2px' }}>
+            Start a free trial for it
+          </button>{' '}— it gets its own company code, and you&apos;re signed in to it once it&apos;s made.
+        </p>
+      </div>
+    </Shell>
+  )
+
   if (!platform.signupsOpen) return (
     <Shell>
       <div className="card" style={cardStyle} data-testid="signups-paused">
@@ -325,7 +398,7 @@ export default function RegisterPage() {
           we&apos;ll let you know as soon as you can start your trial.
         </p>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-          Already have an account? <Link href="/login" className="text-link">Sign in</Link>
+          Already have an account? <Link href={signInHref} className="text-link">Sign in</Link>
         </p>
       </div>
     </Shell>
@@ -338,10 +411,10 @@ export default function RegisterPage() {
         <div className="empty:hidden" style={{ marginBottom: '12px' }}><PlatformNotice compact /></div>
         <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>Start your free trial</h1>
         <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
-          7 days free · No credit card · Set up in a minute
+          {trialDays} days free · No credit card · We import your data free
         </p>
         <p data-testid="register-trial-terms" style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginBottom: '22px', lineHeight: 1.5 }}>
-          Make and see everything during the trial; downloading, printing and sending documents come with a plan. After the 7 days your data
+          Make and see everything during the trial; downloading, printing and sending documents come with a plan. After the {trialDays} days your data
           stays: Finvosmart turns read-only until you choose one. One free trial per business.
         </p>
 
@@ -419,8 +492,8 @@ export default function RegisterPage() {
 
           <fieldset data-testid="register-start" style={{ border: '1px solid var(--border)', borderRadius: '12px', padding: '12px 14px', margin: '0 0 14px' }}>
             <legend style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', padding: '0 4px' }}>How do you want to start?</legend>
-            {([['trial', '7-day free trial', 'Try everything, no card needed. Downloading, printing and sending documents come with a plan.'],
-               ['pay', 'Subscribe now', 'Pay right after your account is made, and use everything from day one. The 7 free days are kept.']] as const).map(([v, title, text]) => (
+            {([['trial', `${trialDays}-day free trial`, 'Try everything, no card needed. Downloading, printing and sending documents come with a plan.'],
+               ['pay', 'Subscribe now', `Pay right after your account is made, and use everything from day one. The ${trialDays} free days are kept.`]] as const).map(([v, title, text]) => (
               <label key={v} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '6px 0', cursor: 'pointer' }}>
                 <input type="radio" name="start" value={v} checked={start === v} onChange={() => setStart(v)} data-testid={`register-start-${v}`}
                        style={{ marginTop: '3px', width: '16px', height: '16px', flexShrink: 0, accentColor: 'var(--gold)' }} />
@@ -493,7 +566,7 @@ export default function RegisterPage() {
           )}
         </form>
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', marginTop: '18px' }}>
-          Already have an account? <Link href="/login" style={{ color: 'var(--gold)', fontWeight: 600, textDecoration: 'none' }}>Sign in</Link>
+          Already have an account? <Link href={signInHref} style={{ color: 'var(--gold)', fontWeight: 600, textDecoration: 'none' }} data-testid="register-sign-in">Sign in</Link>
         </p>
         <p style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '8px', lineHeight: 1.5 }}>
           Joining your company&apos;s existing account? Ask your admin to invite you instead.

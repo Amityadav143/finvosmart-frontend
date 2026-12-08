@@ -31,14 +31,15 @@ import {
  */
 
 /** Competitor comparison. FINVOSMART's column claims only what works today. */
+/** Finvosmart beside the separate tools a business usually runs on — no product named (the site never names others). */
 const COMPARE_ROWS: { cap: string; vals: (boolean | string)[] }[] = [
-  { cap: 'All-in-one (HR + Finance + CRM + Inventory)', vals: [true, false, 'addon', true, false] },
-  { cap: 'GST returns (GSTR-1, GSTR-3B) and GSTR-2B check', vals: [true, true, true, 'addon', false] },
-  { cap: 'TDS & Indian statutory compliance', vals: [true, true, 'partial', false, false] },
-  { cap: 'Payroll with PF, ESI and payslips', vals: [true, true, 'addon', 'addon', false] },
-  { cap: 'WhatsApp billing & collections', vals: [true, false, 'addon', false, 'addon'] },
-  { cap: 'Cloud-native, access anywhere', vals: [true, 'partial', true, true, true] },
-  { cap: 'Affordable for Indian SMEs', vals: [true, true, 'partial', 'partial', false] },
+  { cap: 'Billing, accounts, stock, payroll and HR', vals: [true, 'Separate apps and logins'] },
+  { cap: 'A GST invoice posts to the books and moves stock', vals: [true, 'Typed again in each'] },
+  { cap: 'GSTR-1 and GSTR-3B files from your own books', vals: [true, 'Put together by hand'] },
+  { cap: 'Payroll with PF, ESI and payslips', vals: [true, 'A separate payroll app'] },
+  { cap: 'Open from anywhere, on any device', vals: [true, 'Often one office computer'] },
+  { cap: 'Your data moved in for you, free', vals: [true, 'Re-typed, or imported by you'] },
+  { cap: 'Help on WhatsApp, in English or Hindi', vals: [true, 'Each tool its own help desk'] },
 ]
 
 /* ── Shared style helpers using app CSS vars ─────────────────────────────────*/
@@ -120,13 +121,13 @@ export default function LandingPageContent() {
                 </span>
               </h1>
               <p style={{ fontSize: '18px', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '26px', maxWidth: '510px' }}>
-                FINVOSMART replaces Tally, your payroll app, WhatsApp billing and four more — with one connected system. Native <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>GST</strong>, <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>TDS</strong> and <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>payroll</strong>, built for Indian business from day one.
+                FINVOSMART replaces your desktop accounting, your payroll app, WhatsApp billing and four more — with one connected system. Native <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>GST</strong>, <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>TDS</strong> and <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>payroll</strong>, built for Indian business from day one.
               </p>
 
               {/* Seven-tools-replaced strip — the all-in-one thesis, made concrete */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '36px' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500 }}>Replaces</span>
-                {['Tally', 'Payroll app', 'WhatsApp billing', 'CRM', 'Inventory tool', 'Excel sheets', 'BI tool'].map(tool => (
+                {['Desktop accounting', 'Payroll app', 'WhatsApp billing', 'CRM', 'Inventory tool', 'Excel sheets', 'BI tool'].map(tool => (
                   <span key={tool} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', padding: '4px 10px', borderRadius: '7px', background: 'var(--bg-card)', border: '1px solid var(--border)', textDecoration: 'line-through', textDecorationColor: 'var(--gold)', textDecorationThickness: '1.5px' }}>
                     {tool}
                   </span>
@@ -144,7 +145,7 @@ export default function LandingPageContent() {
                 </Link>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-                {['No credit card', '7-day free trial', 'Cancel anytime'].map(t => (
+                {['No credit card', '14-day free trial', 'We import your data free'].map(t => (
                   <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
                     <Check size={14} style={{ color: 'var(--ok-text)' }} aria-hidden /> {t}
                   </span>
@@ -171,7 +172,7 @@ export default function LandingPageContent() {
                   {['#EF4444', '#F59E0B', '#22C55E'].map(c => <div key={c} style={{ width: '10px', height: '10px', borderRadius: '50%', background: c }} />)}
                   <div style={{ flex: 1, height: '22px', background: 'var(--bg-input)', borderRadius: '6px', display: 'flex', alignItems: 'center', padding: '0 12px', marginLeft: '6px' }}>
                     <Shield size={10} style={{ color: '#22C55E', marginRight: '6px' }} />
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'Geist Mono, monospace' }}>app.finvosmart.com</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'Geist Mono, monospace' }}>finvosmart.com/dashboard</span>
                   </div>
                 </div>
                 <div style={{ padding: '18px' }}>
@@ -240,7 +241,7 @@ export default function LandingPageContent() {
               { name: 'GST portal (file upload)', icon: <Shield size={16} aria-hidden /> },
               { name: 'UPI', icon: <Zap size={16} aria-hidden /> },
               { name: 'Any bank statement', icon: <Building2 size={16} aria-hidden /> },
-              { name: 'Tally (via Excel)', icon: <RefreshCw size={16} aria-hidden /> },
+              { name: 'Your current software (via Excel)', icon: <RefreshCw size={16} aria-hidden /> },
               { name: 'Excel / CSV', icon: <FileText size={16} aria-hidden /> },
               { name: 'Open API', icon: <Globe size={16} aria-hidden /> },
             ].map(t => (
@@ -258,12 +259,12 @@ export default function LandingPageContent() {
           <div className="reveal" style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto 56px' }}>
             <span style={S.eyebrow()}>The problem</span>
             <h2 style={S.h2()}>Running a business on 7 disconnected apps</h2>
-            <p style={{ ...S.sub(), margin: '0 auto' }}>Most Indian SMEs stitch together Tally, spreadsheets, WhatsApp and a payroll tool. Data lives everywhere, nothing talks, and month-end is chaos.</p>
+            <p style={{ ...S.sub(), margin: '0 auto' }}>Most Indian SMEs stitch together desktop accounting, spreadsheets, WhatsApp and a payroll tool. Data lives everywhere, nothing talks, and month-end is chaos.</p>
           </div>
           <div className="prob-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
             {[
               { color: '#EF4444', icon: <FileText size={20} />, title: 'GST filing nightmares', desc: 'Manual reconciliation, missed ITC, last-minute scrambles before deadlines.' },
-              { color: '#F59E0B', icon: <RefreshCw size={20} />, title: 'Data re-entry everywhere', desc: 'The same invoice typed into Tally, Excel, and WhatsApp — three times over.' },
+              { color: '#F59E0B', icon: <RefreshCw size={20} />, title: 'Data re-entry everywhere', desc: 'The same invoice typed into the accounts, Excel and WhatsApp — three times over.' },
               { color: '#EC4899', icon: <Package2 size={20} />, title: 'Inventory stockouts', desc: 'No reorder alerts — over-stocked or out-of-stock at the worst moments.' },
               { color: '#8B5CF6', icon: <Users size={20} />, title: 'Payroll & attendance silos', desc: 'Disconnected HR tools mean errors, delays, and frustrated employees.' },
               { color: '#3B82F6', icon: <DollarSign size={20} />, title: 'No cash flow visibility', desc: 'You find out about a cash crunch when it is already too late to act.' },
@@ -303,23 +304,20 @@ export default function LandingPageContent() {
         <div style={S.container()}>
           <div className="reveal" style={{ textAlign: 'center', maxWidth: '760px', margin: '0 auto 56px' }}>
             <span style={S.eyebrow()}>Why switch</span>
-            <h2 style={S.h2()}>One platform vs. a stack of compromises</h2>
-            <p style={{ ...S.sub(), margin: '0 auto' }}>Tally does accounting. Zoho needs ten separate apps. Odoo and Salesforce are built for the West. FINVOSMART does it all — natively, for India.</p>
+            <h2 style={S.h2()}>One platform vs. a stack of separate tools</h2>
+            <p style={{ ...S.sub(), margin: '0 auto' }}>Separate tools mean the same invoice typed three times and month-end spent matching them up. FINVOSMART keeps it all in one set of books — and our team moves your data across for you.</p>
           </div>
           {/* scrolls sideways on a phone: reachable with the keyboard, named for screen readers */}
           <div style={{ overflowX: 'auto', borderRadius: '20px', border: '1px solid var(--border)', background: 'var(--bg-card)' }}
-            tabIndex={0} role="region" aria-label="Finvosmart compared with Tally, Zoho, Odoo and Salesforce">
-            <table className="keep-table" style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '14px' }}>
-              <caption style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Finvosmart compared with Tally, Zoho, Odoo and Salesforce</caption>
+            tabIndex={0} role="region" aria-label="Finvosmart compared with a stack of separate tools">
+            <table className="keep-table" style={{ width: '100%', minWidth: '560px', borderCollapse: 'collapse', fontSize: '14px' }}>
+              <caption style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Finvosmart compared with a stack of separate tools</caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ textAlign: 'left', padding: '20px 24px', fontWeight: 500, color: 'var(--text-muted)', fontSize: '13px', borderBottom: '1px solid var(--border)' }}>Capability</th>
                   {[
                     { n: 'FINVOSMART', hl: true },
-                    { n: 'Tally', hl: false },
-                    { n: 'Zoho', hl: false },
-                    { n: 'Odoo', hl: false },
-                    { n: 'Salesforce', hl: false },
+                    { n: 'A stack of separate tools', hl: false },
                   ].map(col => (
                     <th key={col.n} scope="col" style={{ padding: '20px 16px', textAlign: 'center', borderBottom: '1px solid var(--border)', borderLeft: col.hl ? '1px solid var(--gold)' : 'none', borderRight: col.hl ? '1px solid var(--gold)' : 'none', borderTop: col.hl ? '2px solid var(--gold)' : 'none', background: col.hl ? 'var(--gold-muted)' : 'transparent' }}>
                       <span style={{ fontFamily: col.hl ? "'Instrument Serif', serif" : 'inherit', fontSize: col.hl ? '17px' : '14px', fontWeight: col.hl ? 400 : 600, color: col.hl ? 'var(--gold)' : 'var(--text-secondary)' }}>{col.n}</span>
@@ -335,7 +333,7 @@ export default function LandingPageContent() {
                       <td key={ci} style={{ padding: '16px', textAlign: 'center', borderLeft: ci === 0 ? '1px solid var(--gold)' : 'none', borderRight: ci === 0 ? '1px solid var(--gold)' : 'none', background: ci === 0 ? 'var(--gold-muted)' : 'transparent' }}>
                         {v === true ? <Check size={18} style={{ color: ci === 0 ? 'var(--gold)' : 'var(--ok-text)' }} role="img" aria-label="Yes" />
                           : v === false ? <X size={16} style={{ color: '#EF4444', opacity: 0.55 }} role="img" aria-label="No" />
-                          : <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontStyle: 'italic' }}>{v === 'addon' ? 'paid add-on' : v}</span>}
+                          : <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>{v}</span>}
                       </td>
                     ))}
                   </tr>
@@ -343,7 +341,7 @@ export default function LandingPageContent() {
               </tbody>
             </table>
           </div>
-          <p style={{ textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)', marginTop: '16px' }}>Comparison reflects standard-plan capabilities as of 2026. All competitor names are trademarks of their respective owners. Moving from Tally? <Link href="/tally-alternative" className="text-link">See how Finvosmart compares</Link>.</p>
+          <p style={{ textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)', marginTop: '16px' }}>Payroll and HR come with the Starter plan and above. Moving from desktop software or Excel? <Link href="/switch-to-cloud-accounting" className="text-link">See how the move works</Link> — we import your data for you, free.</p>
         </div>
       </section>
 
@@ -384,16 +382,18 @@ export default function LandingPageContent() {
           <div className="reveal" style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto 40px' }}>
             <span style={S.eyebrow()}>Pricing</span>
             <h2 style={S.h2()}>Simple, transparent, India-priced</h2>
-            <p style={{ ...S.sub(), margin: '0 auto 28px' }}>One subscription for everything. No per-module fees, no surprises.</p>
+            <p style={{ ...S.sub(), margin: '0 auto 28px' }}>From ₹{inr(starter.annual)} a month for billing, GST, stock and accounts. No surprises — and we import your data for you, free.</p>
             <div className="billing-toggle" role="group" aria-label="Show prices billed">
               <label htmlFor="billing-monthly">Monthly</label>
               <label htmlFor="billing-annual">Annual <span style={{ fontSize: '11px', opacity: 0.85 }}>−20%</span></label>
             </div>
           </div>
-          <div className="pricing-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '22px', alignItems: 'stretch' }}>
+          <div className="pricing-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '18px', alignItems: 'stretch' }}>
             {[
+              { code:'ESSENTIALS', name:'Essentials', monthly:'999', annual:'799', users:'Up to 3 users · 1 branch', featured: false,
+                feats:['Invoicing + GST returns','Accounts + Fixed assets','Purchases + Inventory','Counter billing (POS)','CRM','13-week cash-flow forecast','AI assistant (Ask Finvosmart)'] },
               { code:'STARTER', name:'Starter', monthly:'4,999', annual:'3,999', users:'Up to 10 users · 1 branch', featured: false,
-                feats:['Core ERP modules','HRMS + Finance','Invoicing + GST','CRM + Procurement','13-week cash-flow forecast','AI assistant (Ask Finvosmart)','Standard support'] },
+                feats:['Everything in Essentials','Payroll + HR','Expense claims','Projects + Contracts','Online store','Warranty claims'] },
               { code:'GROWTH', name:'Growth', monthly:'12,999', annual:'10,399', users:'Up to 50 users · Multi-branch', featured: true,
                 feats:['Everything in Starter','WhatsApp invoices & reminders','GST credit check (GSTR-2B)','Bank payment matching','TDS register','Priority support'] },
               { code:'ENTERPRISE', name:'Enterprise', monthly:'29,999', annual:'23,999', users:'Unlimited users & branches', featured: false,
@@ -404,18 +404,18 @@ export default function LandingPageContent() {
                 position: 'relative',
                 background: 'var(--bg-card)',
                 border: featured ? '1.5px solid var(--gold)' : '1px solid var(--border)',
-                borderRadius: '20px', padding: featured ? '36px 28px' : '32px 28px',
+                borderRadius: '20px', padding: featured ? '32px 22px' : '28px 22px',
                 boxShadow: featured ? 'var(--shadow-gold)' : 'none',
                 transform: featured ? 'scale(1.02)' : 'none',
                 display: 'flex', flexDirection: 'column',
               }}>
                 {featured && (
-                  <div style={{ position: 'absolute', top: '-13px', left: '50%', transform: 'translateX(-50%)', background: 'var(--btn-primary-bg)', color: 'var(--text-on-gold)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', padding: '5px 16px', borderRadius: '100px', whiteSpace: 'nowrap', textTransform: 'uppercase' }}>Most Popular</div>
+                  <div style={{ position: 'absolute', top: '-13px', left: '50%', transform: 'translateX(-50%)', background: 'var(--btn-primary-bg)', color: 'var(--text-on-gold)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', padding: '5px 16px', borderRadius: '100px', whiteSpace: 'nowrap', textTransform: 'uppercase' }}>Recommended</div>
                 )}
                 <h3 style={{ fontFamily: "'Instrument Serif', serif", fontSize: '24px', fontWeight: 400, color: featured ? 'var(--gold)' : 'var(--text-primary)', marginBottom: '6px' }}>{name}</h3>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '18px' }}><LiveUsers code={code} fallback={users} /></div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '4px' }}>
-                  <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: '46px', color: featured ? 'var(--gold)' : 'var(--text-primary)', lineHeight: 1 }}>
+                  <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: '40px', color: featured ? 'var(--gold)' : 'var(--text-primary)', lineHeight: 1 }}>
                     <LivePrice code={code} annual={annual} monthly={monthly} />
                   </span>
                   <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}><LivePer code={code} text="/mo" /></span>
@@ -441,7 +441,7 @@ export default function LandingPageContent() {
               </div>
               </LiveShown>
             ))}
-            <MorePlans known={['STARTER', 'GROWTH', 'ENTERPRISE']} />
+            <MorePlans known={['ESSENTIALS', 'STARTER', 'GROWTH', 'ENTERPRISE']} />
           </div>
 
           {/* Build-your-own / custom plan callout */}
@@ -475,7 +475,7 @@ export default function LandingPageContent() {
           </div>
           <div className="testi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '22px' }}>
             {[
-              { quote: 'Replacing Tally, a separate HRMS and WhatsApp billing with one system turns a two-day month-end bank reconciliation into a 40-minute task.', role: 'Auto-parts manufacturer · Pune', sector: 'Manufacturing', color: 'var(--gold)' },
+              { quote: 'Replacing desktop accounting, a separate HRMS and WhatsApp billing with one system turns a two-day month-end bank reconciliation into a 40-minute task.', role: 'Auto-parts manufacturer · Pune', sector: 'Manufacturing', color: 'var(--gold)' },
               { quote: 'Automatic GSTR-2B matching surfaces eligible input-tax credit that manual reconciliation routinely misses — often several lakh across a quarter.', role: 'Textile distributor · Surat', sector: 'Distribution', color: '#60A5FA' },
               { quote: 'Every invoice carries a pay link and reminders go out on WhatsApp by themselves — collections now call only the few customers who still haven’t paid.', role: 'IT services firm · Bengaluru', sector: 'Services', color: '#4ADE80' },
             ].map(t => (
@@ -550,7 +550,7 @@ export default function LandingPageContent() {
                 Ready to run your business<br />from one platform?
               </h2>
               <p style={{ fontSize: '17px', color: 'var(--text-on-gold)', maxWidth: '520px', margin: '0 auto 34px' }}>
-                Join Indian businesses replacing seven tools with FINVOSMART. Free for 7 days.
+                Join Indian businesses replacing seven tools with FINVOSMART. Free for 14 days — and we import your data for you.
               </p>
               <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <Link href="/register" className="lp-lift" style={{ ...S.btn(), background: 'var(--bg-base)', color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(0,0,0,0.2)' }}>
@@ -600,6 +600,7 @@ export default function LandingPageContent() {
           #lp .hero-mockup { display: none !important; }
           #lp .modules-grid { grid-template-columns: repeat(5, 1fr) !important; }
           #lp .explore-grid { grid-template-columns: repeat(2, 1fr) !important; }
+          #lp .pricing-grid { grid-template-columns: repeat(2, 1fr) !important; }
           #lp #hero { min-height: auto !important; padding: 120px 0 72px !important; }
         }
         @media (max-width: 768px) {

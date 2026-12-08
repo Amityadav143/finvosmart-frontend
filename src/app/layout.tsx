@@ -74,7 +74,7 @@ export const metadata: Metadata = {
   // descriptions and on-page content — kept to terms Indian businesses search.
   keywords: [
     'Finvosmart', 'GST billing software', 'GST invoice software', 'e-invoicing software India',
-    'e-way bill software', 'accounting software for small business India', 'Tally alternative',
+    'e-way bill software', 'accounting software for small business India', 'cloud accounting software',
     'payroll software India', 'HRMS software India', 'TDS software', 'billing software for MSME',
     'cloud ERP India', 'inventory management software India', 'CRM software India',
   ],

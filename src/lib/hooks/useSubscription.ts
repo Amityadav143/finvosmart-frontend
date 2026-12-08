@@ -19,6 +19,20 @@ export const PLAN_FEATURES: Record<PlanFeature, { title: string; what: string }>
   GSTR2B_CHECK: { title: 'GST credit check (GSTR-2B)', what: 'Match your supplier bills against GSTR-2B, so input credit is neither claimed wrongly nor lost.' },
   BANK_MATCHING: { title: 'Bank reconciliation', what: 'Upload any bank’s statement — CSV, Excel or OFX — and match it to invoices and bills by number and amount.' },
   TDS_REGISTER: { title: 'TDS register', what: 'Every TDS deducted on supplier bills, by section and deductee, ready for your returns.' },
+  RECURRING_BILLING: { title: 'Recurring invoices', what: 'Retainers, rent, maintenance and subscriptions invoiced by themselves on a schedule — kept as drafts to check, issued, or issued and emailed to the customer.' },
+  PAYROLL_HR: { title: 'Payroll and HR', what: 'Attendance, leave, monthly payroll with PF, ESI, professional tax and TDS, payslips, hiring and reviews — and My Portal, where staff see their payslips and claim expenses.' },
+  PROJECTS: { title: 'Projects, timesheets and contracts', what: 'Projects with budgets and milestones, weekly timesheets, customer contracts with renewals, and tenders — each invoiced from where the work is.' },
+  ONLINE_STORE: { title: 'Online store', what: 'Your own shop on the web: your items with their photos and stock, orders paid online or on delivery, made into invoices here.' },
+  WARRANTY: { title: 'Warranty claims', what: 'Claims against what you sold — the serial number checked, the repair, replacement or credit note, and the supplier claim behind it.' },
+}
+
+/**
+ * The plan a feature starts on, by the built-in plans — for a server that can't say (older, or its plans out of reach):
+ * the modules from Starter, the rest from Growth.
+ */
+export const FEATURE_FROM: Record<PlanFeature, string> = {
+  WHATSAPP: 'Growth', GSTR2B_CHECK: 'Growth', BANK_MATCHING: 'Growth', TDS_REGISTER: 'Growth', RECURRING_BILLING: 'Growth',
+  PAYROLL_HR: 'Starter', PROJECTS: 'Starter', ONLINE_STORE: 'Starter', WARRANTY: 'Starter',
 }
 
 /**

@@ -19,7 +19,7 @@ import reference from '@/lib/api-reference.json'
 
 export const metadata: Metadata = pageMetadata('developers')
 
-const BASE = 'https://app.finvosmart.com/api/v1'
+const BASE = 'https://finvosmart.com/api/v1'
 const SIGN_IN = `curl -X POST ${BASE}/auth/login \\
   -H "Content-Type: application/json" \\
   -d '{"email":"integration@yourcompany.com","password":"…","companyCode":"ACME482"}'`
@@ -193,7 +193,7 @@ export default function DevelopersPage() {
         <div style={wrap}>
           <div style={{ maxWidth: '780px', margin: '0 auto' }}>
             <h2 style={h2Style}>Endpoint reference</h2>
-            <p style={pStyle}>Generated from the application code. Paths are relative to the site, e.g. <code>{'https://app.finvosmart.com'}</code>.</p>
+            <p style={pStyle}>Generated from the application code. Paths are relative to the site, e.g. <code>{'https://finvosmart.com'}</code>.</p>
             <nav aria-label="API sections" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '4px 0 24px' }}>
               {groups.map(g => (
                 <a key={g.id} href={`#api-${g.id}`} className="btn-ghost h-8 text-xs" style={{ textDecoration: 'none' }}>{g.title}</a>

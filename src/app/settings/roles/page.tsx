@@ -97,6 +97,15 @@ const PERMISSION_GROUPS = [
   { group: 'Warranty', color: '#0891B2', perms: [
     { key:'WARRANTY_CLAIMS', label:'Warranty claims (from customers and on suppliers)' },
   ]},
+  { group: 'Projects & contracts', color: '#4F46E5', perms: [
+    { key:'PROJECT_VIEW',     label:'See projects and log own time' },
+    { key:'PROJECT_CREATE',   label:'Create projects' },
+    { key:'PROJECT_EDIT',     label:'Change projects and milestones' },
+    { key:'PROJECT_DELETE',   label:'Delete projects nothing belongs to' },
+    { key:'PROJECT_MANAGE',   label:'Run projects: approve time, see every project\'s money' },
+    { key:'CONTRACT_VIEW',    label:'See contracts and their files' },
+    { key:'CONTRACT_MANAGE',  label:'Add, renew and end contracts; keep their files' },
+  ]},
   { group: 'Store', color: '#DB2777', perms: [
     { key:'POS_SELL',         label:'Bill at the Counter' },
     { key:'POS_MANAGE',       label:'Manage Counters & Prices' },

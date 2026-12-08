@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useRef, useCallback, createContext, useContext } from 'react'
 import { AppAssistant, useAssistantStatus } from '@/components/assistant/AppAssistant'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/lib/store/slices/authStore'
 import { followOtherTabs, forgetHere, renewSession } from '@/lib/auth/session'
 import { Sidebar } from './Sidebar'
@@ -28,6 +28,8 @@ import { useIndustry } from '@/lib/hooks/useIndustry'
 import { CREATE_ACTIONS, GO_TO } from '@/lib/quickCreate'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { goTo } from '@/lib/hooks/useUrlParams'
+import PlanGate from '@/components/ui/PlanGate'
+import { featureForRoute } from '@/lib/billing/routeFeatures'
 
 /** Typing in a box (or a menu) must never trigger a shortcut. */
 function typing(e: KeyboardEvent) {
@@ -53,6 +55,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 function Shell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthStore()
   const router = useRouter()
+  // a page of a module the plan leaves out (Essentials: payroll and HR, projects, the online store, warranty claims)
+  const needs = featureForRoute(usePathname())
   const [sidebarOpen, setSidebarOpen] = useState(false)
   // the menu folded to a rail of icons on a wide screen — remembered in this browser
   const [rail, setRail] = useState(false)
@@ -190,7 +194,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <DocumentsDialog />
         <PlatformNotice />
         <main className="app-main flex-1 overflow-y-auto p-5 md:p-6 pb-24 lg:pb-6 page-enter" style={{ background: 'var(--bg-base)' }}>
-          <div className="max-w-screen-2xl mx-auto">{children}</div>
+          <div className="max-w-screen-2xl mx-auto">{needs ? <PlanGate feature={needs}>{children}</PlanGate> : children}</div>
         </main>
       </div>
 

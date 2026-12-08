@@ -94,6 +94,8 @@ export default function BillDetailPage() {
             {bill.purchaseReturnId && bill.purchaseReturnNumber && <> · for return <Link href={`/procurement/returns?open=${bill.purchaseReturnId}`} style={{ color: 'var(--gold)' }}>{bill.purchaseReturnNumber}</Link></>}
             {bill.warrantyClaimId && bill.warrantyClaimNumber && <> · for warranty claim {can('WARRANTY_CLAIMS')
               ? <Link href={`/warranty/${bill.warrantyClaimId}`} style={{ color: 'var(--gold)' }}>{bill.warrantyClaimNumber}</Link> : bill.warrantyClaimNumber}</>}
+            {bill.projectId && <> · for project <Link href={`/projects/${bill.projectId}`} style={{ color: 'var(--gold)' }} data-testid="bill-project">{bill.projectName ?? bill.projectCode}</Link></>}
+            {bill.contractId && <> · under <Link href={`/contracts/${bill.contractId}`} style={{ color: 'var(--gold)' }}>{bill.contractNumber ?? bill.contractTitle}</Link></>}
           </p>
           {bill.status !== 'CANCELLED' && <div className="mt-2"><DocumentReview type="BILL" id={String(id)} /></div>}
         </div>

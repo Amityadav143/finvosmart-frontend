@@ -13,13 +13,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, Keyboard, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Star, X, Zap } from 'lucide-react'
+import { ChevronDown, Keyboard, Lock, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Star, X, Zap } from 'lucide-react'
 import { useAuthStore } from '@/lib/store/slices/authStore'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { useIndustry } from '@/lib/hooks/useIndustry'
 import { shown } from '@/lib/previews'
 import { allowed, MENU, NAV_SECTIONS, type NavAccess, type NavItem, type NavSection } from '@/lib/navigation'
 import { PLATFORM_COLOR } from '@/components/platform/theme'
+import { useSubscription } from '@/lib/hooks/useSubscription'
+import { featureForRoute } from '@/lib/billing/routeFeatures'
 
 /*
  * The menu (lib/navigation.ts is what it lists). Sections in the order of the day's work, each opening to its pages;
@@ -65,6 +67,9 @@ export function Sidebar({ onClose, rail = false, onToggleRail, onHelp }: Sidebar
   const access = useNavAccess()
   const industry = useIndustry()
   const name = (i: NavItem) => industry.name(i.href, i.label)
+  // a module the company's plan leaves out: still listed (its page says what it does and which plan has it), with a lock
+  const limits = useSubscription().data?.limits
+  const locked = (href: string) => { const f = featureForRoute(href); return !!f && !!limits && !limits.features.includes(f) }
 
   // the entries this person sees, section by section
   const sections = useMemo(
@@ -128,6 +133,8 @@ export function Sidebar({ onClose, rail = false, onToggleRail, onHelp }: Sidebar
         >
           {(opts.top || opts.pinnedRow || i.platform) && <Icon size={15} aria-hidden className="nav-icon" />}
           <span className="truncate flex-1">{name(i)}</span>
+          {locked(i.href) && <><Lock size={11} aria-hidden style={{ color: 'var(--text-muted)', flexShrink: 0 }} data-plan-lock={i.href} />
+            <span className="sr-only">(not on your plan)</span></>}
         </Link>
         {!i.platform && !opts.top && (
           <button type="button" className="nav-pin" onClick={() => togglePin(i.href)} aria-pressed={isPinned}

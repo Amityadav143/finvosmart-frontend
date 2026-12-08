@@ -42,6 +42,9 @@ export interface Bill {
   purchaseReturnId?: string | null; purchaseReturnNumber?: string | null
   /** For a supplier credit note: the warranty claim on them it settles */
   warrantyClaimId?: string | null; warrantyClaimNumber?: string | null
+  /** The project it is a cost of, and the supplier's contract it is under */
+  projectId?: string | null; projectCode?: string | null; projectName?: string | null
+  contractId?: string | null; contractNumber?: string | null; contractTitle?: string | null
   /** Held for payment (it doesn't match its order and receipt) and not released: payments are refused */
   paymentHold?: boolean; holdReason?: string | null
   /** Released for payment: when, by whom, why (the reason it was held stays) */
@@ -67,6 +70,8 @@ export interface BillInput {
   purchaseReturnId?: string | null
   /** A supplier credit note for a warranty claim on them (a new document only) */
   warrantyClaimId?: string | null
+  /** The project it is a cost of, and the supplier's contract it is under — none when left empty */
+  projectId?: string | null; contractId?: string | null
   /** Bring the items into stock (a supplier credit note: take returned goods out) */
   updateStock?: boolean
   lines: BillLine[]

@@ -10,141 +10,179 @@
  * via any medium, is strictly prohibited without prior written permission.
  */
 
-import { PreviewGate } from '@/components/ui/PreviewGate'
-import { notAvailableYet } from '@/lib/notAvailable'
-import { useState } from 'react'
-import { StatusBadge } from '@/components/ui/Badge'
-import { Modal } from '@/components/ui/Modal'
-import { formatCurrency } from '@/lib/utils'
-import { Camera, CheckCircle, AlertTriangle, Plus, DollarSign } from 'lucide-react'
+import { Suspense, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import { ClipboardCheck, Download, Hourglass, IndianRupee, PencilLine, Plus, Receipt, Search, Wallet } from 'lucide-react'
+import { PermissionGate } from '@/components/ui/PermissionGate'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadError } from '@/components/ui/LoadError'
+import { Pagination } from '@/components/ui/Pagination'
+import { SkeletonCard } from '@/components/ui/Skeleton'
+import { ClaimChip } from '@/components/expenses/ClaimParts'
+import { expensesApi } from '@/lib/api/expenses'
+import { allPages } from '@/lib/api/allPages'
+import { usePermissions } from '@/lib/hooks/usePermissions'
+import { useDebounce } from '@/lib/hooks'
+import { inr, todayIST } from '@/lib/money'
+import { apiError, exportToCsv, formatDate } from '@/lib/utils'
+import type { ExpenseClaimScope } from '@/types/expenses'
 
-const CLAIMS = [
-  {id:'EXP-001',emp:'Priya Sharma',code:'EMP-25-0002',category:'Travel',  amount:450,   vendor:'Ola Cabs',     status:'APPROVED',time:'09:02 AM',auto:true},
-  {id:'EXP-002',emp:'Rohit Gupta', code:'EMP-25-0005',category:'Meals',   amount:2800,  vendor:'Mainland China',status:'PENDING', time:'10:15 AM',auto:false},
-  {id:'EXP-003',emp:'Amit Singh',  code:'EMP-25-0003',category:'Fuel',    amount:1200,  vendor:'BPCL',         status:'APPROVED',time:'10:47 AM',auto:true},
-  {id:'EXP-004',emp:'Sneha Patel', code:'EMP-25-0004',category:'Supplies',amount:3400,  vendor:'Staples',      status:'PENDING', time:'11:20 AM',auto:false},
-  {id:'EXP-005',emp:'Vikram Nair', code:'EMP-25-0006',category:'Travel',  amount:780,   vendor:'Uber',         status:'APPROVED',time:'11:55 AM',auto:true},
+const SCOPES: { key: ExpenseClaimScope; label: string }[] = [
+  { key: 'MINE', label: 'My claims' }, { key: 'APPROVE', label: 'To approve' }, { key: 'PAY', label: 'To reimburse' }, { key: 'ALL', label: 'Everyone' },
 ]
 
-const POLICY = [
-  {cat:'Travel (Cab/Auto)',limit:'₹1,000 / claim',monthly:'₹8,000'},
-  {cat:'Meals',           limit:'₹2,000 / claim',monthly:'₹6,000'},
-  {cat:'Fuel',            limit:'₹2,000 / claim',monthly:'₹10,000'},
-  {cat:'Office Supplies', limit:'₹3,000 / claim',monthly:'₹5,000'},
-  {cat:'Hotel / Travel',  limit:'Manager approval',monthly:'No limit'},
-]
+export default function ExpenseClaimsPage() {
+  return (
+    <PermissionGate anyOf={['EXPENSE_VIEW', 'EXPENSE_SUBMIT', 'EXPENSE_APPROVE', 'EXPENSE_ADMIN', 'FINANCE_CREATE']} showDenied>
+      <Suspense fallback={<SkeletonCard />}><Claims /></Suspense>
+    </PermissionGate>
+  )
+}
 
-function ExpenseClaimsPage(){
-  const [showNew,setShowNew]=useState(false)
-  const [form,setForm]=useState({category:'Travel',amount:'',vendor:'',remarks:''})
+function Claims() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const { canAny } = usePermissions()
+  const canClaim = canAny('EXPENSE_SUBMIT', 'EXPENSE_ADMIN')
+  const counts = useQuery({ queryKey: ['claim-counts'], queryFn: expensesApi.counts })
+  const c = counts.data
+  const scopes = SCOPES.filter(s => s.key === 'MINE' ? (c?.employee ?? true) : s.key === 'APPROVE' ? (c ? c.approver || c.toApprove > 0 : false)
+    : s.key === 'PAY' ? !!c?.payer : !!c?.seesAll)
+  // ?scope=APPROVE — where a notice points
+  const [scope, setScope] = useState<ExpenseClaimScope | null>(() => {
+    const s = params.get('scope')
+    return s && SCOPES.some(x => x.key === s) ? (s as ExpenseClaimScope) : null
+  })
+  const shownScope: ExpenseClaimScope = scope && scopes.some(s => s.key === scope) ? scope : (c && c.toApprove > 0 && !c.employee ? 'APPROVE' : scopes[0]?.key ?? 'MINE')
+  const [status, setStatus] = useState('')
+  const [text, setText] = useState('')
+  const q = useDebounce(text, 300)
+  const [page, setPage] = useState(0)
+  const list = useQuery({
+    queryKey: ['claims', shownScope, status, q, page],
+    queryFn: () => expensesApi.list({ scope: shownScope, status: status || undefined, q: q.trim() || undefined, page, size: 25 }),
+    enabled: !!c, placeholderData: prev => prev,
+  })
+  const rows = list.data?.content ?? []
+  const [exporting, setExporting] = useState(false)
+  const exportList = async () => {
+    setExporting(true)
+    try {
+      const all = await allPages(n => expensesApi.list({ scope: shownScope, status: status || undefined, q: q.trim() || undefined, page: n, size: 100 }))
+      const made = exportToCsv(`expense-claims-${todayIST()}`, all.map(r => ({
+        Number: r.claimNumber, For: r.title, Person: r.person, Status: r.statusLabel, Spends: r.lines, Receipts: r.receipts,
+        'First day': r.firstDay ?? '', 'Last day': r.lastDay ?? '', Claimed: r.claimed, Approved: r.approved ?? '', Reimbursed: r.paidOn ?? '',
+      })))
+      if (made > 0) toast.success(`${made.toLocaleString('en-IN')} ${made === 1 ? 'claim' : 'claims'} exported`)
+      else if (made === 0) toast('No claims to export')
+    } catch (e) {
+      toast.error(apiError(e, 'The list could not be exported'))
+    } finally {
+      setExporting(false)
+    }
+  }
+  const pick = (s: ExpenseClaimScope) => { setScope(s); setPage(0); setStatus('') }
+  const tiles = [
+    ...(c?.employee ? [
+      { label: 'To finish', val: String(c.mineToFinish), icon: PencilLine, color: '#b45309', go: () => { pick('MINE'); setStatus('OPEN') } },
+      { label: 'Waiting for approval', val: String(c.mineWaiting), icon: Hourglass, color: '#1d4ed8', go: () => { pick('MINE'); setStatus('SUBMITTED') } },
+      { label: 'Owed to you', val: inr(c.owedToMe), icon: Wallet, color: '#0f766e', go: () => { pick('MINE'); setStatus('APPROVED') } },
+    ] : []),
+    ...(c && (c.approver || c.toApprove > 0) ? [{ label: 'To approve', val: String(c.toApprove), icon: ClipboardCheck, color: c.toApprove > 0 ? '#b91c1c' : 'var(--text-muted)', go: () => pick('APPROVE') }] : []),
+    ...(c?.payer ? [{ label: 'To reimburse', val: `${c.toPay} · ${inr(c.toPayAmount)}`, icon: IndianRupee, color: '#15803d', go: () => pick('PAY') }] : []),
+  ]
 
-  const todayTotal = CLAIMS.reduce((s,c)=>s+c.amount,0)
-  const pending    = CLAIMS.filter(c=>c.status==='PENDING').length
-  const autoCount  = CLAIMS.filter(c=>c.auto).length
-
-  return(
+  return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest" style={{color:'#16a34a',letterSpacing:'.08em'}}>F-02 — New Feature</span>
-          <h1 className="page-title">Expense Claims</h1>
-          <p className="text-sm mt-0.5" style={{color:'var(--text-muted)'}}>Receipt photo → auto-approved claim · Zero paperwork</p>
+          <h1 className="page-title">Expense claims</h1>
+          <p className="page-subtitle">What you spend for the business — claimed with the receipts, approved, and paid back</p>
         </div>
-        <button onClick={()=>setShowNew(true)} className="btn-primary h-9"><Plus className="w-4 h-4"/>New Claim</button>
+        {canClaim && <Link href="/expense-claims/new" className="btn-primary h-9 text-sm" data-testid="new-claim"><Plus className="w-4 h-4" aria-hidden />New claim</Link>}
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          {l:'Today Total',    v:formatCurrency(todayTotal), c:'var(--gold)',i:DollarSign},
-          {l:'Auto-Approved',  v:`${autoCount} claims`,     c:'#22c55e',   i:CheckCircle},
-          {l:'Pending Review', v:`${pending} claims`,       c:'#f59e0b',   i:AlertTriangle},
-        ].map(s=>(
-          <div key={s.l} className="card flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{background:`${s.c}15`}}>
-              <s.i className="w-5 h-5" style={{color:s.c}}/>
-            </div>
-            <div><p className="font-serif text-xl" style={{color:s.c}}>{s.v}</p>
-              <p className="text-xs" style={{color:'var(--text-muted)'}}>{s.l}</p></div>
+      {tiles.length > 0 && (
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="claim-stats">
+          {tiles.map(t => (
+            <button key={t.label} type="button" className="card text-left" onClick={t.go}>
+              <div className="flex items-center gap-2 mb-1"><t.icon className="w-4 h-4" style={{ color: t.color }} aria-hidden />
+                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{t.label}</span></div>
+              <div className="text-xl font-bold" data-testid={`claim-stat-${t.label.toLowerCase().replace(/\s+/g, '-')}`}>{counts.isLoading ? '…' : t.val}</div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 p-1 rounded-xl flex-wrap" role="tablist" aria-label="Which claims" style={{ border: '1px solid var(--border)' }}>
+          {scopes.map(s => (
+            <button key={s.key} role="tab" aria-selected={shownScope === s.key} onClick={() => pick(s.key)} className="px-3 h-8 rounded-lg text-sm"
+              style={{ background: shownScope === s.key ? 'var(--gold-muted)' : 'transparent', fontWeight: shownScope === s.key ? 600 : 400 }}>
+              {s.label}{s.key === 'APPROVE' && c && c.toApprove > 0 ? ` (${c.toApprove})` : s.key === 'PAY' && c && c.toPay > 0 ? ` (${c.toPay})` : ''}</button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          {(shownScope === 'MINE' || shownScope === 'ALL') && (
+            <select className="input h-9 w-40" value={status} onChange={e => { setStatus(e.target.value); setPage(0) }} aria-label="Status" data-testid="claim-status-filter">
+              <option value="">Any status</option><option value="OPEN">Open</option><option value="DONE">Done</option>
+              <option value="DRAFT">Drafts</option><option value="SUBMITTED">Waiting</option><option value="SENT_BACK">Sent back</option>
+              <option value="APPROVED">Approved</option><option value="PAID">Reimbursed</option><option value="REJECTED">Rejected</option>
+            </select>
+          )}
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} aria-hidden />
+            <input className="input h-9 w-56 pl-8" placeholder="Number, name or person" aria-label="Find a claim" value={text}
+              onChange={e => { setText(e.target.value); setPage(0) }} data-testid="claim-search" />
           </div>
-        ))}
+          <button type="button" className="btn-secondary h-9 text-sm" onClick={exportList} disabled={exporting || rows.length === 0} data-testid="claim-export">
+            <Download size={14} aria-hidden />{exporting ? 'Exporting…' : 'Export'}</button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 card">
-          <h2 className="section-title mb-4">Today's Claims</h2>
-          <div className="table-wrap">
+      {list.isError ? <LoadError error={list.error} what="the claims" onRetry={() => list.refetch()} />
+        : !c || list.isLoading ? <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading claims…</div>
+        : rows.length === 0 ? (
+          <div className="card" style={{ padding: 0 }}>
+            {q || status || shownScope !== 'MINE'
+              ? <EmptyState icon={Search} compact title="No claims here" description={shownScope === 'APPROVE' ? 'Nothing is waiting for your decision.' : shownScope === 'PAY' ? 'No approved claim is waiting to be paid.' : 'Try another word or status.'} />
+              : <EmptyState icon={Receipt} title="Claim back what you spent for the business"
+                  description="Cabs, meals, hotels, fuel, a phone bill — add each spend with a photo of the bill, submit it to your manager, and see when it is approved and paid."
+                  action={canClaim ? { label: 'Make a claim', onClick: () => router.push('/expense-claims/new') } : undefined} />}
+          </div>
+        ) : (
+          <div className="table-wrap" data-testid="claim-table">
             <table className="w-full text-sm">
-              <thead><tr style={{borderBottom:'1px solid var(--border)'}}>
-                {['Employee','Category','Amount','Vendor','Method','Time','Status'].map(h=><th key={h} className="table-header">{h}</th>)}
+              <thead><tr style={{ borderBottom: '1px solid var(--border)' }}>
+                {['Claim', ...(shownScope === 'MINE' ? [] : ['Person']), 'Spent', 'Claimed', 'Approved', 'Status'].map(h =>
+                  <th key={h} className={`table-header ${h === 'Claimed' || h === 'Approved' ? 'text-right' : ''}`}>{h}</th>)}
               </tr></thead>
               <tbody>
-                {CLAIMS.map((c,i)=>(
-                  <tr key={i} className="table-row">
-                    <td className="table-cell"><p className="font-semibold text-sm">{c.emp}</p><p className="font-mono text-xs" style={{color:'var(--text-muted)',fontSize:'10px'}}>{c.code}</p></td>
-                    <td className="table-cell"><span className="text-xs px-2 py-1 rounded-full" style={{background:'rgba(139,92,246,.1)',color:'#8b5cf6'}}>{c.category}</span></td>
-                    <td className="table-cell font-mono font-semibold">{formatCurrency(c.amount)}</td>
-                    <td className="table-cell text-xs" style={{color:'var(--text-secondary)'}}>{c.vendor}</td>
+                {rows.map(r => (
+                  <tr key={r.id} className="table-row cursor-pointer" onClick={() => router.push(`/expense-claims/${r.id}`)} data-testid="claim-row">
                     <td className="table-cell">
-                      <span className="text-xs" style={{color:c.auto?'#22c55e':'#f59e0b'}}>{c.auto?'Auto':'Manual'}</span>
+                      <Link href={`/expense-claims/${r.id}`} className="font-medium hover:underline" onClick={e => e.stopPropagation()}>{r.title}</Link>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}><span className="font-mono">{r.claimNumber}</span> · {r.lines} {r.lines === 1 ? 'spend' : 'spends'}
+                        {r.receipts ? ` · ${r.receipts} ${r.receipts === 1 ? 'receipt' : 'receipts'}` : ' · no receipt'}</p>
                     </td>
-                    <td className="table-cell text-xs">{c.time}</td>
-                    <td className="table-cell"><StatusBadge status={c.status}/></td>
+                    {shownScope !== 'MINE' && <td className="table-cell">{r.person}</td>}
+                    <td className="table-cell whitespace-nowrap text-xs">{r.firstDay ? (r.firstDay === r.lastDay ? formatDate(r.firstDay) : `${formatDate(r.firstDay)} – ${formatDate(r.lastDay)}`) : '—'}</td>
+                    <td className="table-cell text-right font-mono whitespace-nowrap">{inr(r.claimed)}</td>
+                    <td className="table-cell text-right font-mono whitespace-nowrap">{r.approved != null ? inr(r.approved) : '—'}</td>
+                    <td className="table-cell"><ClaimChip status={r.status} label={r.statusLabel} />
+                      {r.paidOn && <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{formatDate(r.paidOn)}</p>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        )}
 
-        <div className="card">
-          <h2 className="section-title mb-4">Expense Policy</h2>
-          <div className="space-y-2.5">
-            {POLICY.map(p=>(
-              <div key={p.cat} className="p-3 rounded-xl" style={{background:'var(--bg-hover)',border:'1px solid var(--border)'}}>
-                <p className="text-xs font-semibold mb-1">{p.cat}</p>
-                <div className="flex items-center justify-between text-xs" style={{color:'var(--text-muted)'}}>
-                  <span>Per claim: <span style={{color:'var(--gold)'}}>{p.limit}</span></span>
-                  <span>Monthly: {p.monthly}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 p-3 rounded-xl" style={{background:'rgba(34,197,94,.06)',border:'1px solid rgba(34,197,94,.15)'}}>
-            <p className="text-xs font-semibold" style={{color:'#22c55e'}}>WhatsApp shortcut</p>
-            <p className="text-xs mt-1" style={{color:'var(--text-muted)'}}>Send receipt photo to +91-XXXXX-XXXXX to submit instantly</p>
-          </div>
-        </div>
-      </div>
-
-      <Modal open={showNew} onClose={()=>setShowNew(false)} title="Submit Expense Claim" subtitle="Upload receipt for auto-approval">
-        <div className="space-y-4">
-          <div className="flex flex-col items-center justify-center gap-3 p-6 rounded-xl" style={{background:'rgba(22,163,74,.05)',border:'2px dashed rgba(22,163,74,.2)'}}>
-            <Camera className="w-8 h-8" style={{color:'#16a34a'}}/>
-            <p className="text-sm font-medium">Upload receipt photo</p>
-            <button className="btn-secondary text-xs">Choose File</button>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div><label className="label">Category</label>
-              <select className="input h-10" value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>
-                {['Travel','Meals','Fuel','Supplies','Hotel','Other'].map(c=><option key={c}>{c}</option>)}
-              </select></div>
-            <div><label className="label">Amount ₹</label>
-              <input className="input h-10" type="number" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
-          </div>
-          <div><label className="label">Vendor / Merchant</label>
-            <input className="input h-10" value={form.vendor} onChange={e=>setForm(f=>({...f,vendor:e.target.value}))}/></div>
-          <div className="flex justify-end gap-3 pt-2" style={{borderTop:'1px solid var(--border)'}}>
-            <button onClick={()=>setShowNew(false)} className="btn-secondary">Cancel</button>
-            <button onClick={()=>{notAvailableYet('Submitting expense claims')}} className="btn-primary">Submit Claim</button>
-          </div>
-        </div>
-      </Modal>
+      {list.data && <Pagination currentPage={list.data.currentPage} totalPages={list.data.totalPages} totalElements={list.data.totalElements}
+        pageSize={list.data.pageSize} onPageChange={setPage} />}
     </div>
   )
-}
-
-/** Still on demo data: shown only when preview features are switched on. */
-export default function Page() {
-  return <PreviewGate feature="expense-claims"><ExpenseClaimsPage /></PreviewGate>
 }

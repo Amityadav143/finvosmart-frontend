@@ -17,6 +17,7 @@ import { hrmsApi } from '@/lib/api/hrms'
 import { allPages } from '@/lib/api/allPages'
 import { EmployeeModal } from '@/components/hrms/EmployeeModal'
 import { SalarySetupModal } from '@/components/payroll/SalarySetupModal'
+import { usePlanFeature } from '@/lib/hooks/useSubscription'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { DataTable } from '@/components/ui/Table'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -44,6 +45,7 @@ export default function EmployeesPage() {
   const [prefill, setPrefill] = useState<Record<string, string> | undefined>()
   const [editing, setEditing] = useState<Employee | null>(null)
   const [salaryFor, setSalaryFor] = useState<string | null>(null)
+  const payroll = usePlanFeature('PAYROLL_HR')          // salary set-up is payroll's: not on Essentials
   const { isAdmin, isHR, isSuperAdmin } = usePermissions()
   const canAdd = isAdmin || isHR || isSuperAdmin
   const dq = useDebounce(q, 400)
@@ -199,7 +201,7 @@ export default function EmployeesPage() {
 
       {(showCreate || editing) && (
         <EmployeeModal employee={editing} prefill={editing ? undefined : prefill} onClose={() => { setShowCreate(false); setEditing(null); setPrefill(undefined) }} onSaved={saved}
-          onSalary={id => { setEditing(null); setSalaryFor(id) }} />
+          onSalary={payroll.allowed ? id => { setEditing(null); setSalaryFor(id) } : undefined} />
       )}
       {salaryFor && (
         <SalarySetupModal employeeId={salaryFor} onClose={() => setSalaryFor(null)} onSaved={() => { setSalaryFor(null); qc.invalidateQueries({ queryKey: ['payroll-setups'] }) }} />

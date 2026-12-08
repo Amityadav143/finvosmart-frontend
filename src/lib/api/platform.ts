@@ -50,6 +50,8 @@ export interface PlatformSetup {
   encryptionKeyFile?: string | null
   /** What is wrong with the key's set-up (null: nothing). */
   encryptionProblem?: string | null
+  /** The address the links in emails open (tidied), where it comes from, what was set, and what was changed or is wrong (null: nothing). */
+  siteAddress?: string; siteAddressSource?: 'SAVED' | 'ENVIRONMENT' | 'DEFAULT'; siteAddressSet?: string | null; siteAddressNote?: string | null
 }
 
 /** A login of the platform company. console: it can open the console; you: the person signed in. */
@@ -58,7 +60,8 @@ export interface ConsoleLogin { id: string; fullName?: string; email: string; ac
 export interface ConsoleAdmins { companyId?: string; companyName?: string; companyFound: boolean; admins: ConsoleLogin[]; others: ConsoleLogin[] }
 
 export interface LoginCounts { all: number; locked: number; switchedOff: number; neverSignedIn: number }
-export interface LeadCounts { waiting: number; last7Days: number; all: number }
+/** callsWaiting, importsWaiting: of those waiting, the setup calls and data imports asked for in the app (absent from an older server) */
+export interface LeadCounts { waiting: number; last7Days: number; all: number; callsWaiting?: number; importsWaiting?: number }
 export interface PaymentTotals {
   paidCount: number; paidPaise: number; monthCount: number; monthPaise: number; last30Count: number; last30Paise: number; failedLast30: number
 }
@@ -94,12 +97,18 @@ export interface PaymentRow {
 export interface PaymentPage { items: PaymentRow[]; total: number; page: number; size: number; filter?: string; search?: string; totals: PaymentTotals }
 
 export type LeadFilter = 'NEW' | 'HANDLED'
-/** An enquiry from the website's contact form. */
+/** DEMO: the website's contact form; CALL: a free setup call booked in the app; IMPORT: the team asked to import a company's data. */
+export type LeadKind = 'DEMO' | 'CALL' | 'IMPORT'
+/** An enquiry: from the website's contact form, or a setup call or data import a company asked for in the app. */
 export interface LeadRow {
   id: string; name: string; email: string; phone?: string; company: string; companySize?: string; plan?: string; message?: string
   sourcePage?: string; receivedAt?: string; handledAt?: string; handledBy?: string; handledNote?: string
+  /** absent from an older server: DEMO */
+  kind?: LeadKind; companyId?: string | null; preferredDay?: string | null; preferredTime?: string | null; language?: string | null
+  /** a call: when, in which language ("Thu 10 Dec, morning (10 am – 1 pm), in Hindi") */
+  callAt?: string | null
 }
-export interface LeadPage { items: LeadRow[]; total: number; page: number; size: number; filter?: string; search?: string; counts: LeadCounts }
+export interface LeadPage { items: LeadRow[]; total: number; page: number; size: number; filter?: string; search?: string; counts: LeadCounts; kind?: string | null }
 
 export type ActivityKind = 'SUPPORT' | 'SETTINGS' | 'ADMINS' | 'LEADS' | 'PLANS'
 /** One thing support or the console did. what: in words; details: the audit entry's JSON. */
@@ -301,8 +310,8 @@ export const platformApi = {
     need(await api.get<ApiResponse<LoginPage>>('/platform/users', { params: { q: q || undefined, filter: filter || undefined, page } })),
   payments: async (q: string, filter: string, page: number) =>
     need(await api.get<ApiResponse<PaymentPage>>('/platform/payments', { params: { q: q || undefined, filter: filter || undefined, page } })),
-  leads: async (q: string, filter: string, page: number) =>
-    need(await api.get<ApiResponse<LeadPage>>('/platform/leads', { params: { q: q || undefined, filter: filter || undefined, page } })),
+  leads: async (q: string, filter: string, page: number, kind = '') =>
+    need(await api.get<ApiResponse<LeadPage>>('/platform/leads', { params: { q: q || undefined, filter: filter || undefined, kind: kind || undefined, page } })),
   leadHandled: async (id: string, note: string) => need(await api.post<ApiResponse<ActionResult>>(`/platform/leads/${id}/handled`, { note })).result,
   leadReopen: async (id: string) => need(await api.post<ApiResponse<ActionResult>>(`/platform/leads/${id}/reopen`)).result,
   activity: async (kind: string, page: number) =>
@@ -317,6 +326,8 @@ export const platformApi = {
     need(await api.post<ApiResponse<ActionResult>>('/platform/settings/test-email', { to, values })).result,
   testRazorpay: async (values: Record<string, string>) =>
     need(await api.post<ApiResponse<ActionResult>>('/platform/settings/test-razorpay', { values })).result,
+  testAddress: async (values: Record<string, string>) =>
+    need(await api.post<ApiResponse<ActionResult>>('/platform/settings/test-address', { values })).result,
   testWhatsApp: async (values: Record<string, string>) =>
     need(await api.post<ApiResponse<ActionResult>>('/platform/settings/test-whatsapp', { values })).result,
   testAssistant: async (values: Record<string, string>) =>
@@ -364,7 +375,7 @@ export const FILTERS: { value: '' | CompanyFilter; label: string }[] = [
 ]
 
 /** The built-in plans' names — for rows from an older server, which send no plan name (the console's plans have their own). */
-export const PLAN_NAMES: Record<string, string> = { STARTER: 'Starter', GROWTH: 'Growth', ENTERPRISE: 'Enterprise' }
+export const PLAN_NAMES: Record<string, string> = { ESSENTIALS: 'Essentials', STARTER: 'Starter', GROWTH: 'Growth', ENTERPRISE: 'Enterprise' }
 
 /** "₹4,999" or "₹499.50" from paise (whole rupees without paise). */
 export function rupees(paise: number): string {

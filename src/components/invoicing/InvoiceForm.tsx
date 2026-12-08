@@ -30,6 +30,7 @@ import { DOC_LABEL, GST_RATE_OPTIONS, PLACES_OF_SUPPLY, inr, stateName, todayIST
 import { useDebounce } from '@/lib/hooks'
 import type { Customer, Invoice, InvoiceType, Prescription } from '@/types'
 import type { WarrantyClaim } from '@/types/warranty'
+import { WorkLinkFields, type WorkLink } from '@/components/projects/WorkLinkFields'
 import { AddressFields, AddressText } from '@/components/ui/AddressFields'
 import { EMPTY_ADDRESS, EMPTY_SHIP_TO, addressBody, addressEmpty, addressProblem, customerBilling, customerShipping, customerShipsToBilling,
   fromText, type AddressParts, type ShipToParts } from '@/lib/address'
@@ -85,10 +86,15 @@ const customerStateCode = (c?: Partial<Customer>, gstin?: string) => {
   return PLACES_OF_SUPPLY.find(p => p.name.toLowerCase() === s || p.code === s)?.code ?? ''
 }
 
-export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCustomerId, fromClaim }: {
+/** A line a new document starts with (a milestone billed, hours of work, a contract's instalment). */
+export interface PresetLine { description: string; quantity: string; unit?: string; unitPrice: string }
+
+export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCustomerId, fromClaim, link, presetLines, presetNotes }: {
   invoice?: Invoice; defaultType?: InvoiceType; defaultCustomerId?: string
   /** a credit note for a customer's warranty claim approved for credit: the goods at what the customer paid, no stock moved */
   fromClaim?: WarrantyClaim | null
+  /** a new document for a project (and its milestone) or a contract, and the lines and note it starts with */
+  link?: WorkLink | null; presetLines?: PresetLine[] | null; presetNotes?: string | null
 }) {
   const router = useRouter()
   const qc = useQueryClient()
@@ -119,10 +125,16 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
     ? invoice.lineItems.map(l => ({ key: `l${++seq}`, itemId: l.itemId ?? undefined, description: l.description, hsnSacCode: l.hsnSacCode ?? '',
         quantity: String(l.quantity), unit: l.unit ?? '', unitPrice: String(l.unitPrice), discountPct: l.discountPct ? String(l.discountPct) : '',
         gstRate: String(l.gstRate ?? 0), batchId: l.batchId ?? undefined }))
+    : presetLines?.length ? presetLines.map(l => ({ ...newLine(), description: l.description, quantity: l.quantity, unit: l.unit ?? '', unitPrice: l.unitPrice }))
     : [newLine()])
+  // the project (and milestone) and contract it is for: kept as they are on a draft being edited, even where they can't be shown
+  const [work, setWork] = useState<WorkLink>(() => ({
+    projectId: invoice?.projectId ?? link?.projectId ?? null, milestoneId: invoice?.projectMilestoneId ?? link?.milestoneId ?? null,
+    contractId: invoice?.contractId ?? link?.contractId ?? null,
+  }))
   const [discount, setDiscount] = useState(invoice?.discountAmount && Number(invoice.discountAmount) > 0 && !invoice.lineItems?.some(l => Number(l.discountPct) > 0) ? String(invoice.discountAmount) : '')
   const [roundOff, setRoundOff] = useState(true)
-  const [notes, setNotes] = useState(invoice?.notes ?? '')
+  const [notes, setNotes] = useState(invoice?.notes ?? presetNotes ?? '')
   const [termsText, setTermsText] = useState(invoice?.terms ?? '')
   const [refs, setRefs] = useState<Record<string, string>>(() => Object.fromEntries(REFS.map(r => [r.key, (invoice as any)?.[r.key] ?? ''])))
   const [showRefs, setShowRefs] = useState(REFS.some(r => (invoice as any)?.[r.key]))
@@ -261,6 +273,7 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
         ...(movesStockType && !linkedClaim ? { updateStock, godownId: godownId || null } : {}),
         // a credit note for a warranty claim: linked to it (when made), moving no stock
         ...(linkedClaim ? { updateStock: false, godownId: null, ...(claim ? { warrantyClaimId: claim.id } : {}) } : {}),
+        projectId: work.projectId, projectMilestoneId: work.projectId ? work.milestoneId : null, contractId: work.contractId,
         // kept while the bill has scheduled medicines (or while that can't be checked)
         prescription: type === 'TAX_INVOICE' && rxGiven && (codes.size > 0 || !sched) ? {
           patientName: rx.patientName?.trim() || null, prescriberName: rx.prescriberName?.trim() || null,
@@ -395,6 +408,8 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
           </div>
         )}
       </div>
+
+      <WorkLinkFields side="invoice" partyId={customer?.id} value={work} onChange={setWork} />
 
       {/* ── Lines ─────────────────────────────────────────────────────── */}
       <div className="card">
@@ -646,7 +661,7 @@ function PrescriptionBox({ rx, set, customerName, forRegister, missing, licence,
 }
 
 /** Search the customer list; shows GSTIN and city to tell similar names apart. */
-function CustomerPicker({ value, onChange }: { value: Partial<Customer> | null; onChange: (c: Partial<Customer> | null) => void }) {
+export function CustomerPicker({ value, onChange }: { value: Partial<Customer> | null; onChange: (c: Partial<Customer> | null) => void }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const query = useDebounce(q, 250)

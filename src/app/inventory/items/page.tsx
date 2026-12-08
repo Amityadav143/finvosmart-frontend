@@ -187,7 +187,7 @@ export default function InventoryItemsPage() {
       {summary && summary.items > 0 && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Stock value (at purchase price)', val: inr(summary.stockValue), tone: 'var(--text-primary)' },
+            { label: 'Stock value (at average purchase cost)', val: inr(summary.stockValue), tone: 'var(--text-primary)' },
             { label: 'Items keeping stock', val: `${summary.tracked} of ${summary.items}`, tone: 'var(--text-primary)' },
             { label: 'At or below reorder level', val: String(summary.lowStock), tone: summary.lowStock > 0 ? '#dc2626' : 'var(--text-primary)' },
             { label: 'Below zero', val: String(summary.belowZero), tone: summary.belowZero > 0 ? '#dc2626' : 'var(--text-primary)', hint: 'Sold more than the records show — record stock received, or correct after a count' },

@@ -15,6 +15,7 @@ import Link from 'next/link'
 import { ArrowRight, CheckCircle } from 'lucide-react'
 import { billingApi, perUser, type PlanOffer, type PublicPlans } from '@/lib/api/billing'
 import { inr, usersLine } from '@/lib/billing/plans'
+import { PlanActions } from './PlanActions'
 
 /*
  * The pricing page and the landing page are drawn on the server with the standard plans, so they read the same without
@@ -90,7 +91,6 @@ export function MorePlans({ known }: { known: string[] }) {
   return (
     <>
       {more.map(p => {
-        const href = `/register?plan=${p.code.toLowerCase()}`
         return (
           <div key={p.code} data-testid="more-plan" data-plan={p.code} style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '20px',
                                                                               padding: '32px', boxShadow: 'var(--shadow-card)', display: 'flex', flexDirection: 'column' }}>
@@ -117,16 +117,12 @@ export function MorePlans({ known }: { known: string[] }) {
               </div>
             )}
             <div style={{ marginTop: 'auto' }}>
-              <Link href={p.selfServe ? href : '/contact'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px',
-                    borderRadius: '10px', textDecoration: 'none', fontWeight: 600, fontSize: '15px', background: 'var(--bg-surface)', color: 'var(--text-primary)',
-                    border: '1px solid var(--border-strong)' }}>
-                {p.selfServe ? 'Start Free Trial' : 'Contact Sales'} <ArrowRight size={15} />
-              </Link>
-              {p.selfServe && (
-                <p style={{ textAlign: 'center', fontSize: '13px', margin: '10px 0 0' }}>
-                  <span className="price-annual"><Link href={`${href}&cycle=annual&start=pay`} className="text-link">or subscribe now, billed yearly</Link></span>
-                  <span className="price-monthly"><Link href={`${href}&cycle=monthly&start=pay`} className="text-link">or subscribe now, billed monthly</Link></span>
-                </p>
+              {p.selfServe ? <PlanActions code={p.code} cta="Start Free Trial" /> : (
+                <Link href="/contact" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '13px',
+                      borderRadius: '10px', textDecoration: 'none', fontWeight: 600, fontSize: '15px', background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                      border: '1px solid var(--border-strong)' }}>
+                  Contact Sales <ArrowRight size={15} />
+                </Link>
               )}
             </div>
           </div>

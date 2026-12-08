@@ -18,6 +18,8 @@ import { ArrowLeft } from 'lucide-react'
 import { BillForm } from '@/components/purchases/BillForm'
 import { grnApi, returnsApi } from '@/lib/api/purchaseStore'
 import { warrantyApi } from '@/lib/api/warranty'
+import { projectsApi } from '@/lib/api/projects'
+import { contractsApi } from '@/lib/api/contracts'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { itcApi } from '@/lib/api/purchases'
 import { procurementApi } from '@/lib/api/procurement'
@@ -41,6 +43,15 @@ function NewBill() {
   const { data: claim, isLoading: claimLoading, isError: claimError } = useQuery({ queryKey: ['warranty-claim', claimId], queryFn: () => warrantyApi.get(claimId!), enabled: !!claimId })
   const { data: doc, isLoading } = useQuery({ queryKey: ['itc-doc', docId], queryFn: () => itcApi.document(docId!), enabled: !!docId })
   const { data: po, isLoading: poLoading, isError: poError } = useQuery({ queryKey: ['purchase-order', poId], queryFn: () => procurementApi.purchaseOrders.get(poId!), enabled: !!poId && !docId })
+  // a bill for a project (a cost of it), or under a supplier's contract (that supplier's)
+  const projectId = params.get('project'), contractId = params.get('contract')
+  const forProject = !!projectId && /^[A-Za-z0-9-]{1,64}$/.test(projectId), forContract = !!contractId && /^[A-Za-z0-9-]{1,64}$/.test(contractId)
+  const project = useQuery({ queryKey: ['project', projectId], queryFn: () => projectsApi.get(projectId!), enabled: forProject })
+  const contract = useQuery({ queryKey: ['contract', contractId], queryFn: () => contractsApi.get(contractId!), enabled: forContract })
+  const workLoading = (forProject && project.isLoading) || (forContract && contract.isLoading)
+  // (not the project's own contract: that is the client's — a bill goes under a supplier's, chosen on it)
+  const link = forProject || forContract ? { projectId: project.data?.id ?? null, milestoneId: null, contractId: contract.data?.id ?? null } : null
+  const contractVendor = contract.data?.partyType === 'VENDOR' && contract.data.partyId ? { id: contract.data.partyId, name: contract.data.partyName, gstin: contract.data.partyGstin ?? undefined } : null
   const [title, sub] = TITLES[doc?.kind === 'CREDIT_NOTE' || returnId || claimId ? 'CREDIT_NOTE' : poId || grnId ? 'BILL' : type]
   return (
     <div className="space-y-4">
@@ -58,12 +69,16 @@ function NewBill() {
             : claim ? `The credit note ${claim.partyName} gives for warranty claim ${claim.number}${claim.acceptedValue != null ? ', at the value they accepted' : ''} — check it against their document.`
             : claimError ? 'That warranty claim couldn’t be opened — enter the credit note by hand.'
             : po ? `For purchase order ${po.poNumber} from ${po.vendorName}. Recording it brings the ordered items into stock.`
-            : poError ? 'That purchase order couldn’t be opened — enter the bill by hand.' : sub}
+            : poError ? 'That purchase order couldn’t be opened — enter the bill by hand.'
+            : project.data ? `A cost of project ${project.data.name} (${project.data.projectCode}). ${sub}`
+            : contract.data ? `Under contract ${contract.data.contractNumber ?? contract.data.title} with ${contract.data.partyName}. ${sub}`
+            : project.isError || contract.isError ? 'That project or contract couldn’t be opened — choose it on the bill.' : sub}
         </p>
       </div>
-      {(docId && isLoading) || (poId && !docId && poLoading) || (grnId && grnLoading) || (returnId && retLoading) || (claimId && claimLoading) ? <SkeletonCard lines={6} />
+      {(docId && isLoading) || (poId && !docId && poLoading) || (grnId && grnLoading) || (returnId && retLoading) || (claimId && claimLoading) || workLoading ? <SkeletonCard lines={6} />
         : <BillForm defaultType={returnId || claimId ? 'CREDIT_NOTE' : poId || grnId ? 'BILL' : type} fromDocument={doc ?? null} fromPo={grnId || returnId || claimId ? null : po ?? null}
-            fromGrn={grn ?? null} fromReturn={ret ?? null} fromClaim={claim && claim.kind === 'SUPPLIER' ? claim : null} />}
+            fromGrn={grn ?? null} fromReturn={ret ?? null} fromClaim={claim && claim.kind === 'SUPPLIER' ? claim : null}
+            link={link} presetVendor={contractVendor} />}
     </div>
   )
 }

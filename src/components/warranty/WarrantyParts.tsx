@@ -10,10 +10,9 @@
  * via any medium, is strictly prohibited without prior written permission.
  */
 
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react'
-import { useDebounce } from '@/lib/hooks'
 import { godownsApi } from '@/lib/api/store'
 
 const TONES: Record<string, [string, string]> = {
@@ -38,47 +37,8 @@ export function Coverage({ inWarranty, text }: { inWarranty?: boolean | null; te
  * A search box that finds something as you type (customers, suppliers, items, invoices, receipts) and shows the one
  * chosen with a way to change it.
  */
-export function SearchPicker<T extends { id: string }>({ label, chosen, onChange, search, title, sub, placeholder, testId, required, queryKey }: {
-  label: string; chosen: T | null; onChange: (v: T | null) => void; search: (q: string) => Promise<T[]>
-  title: (t: T) => string; sub?: (t: T) => string | null | undefined; placeholder?: string; testId?: string; required?: boolean; queryKey: string
-}) {
-  const [text, setText] = useState('')
-  const [open, setOpen] = useState(false)
-  const q = useDebounce(text, 250)
-  const id = useId()
-  const { data = [], isFetching } = useQuery({ queryKey: ['warranty-search', queryKey, q], queryFn: () => search(q.trim()), enabled: open && !chosen })
-  if (chosen) return (
-    <div>
-      <span className={`label ${required ? 'label-required' : ''}`}>{label}</span>
-      <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid={testId ? `${testId}-chosen` : undefined}>
-        <span className="min-w-0"><span className="block text-sm font-medium truncate">{title(chosen)}</span>
-          {sub?.(chosen) && <span className="block text-xs truncate" style={{ color: 'var(--text-muted)' }}>{sub(chosen)}</span>}</span>
-        <button type="button" className="btn-ghost h-8 text-xs" onClick={() => { onChange(null); setText('') }}>Change</button>
-      </div>
-    </div>
-  )
-  return (
-    <div className="relative">
-      <label className={`label ${required ? 'label-required' : ''}`} htmlFor={id}>{label}</label>
-      <input id={id} className="input h-10" value={text} placeholder={placeholder} autoComplete="off" data-testid={testId}
-        onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={e => { setText(e.target.value); setOpen(true) }} />
-      {open && (
-        <ul className="absolute z-30 mt-1 w-full rounded-xl overflow-hidden" role="listbox"
-          style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)', boxShadow: 'var(--shadow-modal)' }}>
-          {data.length === 0
-            ? <li className="px-3 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>{isFetching ? 'Looking…' : q.trim() ? 'Nothing found.' : 'Type to search.'}</li>
-            : data.map(t => (
-              <li key={t.id} role="option" aria-selected={false} className="px-3 py-2 cursor-pointer" style={{ borderBottom: '1px solid var(--border)' }}
-                onMouseDown={e => e.preventDefault()} onClick={() => { onChange(t); setOpen(false) }} data-testid={testId ? `${testId}-option` : undefined}>
-                <span className="block text-sm">{title(t)}</span>
-                {sub?.(t) && <span className="block text-xs" style={{ color: 'var(--text-muted)' }}>{sub(t)}</span>}
-              </li>
-            ))}
-        </ul>
-      )}
-    </div>
-  )
-}
+/** A search box that offers matches as one types, then shows the one chosen with a Change button (now shared: components/ui). */
+export { SearchPicker } from '@/components/ui/SearchPicker'
 
 /** The godowns stock can move in (the main one first); the main one is the default. */
 export function GodownSelect({ value, onChange, label, testId }: { value: string; onChange: (id: string) => void; label: string; testId?: string }) {

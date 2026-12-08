@@ -38,6 +38,7 @@ const initial = (s: PlatformSetting) => (s.secret || !s.savedHere ? '' : s.saved
 /** The save button of each tab (names like Google, WhatsApp and SMTP keep their capitals). */
 const SAVE_LABELS: Record<string, string> = {
   contact: 'Save contact details',
+  site: 'Save the website address',
   email: 'Save the email server',
   payments: 'Save the payment gateway',
   signin: 'Save Google sign-in',
@@ -129,6 +130,15 @@ export default function PlatformSettingsPage() {
         </div>
       )}
 
+      {data.setup.siteAddressNote && (
+        <div role="status" className="rounded-xl px-4 py-3 text-sm flex gap-2" data-testid="site-address-note"
+          style={{ background: 'rgba(217,119,6,0.10)', border: '1px solid rgba(217,119,6,0.35)', color: 'var(--text-primary)' }}>
+          <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" style={{ color: '#b45309' }} aria-hidden />
+          <span>Links in emails open <strong>{data.setup.siteAddress}</strong>{data.setup.siteAddressSource === 'ENVIRONMENT' ? ' (APP_BASE_URL)' : ''}
+            {' '}— {data.setup.siteAddressNote}. Set the address under <strong>Website address</strong> and check that it opens.</span>
+        </div>
+      )}
+
       <div role="tablist" aria-label="Settings" className="flex flex-wrap gap-1" style={{ borderBottom: '1px solid var(--border)' }}>
         {data.groups.map(g => (
           <button key={g.id} role="tab" type="button" aria-selected={group.id === g.id} data-group={g.id} onClick={() => { setTab(g.id); setProblem('') }}
@@ -153,6 +163,16 @@ export default function PlatformSettingsPage() {
           ))}
         </div>
 
+        {group.id === 'site' && (
+          <p className="text-sm" data-testid="site-address-now" style={{ color: 'var(--text-secondary)' }}>
+            Links in emails open <strong>{data.setup.siteAddress ?? data.baseUrl}</strong> now
+            {data.setup.siteAddressSource === 'SAVED' ? ' (saved here)' : data.setup.siteAddressSource === 'ENVIRONMENT' ? ' (from APP_BASE_URL)' : ' (the built-in address)'} —
+            for example a trial reminder&apos;s “Choose a plan” opens <code>{(data.setup.siteAddress ?? data.baseUrl)}/settings/subscription</code>.
+          </p>
+        )}
+        {/* keyed on the address in force: once one is saved, the last check's answer (about the typed one) goes */}
+        {group.id === 'site' && <TestButton key={data.setup.siteAddress ?? ''} label="Check the address" testId="test-address" run={() => platformApi.testAddress(valuesOf(group))}
+          note="The server looks the address above up (saved or not) and asks it for the sign-in page, the way a reader's browser would, and says what answered." />}
         {group.id === 'payments' && <WebhookBox url={data.webhookUrl} />}
         {group.id === 'email' && <TestEmail me={me} values={valuesOf(group)} />}
         {group.id === 'payments' && <TestButton label="Check the keys with Razorpay" testId="test-razorpay" run={() => platformApi.testRazorpay(valuesOf(group))}

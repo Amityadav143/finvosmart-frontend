@@ -12,6 +12,7 @@
 import MarketingNav from '@/components/marketing/MarketingNav'
 import MarketingFooter from '@/components/marketing/MarketingFooter'
 import { WebsiteAssistant } from '@/components/assistant/WebsiteAssistant'
+import { WhatsAppButton } from '@/components/marketing/WhatsAppButton'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { organizationSchema, websiteSchema } from '@/lib/seo'
 
@@ -25,6 +26,8 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <MarketingFooter />
       {/* Ask Finvosmart: shown only when the server's website assistant answers (asked after the page loads) */}
       <WebsiteAssistant />
+      {/* WhatsApp the team: shown once the console has a WhatsApp number */}
+      <WhatsAppButton />
     </>
   )
 }

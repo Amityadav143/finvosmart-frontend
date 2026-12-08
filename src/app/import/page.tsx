@@ -78,8 +78,13 @@ function ImportHome() {
       <div>
         <h1 className="page-title">Import from Excel</h1>
         <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-          Bring in customers, suppliers, items, employees and opening balances from Excel or CSV — your own sheets, or exports from Tally, Zoho Books or Vyapar.
+          Bring in customers, suppliers, items, employees and opening balances from Excel or CSV — your own sheets, or what you export from the software you use now.
         </p>
+      </div>
+      {/* the service every plan includes: the team does it (the Free setup help page) */}
+      <div className="card flex items-center gap-3 flex-wrap text-sm" style={{ borderColor: 'var(--gold)', background: 'var(--gold-muted)' }} data-testid="import-for-me">
+        <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Rather we did it? We import your data for you — free, on every plan.</span>
+        <Link href="/setup-help?import=1" className="btn-secondary h-9 text-sm">Ask us to import it</Link>
       </div>
       {isLoading && <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</div>}
       {isError && <LoadError error={loadError} what="The import options" onRetry={() => reloadList()} />}
@@ -134,7 +139,7 @@ function Chooser({ kinds }: { kinds: ImportKindInfo[] }) {
       ))}
       <div className="card text-sm space-y-1.5" style={{ color: 'var(--text-secondary)' }}>
         <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>How it works</p>
-        <p>1. Download the template, or use your own sheet — headings like “GST No.”, “Party’s Name” or “Opening Balance” from Tally, Zoho Books and Vyapar are recognised.</p>
+        <p>1. Download the template, or use your own sheet — common headings like “GST No.”, “Party’s Name” or “Opening Balance”, as other accounting and billing software exports them, are recognised.</p>
         <p>2. Upload it. You see what each row will do before anything is saved; rows already in Finvosmart are left alone.</p>
         <p>3. Import. All ready rows are saved together — if anything fails, nothing is saved, so you can fix the file and try again.</p>
       </div>

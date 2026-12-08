@@ -16,7 +16,7 @@
  * state compliance facts exactly (they were verified for 2026).
  */
 
-export type SolutionKey = 'gstBilling' | 'eInvoicing' | 'tallyAlternative' | 'accountingSoftware' | 'payrollSoftware' | 'hrmsSoftware'
+export type SolutionKey = 'gstBilling' | 'eInvoicing' | 'switchToCloud' | 'accountingSoftware' | 'payrollSoftware' | 'hrmsSoftware'
   | 'posBilling' | 'onlineStore' | 'inventorySoftware' | 'purchaseSoftware' | 'warrantySoftware' | 'erpSoftware'
 
 export interface Solution {
@@ -55,7 +55,7 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       },
       {
         h2: 'The modules, in one system',
-        paragraphs: ['Every plan includes the core of the business; the Growth plan adds WhatsApp, the GSTR-2B credit check, bank matching and TDS registers.'],
+        paragraphs: ['Every plan includes sales, GST, accounts, purchasing, stock and the counter; Starter adds payroll and HR, projects and contracts, the online store and warranty claims; Growth adds WhatsApp, the GSTR-2B credit check, bank matching, TDS registers and recurring invoices.'],
         bullets: [
           'Sales: quotations, GST invoices with UPI pay links, payment reminders, credit notes, delivery challans and statements of account.',
           'Purchasing: purchase orders with approval, gate entry, goods receipts (GRN), quality inspection, returns, matched bills, a reorder planner and supplier ratings.',
@@ -77,20 +77,20 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       },
     ],
     steps: [
-      { title: 'Start the trial', text: 'Seven days free, no credit card.' },
+      { title: 'Start the trial', text: 'Fourteen days free, no credit card.' },
       { title: 'Choose your industry', text: 'The menu, fields and roles your kind of business needs.' },
-      { title: 'Bring your data', text: 'Customers, suppliers, items and opening balances from Excel.' },
+      { title: 'Bring your data', text: 'Customers, suppliers, items and opening balances — we import them for you, free.' },
       { title: 'Add your team', text: 'Each person with the role for their desk.' },
       { title: 'Run the day', text: 'Sell, buy, pay and file from one set of books.' },
     ],
     faqs: [
       { q: 'What is ERP software?', a: 'ERP (enterprise resource planning) software runs a business’s core work — sales, purchases, stock, accounts and people — in one system with one database, so the figures agree across departments. Finvosmart is a cloud ERP: it runs in the browser, with nothing to install.' },
-      { q: 'Is Finvosmart suitable for a small business?', a: 'Yes. The Starter plan covers up to 10 users and one branch with invoicing, accounts, purchasing and the stores, stock, the counter, the online store, payroll and HR. Growth adds more users, branches and the GST and bank checks.' },
+      { q: 'Is Finvosmart suitable for a small business?', a: 'Yes. Essentials, for up to 3 users and one branch, covers invoicing, GST, accounts, purchasing and the stores, stock and the counter. Starter, for up to 10 users, adds payroll and HR, projects and contracts, the online store and warranty claims. Growth adds more users, branches and the GST and bank checks.' },
       { q: 'Which industries does it suit?', a: 'Any Indian business that sells goods or services. Ready templates set it up for retail stores, pharmacies, clinics and hospitals, manufacturers, contractors and construction, and solar installers.' },
-      { q: 'Can I move from Tally or another system?', a: 'Yes. Import customers, suppliers, items, employees, opening balances and unpaid invoices and bills from Excel, including what you export from Tally. Each import is checked and previewed, and saved all or nothing.' },
-      { q: 'How much does it cost?', a: 'Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'Can I move from my current software?', a: 'Yes — and our team does it for you, free, on every plan: customers, suppliers, items, employees, opening balances and unpaid invoices and bills, from Excel sheets or what your current software exports. Or import them yourself: each import is checked and previewed, and saved all or nothing.' },
+      { q: 'How much does it cost?', a: 'Plans start at ₹799 per month billed annually (₹999 billed monthly), with a 14-day free trial and no credit card required — and our team imports your data for you, free.' },
     ],
-    cta: { title: 'One system for the whole business', text: 'Start a 7-day free trial — no credit card, nothing to install.' },
+    cta: { title: 'One system for the whole business', text: 'Start a 14-day free trial — no credit card, nothing to install.' },
   },
   gstBilling: {
     eyebrow: 'GST billing software',
@@ -148,9 +148,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Can I generate e-invoices and e-way bills?', a: 'Not from Finvosmart yet — direct IRN and e-way bill generation is being built. Today, generate them on the government portals and record the e-way bill number on the invoice, where it prints. Every Finvosmart invoice already carries the details the IRP needs.' },
       { q: 'Can I send invoices on WhatsApp?', a: 'Yes, once a WhatsApp Business account (Meta Cloud API) is connected with approved message templates. Finvosmart then sends each invoice’s number, amount and due date to your customer, and payment reminders with a pay link. You can always download the PDF and share it yourself.' },
       { q: 'Can I customise my invoice format?', a: 'Yes. Start from one of six preset templates and set its colour, a note under the heading, footer terms, and whether your bank and UPI details and a signature line print. Invoices, quotations, proforma invoices, delivery challans and credit notes can each have their own default template.' },
-      { q: 'How much does it cost?', a: 'Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Plans start at ₹799 per month billed annually (₹999 billed monthly), with a 14-day free trial and no credit card required — and our team imports your data for you, free.' },
     ],
-    cta: { title: 'Raise your first GST invoice today', text: 'Start a 7-day free trial — no credit card, no installation.' },
+    cta: { title: 'Raise your first GST invoice today', text: 'Start a 14-day free trial — no credit card, no installation.' },
   },
 
   eInvoicing: {
@@ -206,19 +206,19 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Can Finvosmart generate the IRN for me?', a: 'Not yet. Direct IRN and e-way bill generation is being built. Today, Finvosmart prepares GST invoices with every detail the IRP needs, and you generate the IRN and e-way bill on the government portals and note the numbers on the invoice.' },
       { q: 'Does e-invoicing replace GSTR-1?', a: 'No. Invoices reported on the IRP flow into GSTR-1 automatically, but you still review and file the return. Finvosmart\'s GSTR-1 export helps you check it against your books.' },
     ],
-    cta: { title: 'Keep your GST invoices ready for the IRP', text: 'Start a 7-day free trial — GST invoices, GSTR-1 and GSTR-3B from the same books.' },
+    cta: { title: 'Keep your GST invoices ready for the IRP', text: 'Start a 14-day free trial — GST invoices, GSTR-1 and GSTR-3B from the same books.' },
   },
-  tallyAlternative: {
-    eyebrow: 'Tally alternative',
-    h1: 'A cloud alternative to Tally for GST businesses',
-    lead: 'Keep the double-entry books your accountant knows — vouchers, ledgers, Trial Balance, Profit & Loss and Balance Sheet — in a system that runs in your browser and books every GST invoice for you.',
+  switchToCloud: {
+    eyebrow: 'Switch to cloud accounting',
+    h1: 'Move your books to the cloud — we bring your data across',
+    lead: 'Keep the double-entry books your accountant knows — vouchers, ledgers, Trial Balance, Profit & Loss and Balance Sheet — in a system that runs in your browser and books every GST invoice for you. Our team imports your data from your current software or Excel, free, on every plan.',
     highlights: [
+      { title: 'We import your data, free', text: 'Send us your customers, suppliers, items, opening balances and unpaid invoices and bills — as Excel sheets or what your current software exports — and we import them and check the totals with you. On every plan, the free trial too.' },
       { title: 'Books that keep themselves', text: 'When an invoice is issued, Finvosmart posts it to the ledger: Sundry Debtors, Sales and Output CGST, SGST or IGST. Supplier bills, expenses, payments, cancellations and payroll post their own entries too.' },
       { title: 'The reports you rely on', text: 'A Trial Balance with debit and credit columns, Profit & Loss for any period and a Balance Sheet as at any date — all computed from posted entries.' },
       { title: 'Nothing to install', text: 'Finvosmart runs in your browser, so you can open your books from the office, from home or on the road.' },
       { title: 'Your whole team at once', text: 'Everyone gets their own login and role: accountants post vouchers, managers read reports, sales staff raise invoices.' },
-      { title: 'GST built in', text: 'GSTR-1 and GSTR-3B are prepared from the same records as your books, with input tax credit checked against GSTR-2B.' },
-      { title: 'Stock that keeps itself', text: 'As in Tally, sales and purchase invoices move your stock: issuing an invoice takes items out, a supplier bill brings them in, and the stock ledger shows the document behind every movement. Payroll, CRM and HR live in the same system.' },
+      { title: 'Stock that keeps itself', text: 'Sales and purchase invoices move your stock: issuing an invoice takes items out, a supplier bill brings them in, and the stock ledger shows the document behind every movement.' },
     ],
     sections: [
       {
@@ -245,29 +245,29 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
         ],
       },
       {
-        h2: 'Moving from Tally',
+        h2: 'How the move works',
         paragraphs: [
-          'Most businesses switch at the start of a month or a financial year. Export your masters and balances from Tally to Excel and import them: customers, suppliers, items, employees, account opening balances, and the invoices and bills still unpaid. Every import is checked and previewed before anything is saved, and our team can help.',
-          'You can run Finvosmart alongside Tally while you compare the numbers. Sales, purchases, receipts, payments and payroll all post to the books automatically.',
+          'Most businesses switch at the start of a month or a financial year. Book a free setup call — in English or Hindi, the earliest on the next working day — and tell us what to bring across: customers, suppliers, items and stock, employees, account opening balances, and the invoices and bills still unpaid. Send us your Excel sheets or your current software’s exports, and our team imports them and checks the totals with you.',
+          'Rather do it yourself? Import from Excel: the headings accounting and billing software commonly export are recognised, and every import is checked and previewed before anything is saved, all or nothing.',
+          'You can keep your old software running alongside while you compare the numbers. Sales, purchases, receipts, payments and payroll all post to the books in Finvosmart automatically.',
         ],
       },
     ],
     steps: [
-      { title: 'Start your trial', text: 'Sign up in a minute. Your company gets a standard chart of accounts.' },
-      { title: 'Add opening balances', text: 'Import balances as at your start date from Excel — our team can help.' },
-      { title: 'Add customers and items', text: 'With GSTINs, HSN/SAC codes and GST rates.' },
+      { title: 'Start your trial', text: 'Sign up in a minute — 14 days free. Your company gets a standard chart of accounts.' },
+      { title: 'Book your setup call', text: 'On the day and at the time that suit you, in English or Hindi.' },
+      { title: 'Send us your data', text: 'We import your masters, balances and unpaid invoices and bills — free.' },
       { title: 'Invoice as usual', text: 'Every issued invoice posts to your books. Check the Trial Balance any time.' },
     ],
     faqs: [
-      { q: 'Can Finvosmart replace Tally for my business?', a: 'If you need GST invoicing and returns, purchase bills, double-entry books and the standard reports — Trial Balance, Profit & Loss and Balance Sheet — yes. The free trial is the easiest way to find out how it fits the way you work.' },
+      { q: 'Can Finvosmart replace my desktop accounting software?', a: 'If you need GST invoicing and returns, purchase bills, double-entry books and the standard reports — Trial Balance, Profit & Loss and Balance Sheet — yes. The 14-day free trial is the easiest way to find out how it fits the way you work, and our team sets it up with you on a free call.' },
       { q: 'Do I need to install anything?', a: 'No. Finvosmart runs in a web browser on a computer, tablet or phone, so there is nothing to install or update on your office machines.' },
-      { q: 'How do I move my data from Tally?', a: 'Export your customers, suppliers, items and balances from Tally to Excel and import them into Finvosmart — unpaid invoices and bills too. Each import is previewed and saved all or nothing. Many businesses run both systems side by side for a month before switching fully.' },
+      { q: 'Who moves my data?', a: 'Our team does, free, on every plan: send us your customers, suppliers, items, balances and unpaid invoices and bills — as Excel sheets or your current software’s exports — and we import them and check the totals with you. You can also import them yourself from Excel; each import is previewed and saved all or nothing.' },
       { q: 'Can my accountant use it?', a: 'Yes. Invite them with the Accountant role: they can post vouchers and see every financial report, but cannot manage users, roles or company settings.' },
-      { q: 'Does it handle GST?', a: 'Yes. Invoices apply CGST and SGST, or IGST, with HSN/SAC codes on every line. GSTR-1 and GSTR-3B are prepared from your records as files to upload on the GST portal, and supplier invoices are checked against GSTR-2B. Direct e-invoice and e-way bill generation is coming soon.' },
-      { q: 'How much does it cost?', a: 'Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'Does it handle GST?', a: 'Yes. Invoices apply CGST and SGST, or IGST, with HSN/SAC codes on every line. GSTR-1 and GSTR-3B are prepared from your records as files to upload on the GST portal; on the Growth plan, supplier invoices are checked against GSTR-2B too. Direct e-invoice and e-way bill generation is coming soon.' },
+      { q: 'How much does it cost?', a: 'Plans start at ₹799 per month billed annually (₹999 billed monthly) for up to 3 users, with a 14-day free trial and no credit card required — and the data import is free.' },
     ],
-    cta: { title: 'Try Finvosmart alongside Tally', text: '7 days free, no credit card. Keep Tally running while you compare.' },
-    disclaimer: 'Tally and TallyPrime are trademarks of Tally Solutions Pvt. Ltd. Finvosmart is an independent product and is not affiliated with Tally Solutions.',
+    cta: { title: 'Move your books this month', text: '14 days free, no credit card. We import your data and set it up with you.' },
   },
 
   accountingSoftware: {
@@ -275,7 +275,7 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
     h1: 'Online accounting software for small businesses in India',
     lead: 'Proper double-entry books without the double entry. Finvosmart posts every invoice, supplier bill, payment and payroll to your ledgers as it happens, so the Trial Balance, Profit & Loss and Balance Sheet are ready whenever you — or your CA — want them.',
     highlights: [
-      { title: 'Entries that post themselves', text: 'Issue an invoice and it is booked to Sundry Debtors, Sales and output GST. Supplier bills, expenses, receipts, payments and approved payroll post their own entries, and cancelling a document reverses them.' },
+      { title: 'Entries that post themselves', text: 'Issue an invoice and it is booked to Sundry Debtors, Sales and output GST. Supplier bills, expenses, receipts, payments, approved payroll and staff expense claims post their own entries, and cancelling a document reverses them.' },
       { title: 'A ledger for every account', text: 'Opening balance, every entry with its running balance, and the closing balance for any period. Open the journal entry behind a line, or the invoice, bill or payroll it came from, and download the ledger as a PDF or CSV.' },
       { title: 'The reports that matter', text: 'A Trial Balance with debit and credit columns, Profit & Loss for any period and a Balance Sheet as at any date — all computed from posted entries.' },
       { title: 'Bank statements matched', text: 'Upload your bank statement as CSV, Excel or OFX. Money in and out is matched to invoices and bills by number and amount, and recorded in one go.' },
@@ -287,7 +287,7 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
         h2: 'Double-entry accounting, done for you',
         paragraphs: [
           'Every transaction in Finvosmart is a balanced journal entry — debits always equal credits. The difference is who makes it. When you issue a GST invoice, Finvosmart posts it for you: the customer (Sundry Debtors) is debited, and Sales and the output CGST and SGST, or IGST, are credited. Record the customer\'s payment and the receipt is posted to your bank or cash account, with any TDS the customer deducted kept as TDS receivable. Supplier bills, expenses, payments and approved payroll work the same way.',
-          'You can still post your own journal entries for everything else — depreciation, provisions, transfers between accounts. Finvosmart only saves an entry that balances, numbers it by financial year, and corrects a posted entry with a reversal rather than an edit, so the audit trail stays complete.',
+          'Depreciation comes from the fixed asset register: each asset is depreciated by straight line or written-down value, counted by the day, and a run up to any day posts one entry; a sale or scrapping books its gain or loss. You can still post your own journal entries for everything else — provisions, transfers between accounts. Finvosmart only saves an entry that balances, numbers it by financial year, and corrects a posted entry with a reversal rather than an edit, so the audit trail stays complete.',
         ],
       },
       {
@@ -304,7 +304,7 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
           'A ready chart of accounts for an Indian business — Cash, Bank, Sundry Debtors and Creditors, input and output GST, TDS receivable and payable, Capital, Sales, Purchases and common expenses — which you can extend.',
           'Books that follow the Indian financial year, April to March, with vouchers numbered by year.',
           'Trial Balance, Profit & Loss and Balance Sheet from posted entries, for any period or date.',
-          'Opening balances and unpaid invoices and bills imported from Excel when you start — including what you export from Tally.',
+          'Opening balances and unpaid invoices and bills brought in when you start — imported by our team for free, or by you from Excel.',
           'An append-only audit trail of every change to the books, with who made it and when.',
           'Roles that decide who can post entries, who can only read reports, and who cannot see the accounts at all.',
         ],
@@ -319,7 +319,7 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
     ],
     steps: [
       { title: 'Start your trial', text: 'Sign up in a minute — your company gets a standard chart of accounts.' },
-      { title: 'Bring your balances', text: 'Import opening balances and unpaid invoices and bills from Excel, or add them by hand.' },
+      { title: 'Bring your balances', text: 'We import your opening balances and unpaid invoices and bills, free — or import them from Excel yourself.' },
       { title: 'Work as usual', text: 'Raise invoices and record bills, payments and payroll — each one posts to the books.' },
       { title: 'Review and report', text: 'Check ledgers and the Trial Balance any time, and share the reports with your CA.' },
     ],
@@ -328,10 +328,10 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Can I see the ledger of a customer or an expense account?', a: 'Yes. Every account has a ledger with the opening balance, each entry and its running balance, and the closing balance for any period. Each line links to its journal entry and to the invoice, bill or payroll it came from, and the ledger downloads as a PDF or CSV.' },
       { q: 'Does Finvosmart produce a Balance Sheet and Profit & Loss?', a: 'Yes — a Profit & Loss for any period and a Balance Sheet as at any date, laid out the way Indian accountants expect, plus a Trial Balance with debit and credit columns. All three come from the entries posted in your books.' },
       { q: 'Can my accountant use it?', a: 'Yes. Invite them with the Accountant role: they can post vouchers and see every financial report, but cannot manage users, roles or company settings. You can send documents to them for review and lock the periods they have signed off.' },
-      { q: 'How do I move my books from Tally or Excel?', a: 'Import your account opening balances and the invoices and bills still unpaid from Excel — including what you export from Tally — together with your customers, suppliers and items. Every import is checked and previewed before anything is saved.' },
-      { q: 'How much does it cost?', a: 'Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How do I move my books from my current software or Excel?', a: 'Send our team your account opening balances, the invoices and bills still unpaid, and your customers, suppliers and items — as Excel sheets or your current software’s exports — and we import them for you, free. Or import them from Excel yourself: every import is checked and previewed before anything is saved.' },
+      { q: 'How much does it cost?', a: 'Plans start at ₹799 per month billed annually (₹999 billed monthly), with a 14-day free trial and no credit card required — and our team imports your data for you, free.' },
     ],
-    cta: { title: 'Books that keep themselves', text: 'Start a 7-day free trial — no credit card, no installation.' },
+    cta: { title: 'Books that keep themselves', text: 'Start a 14-day free trial — no credit card, no installation.' },
   },
 
   payrollSoftware: {
@@ -397,9 +397,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Can employees see their own payslips?', a: 'Yes. Once a payroll is approved, each employee is told their payslip is ready and can open and download it in their own portal, where they can also see and apply for leave.' },
       { q: 'Does payroll post to the accounts?', a: 'Yes. Approving a payroll posts salaries, the employer\'s PF and ESI, and the amounts due to employees and the authorities to your books. Recording the salary payment posts it against your bank account.' },
       { q: 'Which states\' professional tax is built in?', a: 'Maharashtra, Karnataka, West Bengal, Tamil Nadu, Telangana, Andhra Pradesh, Gujarat, Madhya Pradesh, Odisha and Assam. Delhi, Haryana, Rajasthan and Uttar Pradesh levy none. For any other state you can set a fixed monthly amount per employee.' },
-      { q: 'How much does it cost?', a: 'Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Payroll and HR come with the Starter plan and above: Starter is ₹3,999 per month billed annually (₹4,999 billed monthly), with a 14-day free trial and no credit card required.' },
     ],
-    cta: { title: 'Run your next payroll in Finvosmart', text: 'Start a 7-day free trial — import your employees from Excel and run a test payroll.' },
+    cta: { title: 'Run your next payroll in Finvosmart', text: 'Start a 14-day free trial — import your employees from Excel and run a test payroll.' },
     disclaimer: 'Statutory rates and limits are as notified in October 2026 and change from time to time.',
   },
 
@@ -460,9 +460,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Can employees apply for leave themselves?', a: 'Yes. Each employee signs in to their own portal to apply for leave, see what they have taken this year and what is waiting for approval, and open their payslips.' },
       { q: 'Does attendance feed payroll?', a: 'Yes. Absences, half days and approved leave without pay on the attendance register become the unpaid days the month\'s payroll starts from. You can still adjust any line before approving the payroll.' },
       { q: 'Can I track hiring in Finvosmart?', a: 'Yes. Create job postings, add candidates and move them through screening and interview rounds to an offer and hired, with interviews and the offered pay recorded.' },
-      { q: 'How much does it cost?', a: 'Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Payroll and HR come with the Starter plan and above: Starter is ₹3,999 per month billed annually (₹4,999 billed monthly), with a 14-day free trial and no credit card required.' },
     ],
-    cta: { title: 'Bring HR and payroll together', text: 'Start a 7-day free trial — add your team, mark a month of attendance and run payroll.' },
+    cta: { title: 'Bring HR and payroll together', text: 'Start a 14-day free trial — add your team, mark a month of attendance and run payroll.' },
   },
   posBilling: {
     eyebrow: 'POS billing software',
@@ -516,9 +516,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Is every counter bill a GST invoice?', a: 'Yes. Each bill is a numbered tax invoice with HSN codes and the right split of CGST and SGST or IGST, issued at once. It is listed with your other invoices, goes into your GST returns and its payments post to your books.' },
       { q: 'How do customers pay by UPI?', a: 'When the cashier chooses UPI, the screen shows a QR code for the exact amount, made from your own UPI ID (set it under Settings → Company). The customer scans it with any UPI app and the money goes straight to your account; the cashier checks it arrived before completing the bill.' },
       { q: 'Does it work without the internet?', a: 'No — the counter needs an internet connection to make each bill. If the page reloads, the bill on screen is kept in the browser, and a bill sent twice because the connection dropped is made only once.' },
-      { q: 'How much does it cost?', a: 'Counter billing is included in every plan. Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Counter billing is included in every plan. Plans start at ₹799 per month billed annually (₹999 billed monthly), with a 14-day free trial and no credit card required — and our team imports your data for you, free.' },
     ],
-    cta: { title: 'Open your first counter', text: 'Start a 7-day free trial — add your items, open a shift and make your first bill.' },
+    cta: { title: 'Open your first counter', text: 'Start a 14-day free trial — add your items, open a shift and make your first bill.' },
   },
   onlineStore: {
     eyebrow: 'Online store for your shop',
@@ -555,7 +555,7 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
         bullets: [
           'Payments are recorded against the invoice like any other, and the books stay right.',
           'Limits on how many orders one connection can place guard the store against spam.',
-          'The online store is included in every plan.',
+          'The online store comes with the Starter plan and above.',
         ],
       },
     ],
@@ -570,9 +570,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Does the store show my real stock?', a: 'Yes. The stock shown and checked on every order is the stock in the godown you choose for the store. Items that run out can be hidden or shown as out of stock, as you prefer.' },
       { q: 'Can customers pay online?', a: 'Yes, once you bill the order: the invoice\'s payment page offers your UPI ID, bank transfer details and your Razorpay gateway if you have connected it. Customers can also pay at pickup or on delivery.' },
       { q: 'Will my store appear on Google?', a: 'If you allow it. A listed store and its items are in the sitemap, and each item page carries its price and availability in the form search engines read. An unlisted store is kept out of search results but works for anyone with the link.' },
-      { q: 'What does it cost?', a: 'The online store is included in every plan, with no commission on orders. Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial.' },
+      { q: 'What does it cost?', a: 'The online store comes with the Starter plan and above, with no commission on orders: Starter is ₹3,999 per month billed annually (₹4,999 billed monthly), with a 14-day free trial and no credit card required.' },
     ],
-    cta: { title: 'Put your shop online today', text: 'Start a 7-day free trial — choose your items, add photos and share your store link.' },
+    cta: { title: 'Put your shop online today', text: 'Start a 14-day free trial — choose your items, add photos and share your store link.' },
   },
   inventorySoftware: {
     eyebrow: 'Inventory management software',
@@ -624,9 +624,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Can I keep stock in more than one place?', a: 'Yes. Add a godown for each warehouse, shop, factory store or site. Each keeps its own stock, and invoices, counters and the online store take stock from the godown they name.' },
       { q: 'How do I move stock between godowns?', a: 'Make a stock transfer: choose the two godowns and the items, and the stock moves at once. Print the delivery challan to send with the goods; cancelling the transfer puts the stock back.' },
       { q: 'Can I track batches and expiry dates?', a: 'Yes. An item can be kept by batch, with its expiry and MRP. Each godown shows its stock batch by batch, stock goes out first-to-expire, and the counter never sells an expired batch.' },
-      { q: 'How much does it cost?', a: 'Inventory and godowns are included in every plan. Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Inventory and godowns are included in every plan. Plans start at ₹799 per month billed annually (₹999 billed monthly), with a 14-day free trial and no credit card required — and our team imports your data for you, free.' },
     ],
-    cta: { title: 'Get your stock in order', text: 'Start a 7-day free trial — add your items and godowns, and see your stock move with every bill.' },
+    cta: { title: 'Get your stock in order', text: 'Start a 14-day free trial — add your items and godowns, and see your stock move with every bill.' },
   },
   purchaseSoftware: {
     eyebrow: 'Purchase management software',
@@ -696,9 +696,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'Does every delivery need a gate entry?', a: 'No. Gate entries suit businesses with security at the gate; a goods receipt can also be made straight from an order or on its own.' },
       { q: 'How does the bill get matched?', a: 'Make the supplier’s bill from the goods receipt: its lines are what was accepted, at the order’s rates. The bill shows each item’s ordered, received and billed quantities with both rates, and flags any item billed beyond what came in or above the order’s rate.' },
       { q: 'What happens when a supplier’s bill doesn’t match?', a: 'It is saved, but held for payment: the bill says what doesn’t match — for example “Steel rod 12 billed, 10 received” — and no payment can be recorded against it. Correct the bill when the supplier sends a revised one and the hold lifts once it matches; or someone who approves purchases or finance releases it with a reason — the new rate was agreed, say — and who did and why stay on the bill.' },
-      { q: 'How much does it cost?', a: 'Purchase orders, the purchase store, warranty claims and inventory are included in every plan. Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Purchase orders, the purchase store and inventory are included in every plan; warranty claims come with Starter and above. Plans start at ₹799 per month billed annually (₹999 billed monthly), with a 14-day free trial and no credit card required — and our team imports your data for you, free.' },
     ],
-    cta: { title: 'Know what came in, and what you owe for it', text: 'Start a 7-day free trial — raise an order, record the delivery at the gate and count it into stock.' },
+    cta: { title: 'Know what came in, and what you owe for it', text: 'Start a 14-day free trial — raise an order, record the delivery at the gate and count it into stock.' },
   },
   warrantySoftware: {
     eyebrow: 'Warranty management software',
@@ -752,9 +752,9 @@ export const SOLUTIONS: Record<SolutionKey, Solution> = {
       { q: 'How does Finvosmart know which supplier to claim from?', a: 'From the batch the goods were sold from: its goods receipt or bill names the supplier. Without a batch, it takes the latest receipt of the item before the sale, then the latest bill. It says how it found them, and you can choose another supplier before the claim is made.' },
       { q: 'Can I claim goods sold before we used Finvosmart?', a: 'Yes. Type in the customer, the item or what the goods are, the date they were sold and the bill number; the warranty is worked out from that date, or from the start date and months you give.' },
       { q: 'Does a warranty claim move stock?', a: 'Only when goods really move: a replacement given to the customer leaves stock, faulty goods sent to the supplier from your own stock leave it, and what the supplier sends back can go in. Credit notes made for claims never move stock.' },
-      { q: 'How much does it cost?', a: 'Warranty claims are included in every plan. Plans start at ₹3,999 per month billed annually (₹4,999 billed monthly), with a 7-day free trial and no credit card required.' },
+      { q: 'How much does it cost?', a: 'Warranty claims come with the Starter plan and above: Starter is ₹3,999 per month billed annually (₹4,999 billed monthly), with a 14-day free trial and no credit card required.' },
     ],
-    cta: { title: 'Settle every claim, and claim it back', text: 'Start a 7-day free trial — register a claim from an invoice and pass it on to the supplier who sold you the goods.' },
+    cta: { title: 'Settle every claim, and claim it back', text: 'Start a 14-day free trial — register a claim from an invoice and pass it on to the supplier who sold you the goods.' },
   },
 }
 
@@ -853,11 +853,40 @@ export const GST_DUE_DATES = {
   ],
 }
 
+/** Content for the MSME payment calculator (FAQ shared with its schema). The rules: lib/msme.ts and the server's BillRules. */
+export const MSME_CALCULATOR = {
+  eyebrow: 'Free tool',
+  h1: 'MSME payment calculator: the 45-day rule',
+  lead: 'Find the last day to pay a micro or small supplier under the MSMED Act, and what paying late costs — interest at three times the RBI Bank Rate, compounded monthly. Free, no sign-up, and nothing you enter leaves your browser.',
+  sections: [
+    { h2: 'The rule, in short', paragraphs: [
+      'Section 15 of the Micro, Small and Medium Enterprises Development (MSMED) Act, 2006 says a buyer must pay a micro or small enterprise on or before the day agreed in writing — and the period agreed can never be more than 45 days from the day the goods or services were accepted. With no written agreement, payment is due within 15 days of acceptance.',
+      'Goods or services are accepted on the day they are delivered, unless the buyer objects to them in writing within 15 days of delivery; then the day of acceptance is the day the supplier puts right what was objected to.',
+    ] },
+    { h2: 'Paying late', paragraphs: [
+      'Under Section 16, a buyer who pays late owes the supplier compound interest, with monthly rests, at three times the Bank Rate notified by the Reserve Bank of India — from the day after the payment was due, even if the contract says otherwise. Section 23 says that interest is not deductible for income tax.',
+      'The calculator compounds the interest for each whole calendar month late and adds simple interest for the days after them, at the Bank Rate you enter. If the Bank Rate changed while the payment was late, treat the figure as an estimate.',
+    ] },
+    { h2: 'Who is covered', paragraphs: [
+      'Micro and small enterprises in manufacturing or services. Medium enterprises are not covered, and neither are traders: retail and wholesale traders can register on Udyam, but only for priority-sector lending, not for these payment rules.',
+    ] },
+  ],
+  faqs: [
+    { q: 'What is the 45-day rule for MSME payments?', a: 'Under Section 15 of the MSMED Act, 2006, a buyer must pay a micro or small enterprise on or before the day agreed in writing — and that period can never be more than 45 days from the day the goods or services were accepted. If nothing was agreed in writing, payment is due within 15 days of acceptance.' },
+    { q: 'When do the 45 days start?', a: 'From the day of acceptance: the day the goods are delivered or the services rendered, unless the buyer objects in writing within 15 days — then from the day the supplier removes the objection.' },
+    { q: 'Which suppliers does it apply to?', a: 'Micro and small enterprises in manufacturing or services. It does not apply to medium enterprises, or to traders, whose Udyam registration is for priority-sector lending only.' },
+    { q: 'What happens if I pay late?', a: 'The buyer owes compound interest with monthly rests at three times the Bank Rate notified by the Reserve Bank of India, from the day after the payment was due (Section 16). The interest is not deductible for income tax (Section 23), and the supplier can take the matter to the Micro and Small Enterprises Facilitation Council.' },
+    { q: 'How does paying late affect income tax?', a: 'Under section 43B(h) of the Income-tax Act, 1961, from the year 2023-24, an amount owed to a micro or small enterprise and paid after the time Section 15 allows is deductible only in the year it is actually paid. The Income-tax Act, 2025 replaced the 1961 Act from 1 April 2026: check with your CA how it treats these payments from then.' },
+    { q: 'Which Bank Rate should I use?', a: 'The Bank Rate the Reserve Bank of India has notified, published on rbi.org.in. It changes with monetary policy; the calculator uses the rate you enter for the whole period late.' },
+    { q: 'Is this calculator free?', a: 'Yes — free, with no sign-up, and it works in your browser: nothing you enter is sent anywhere. It is a guide, not legal advice.' },
+  ],
+}
+
 /** Content for the free tools hub (FAQ shared with its schema). */
 export const FREE_TOOLS = {
   eyebrow: 'Free GST tools',
   h1: 'Free GST tools for Indian businesses',
-  lead: 'Work out GST, check a GST number, make a proper tax invoice and keep track of every filing date — free, with no sign-up, and nothing you type is stored.',
+  lead: 'Work out GST, check a GST number, make a proper tax invoice, keep track of every filing date and of the 45 days to pay a micro or small supplier — free, with no sign-up, and nothing you type is stored.',
   tools: [
     { key: 'gstCalculator' as const, action: 'Calculate GST',
       text: 'Add GST to a price or take it out of one, at the GST 2.0 rates, and see the split into CGST and SGST or IGST. Works for any amount, to the paisa.' },
@@ -865,6 +894,8 @@ export const FREE_TOOLS = {
       text: 'Check that a 15-character GST number is correctly formed — state code, PAN and check digit — before it goes on an invoice. It runs in your browser and looks nothing up.' },
     { key: 'gstInvoiceFormat' as const, action: 'Get the template',
       text: 'A GST tax invoice template in Excel and PDF with every field Rule 46 requires. The Excel version works out the tax and totals as you type.' },
+    { key: 'msmeCalculator' as const, action: 'Work out the date',
+      text: 'The last day to pay a micro or small supplier under the MSMED Act’s 45-day rule, and the interest if you pay late — at three times the RBI Bank Rate, compounded monthly.' },
     { key: 'gstDueDates' as const, action: 'See the dates',
       text: 'Every GST return date for the year — monthly and quarterly — plus TDS, PF, ESI and advance tax. See what is due next and download the dates to your calendar.' },
   ],
@@ -874,12 +905,12 @@ export const FREE_TOOLS = {
       'They are made by the team behind Finvosmart, which does the same work inside your books every day: the right GST on every invoice line, GSTR-1 and GSTR-3B prepared from your records, and the coming due dates on your dashboard.',
     ] },
     { h2: 'Your data stays with you', paragraphs: [
-      'The calculator, the GSTIN checker and the due-date planner run entirely in your browser: nothing you type is sent to us or stored. The invoice templates are ordinary files — fill them in on your own computer.',
+      'The calculators, the GSTIN checker and the due-date planner run entirely in your browser: nothing you type is sent to us or stored. The invoice templates are ordinary files — fill them in on your own computer.',
     ] },
   ],
   faqs: [
     { q: 'Are these GST tools really free?', a: 'Yes. There is no sign-up, no limit on how often you use them, and no trial that runs out. They are free because they are useful, and because some of the people who use them later try Finvosmart.' },
-    { q: 'Do you store what I enter?', a: 'No. The GST calculator, the GSTIN checker and the due-date planner work entirely in your browser — nothing is sent anywhere. The invoice templates are files you download and fill in yourself.' },
+    { q: 'Do you store what I enter?', a: 'No. The GST calculator, the GSTIN checker, the MSME payment calculator and the due-date planner work entirely in your browser — nothing is sent anywhere. The invoice templates are files you download and fill in yourself.' },
     { q: 'Can I add the GST calculator to my own website?', a: 'Yes. The calculator page has a short piece of code to copy into your site, in a light or dark style. It shows the full calculator, and a link back to Finvosmart sits under it.' },
     { q: 'Can the GSTIN checker tell me the business name?', a: 'No — it checks the number’s format and check digit only, which catches most typing mistakes. To see the registered name and whether the registration is active, search the GSTIN on the GST portal under Search Taxpayer.' },
   ],

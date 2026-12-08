@@ -187,6 +187,12 @@ export interface Invoice {
   acceptedAt?: string | null; acceptedBy?: string | null
   /** A credit note made for a customer's warranty claim (issuing it resolves the claim) */
   warrantyClaimId?: string | null; warrantyClaimNumber?: string | null
+  /** The project (and milestone) and the contract it is for; linkedContractNumber is the contract's own number (contractNumber is the reference typed) */
+  projectId?: string | null; projectCode?: string | null; projectName?: string | null
+  projectMilestoneId?: string | null; projectMilestoneTitle?: string | null
+  contractId?: string | null; linkedContractNumber?: string | null; linkedContractTitle?: string | null
+  /** The recurring schedule that raised it: its number and name (none: made by hand) */
+  recurringInvoiceId?: string | null; recurringNumber?: string | null; recurringTitle?: string | null
 }
 export interface InvoicePaymentRecord {
   id: string; invoiceId: string; paymentDate: string; amount: number; tdsAmount: number
@@ -334,12 +340,6 @@ export interface WorkflowInstance {
 export interface BankTransaction { id: string; date: string; narration: string; amount: number; type: 'CREDIT'|'DEBIT'; balance: number }
 export interface ReconciliationResult { bank: string; account: string; from: string; to: string; opening: number; closing: number; total: number; matched: number; unmatched: number; reconPct: number; timeSavedMinutes: number }
 
-// ── Expenses ──────────────────────────────────────────────────────────────────
-export interface ExpenseClaim { id: string; employeeName: string; category: string; amount: number; vendor: string; status: 'APPROVED'|'PENDING_REVIEW'|'REJECTED'; submittedAt: string; receiptUrl?: string; remarks: string; autoApproved: boolean }
-
-// ── Subscriptions ─────────────────────────────────────────────────────────────
-export interface Subscription { id: string; customerId: string; customerName: string; description: string; amount: number; frequency: 'MONTHLY'|'QUARTERLY'|'HALF_YEARLY'|'ANNUALLY'; startDate: string; nextBillingDate: string; status: 'ACTIVE'|'PAUSED'|'CANCELLED'; invoicesGenerated: number; totalBilled: number }
-
 // ── TDS ───────────────────────────────────────────────────────────────────────
 export interface TdsEntry { vendorId: string; vendorName: string; vendorPan: string; section: string; paymentAmount: number; tdsRate: number; tdsAmount: number; paymentDate: string; status: string }
 export interface TdsSection { section: string; description: string; rateIndividual: number; rateCompany: number; threshold: number }
@@ -350,8 +350,6 @@ export interface SigningRequest { id: string; docType: string; documentName: str
 // ── Automation ────────────────────────────────────────────────────────────────
 export interface AutomationRule { id: string; name: string; trigger: string; conditions: any[]; action: string; actionConfig?: string; active: boolean; executionsToday: number; lastRun?: string }
 
-// ── Fixed Asset ───────────────────────────────────────────────────────────────
-export interface FixedAsset { id: string; code: string; name: string; category: string; grossValue: number; wdv: number; depreciationRate: number; location: string; condition: string }
 
 // ── Custom Plan / Module Pricing ──────────────────────────────────────────────
 export interface PlanModule {

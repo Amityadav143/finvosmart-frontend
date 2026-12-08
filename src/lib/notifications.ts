@@ -10,7 +10,7 @@
  */
 import {
   AlertTriangle, BadgeCheck, CalendarClock, CalendarDays, ClipboardCheck, FileCheck2, Info, IndianRupee, PackageCheck, PackageMinus, Wallet, ShieldPlus,
-  type LucideIcon, ShieldAlert,
+  type LucideIcon, ShieldAlert, Timer, FileSignature, Repeat, Receipt,
 } from 'lucide-react'
 
 /** How each kind of notification looks — the bell and the notifications page share this. */
@@ -22,6 +22,14 @@ export const NOTIFICATION_TYPES: Record<string, { label: string; color: string; 
   LOW_STOCK: { label: 'Low stock',     color: '#1D4ED8', bg: 'rgba(37,99,235,0.12)',   icon: PackageMinus },
   RECEIVING: { label: 'Receiving',     color: '#0E7490', bg: 'rgba(8,145,178,0.12)',   icon: PackageCheck },
   WARRANTY:  { label: 'Warranty',      color: '#0369A1', bg: 'rgba(2,132,199,0.12)',   icon: ShieldPlus },
+  // contracts near their end or notice deadline, renewed by themselves or expired (ContractService's morning round)
+  CONTRACT:  { label: 'Contracts',     color: '#7C2D12', bg: 'rgba(234,88,12,0.12)',   icon: FileSignature },
+  // hours to approve, and hours sent back (TimesheetService)
+  TIMESHEET: { label: 'Timesheets',    color: '#1E40AF', bg: 'rgba(59,130,246,0.12)',  icon: Timer },
+  // expense claims submitted, decided and reimbursed (ExpenseClaimService)
+  EXPENSE:   { label: 'Expense claims', color: '#0F766E', bg: 'rgba(13,148,136,0.12)', icon: Receipt },
+  // the morning's recurring invoices, and one that couldn't be made or emailed (RecurringInvoiceRunner)
+  RECURRING: { label: 'Recurring invoices', color: '#A16207', bg: 'rgba(202,138,4,0.12)', icon: Repeat },
   PAYROLL:   { label: 'Payroll',       color: '#0F766E', bg: 'rgba(13,148,136,0.12)',  icon: Wallet },
   LEAVE:     { label: 'Leave',         color: '#6D28D9', bg: 'rgba(124,58,237,0.12)',  icon: CalendarDays },
   REVIEW:    { label: 'Reviews',       color: '#9D174D', bg: 'rgba(219,39,119,0.12)',  icon: FileCheck2 },

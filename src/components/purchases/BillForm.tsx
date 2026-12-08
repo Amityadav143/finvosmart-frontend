@@ -34,6 +34,7 @@ import type { PurchaseOrder, Vendor } from '@/types'
 import type { Bill, BillInput, BillType, ItcDocument } from '@/types/purchases'
 import type { GoodsReceipt, PurchaseReturn } from '@/types/purchaseStore'
 import type { WarrantyClaim } from '@/types/warranty'
+import { WorkLinkFields, type WorkLink } from '@/components/projects/WorkLinkFields'
 
 interface Line {
   key: string; itemId?: string; description: string; hsnSacCode: string; accountCode: string; quantity: string; unit: string; unitPrice: string; discountPct: string; gstRate: string
@@ -56,7 +57,7 @@ const ourStateCode = (c?: { gstin?: string; state?: string }) => {
   return PLACES_OF_SUPPLY.find(p => p.name.toLowerCase() === s || p.code === s)?.code ?? ''
 }
 
-export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fromGrn, fromReturn, fromClaim }: {
+export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fromGrn, fromReturn, fromClaim, link, presetVendor }: {
   bill?: Bill; defaultType?: BillType; fromDocument?: ItcDocument | null; fromPo?: PurchaseOrder | null
   /** the goods receipt this bill is made from (its stock came in with the receipt) */
   fromGrn?: GoodsReceipt | null
@@ -64,6 +65,8 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
   fromReturn?: PurchaseReturn | null
   /** for a supplier credit note: the warranty claim on the supplier it settles (one they accepted to credit) */
   fromClaim?: WarrantyClaim | null
+  /** a new bill for a project or under a supplier's contract (and that contract's supplier) */
+  link?: WorkLink | null; presetVendor?: Partial<Vendor> | null
 }) {
   const router = useRouter()
   const qc = useQueryClient()
@@ -74,7 +77,10 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
   const { data: accounts = [] } = useQuery({ queryKey: ['bill-accounts'], queryFn: billsApi.accounts })
 
   const [type, setType] = useState<BillType>(bill?.billType ?? defaultType)
-  const [vendor, setVendor] = useState<Partial<Vendor> | null>(bill?.vendorId ? { id: bill.vendorId, name: bill.vendorName, gstin: bill.vendorGstin, msmeCategory: bill.vendorMsmeCategory, msmeActivity: bill.vendorMsmeActivity } : null)
+  const [vendor, setVendor] = useState<Partial<Vendor> | null>(bill?.vendorId ? { id: bill.vendorId, name: bill.vendorName, gstin: bill.vendorGstin, msmeCategory: bill.vendorMsmeCategory, msmeActivity: bill.vendorMsmeActivity } : presetVendor ?? null)
+  // the project and contract it belongs to: kept as they are on a bill being edited, even where they can't be shown
+  const [work, setWork] = useState<WorkLink>(() => ({ projectId: bill?.projectId ?? link?.projectId ?? null, milestoneId: null,
+    contractId: bill?.contractId ?? link?.contractId ?? null }))
   const [paidTo, setPaidTo] = useState(bill && !bill.vendorId ? bill.vendorName : '')
   const [gstin, setGstin] = useState(bill?.vendorGstin ?? '')
   const [number, setNumber] = useState(bill?.billNumber ?? '')
@@ -356,6 +362,7 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
         poId: po?.id ?? null, grnId: grn?.id ?? null, purchaseReturnId: ret?.id ?? null, updateStock: grn || ret ? false : updateStock,
         // a supplier's credit note for a warranty claim on them: linked when made, moving no stock
         ...(claim ? { updateStock: false, ...(!editing ? { warrantyClaimId: claim.id } : {}) } : {}),
+        projectId: work.projectId, contractId: work.contractId,
         lines: lines.filter(l => l.description.trim()).map(l => ({
           itemId: l.itemId, description: l.description.trim(), hsnSacCode: l.hsnSacCode || undefined, accountCode: l.accountCode || undefined,
           quantity: l.quantity, unit: l.unit || undefined, unitPrice: l.unitPrice === '' ? 0 : l.unitPrice, discountPct: l.discountPct || 0, gstRate: l.gstRate,
@@ -499,6 +506,8 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
           </Notice>
         )}
       </div>
+
+      <WorkLinkFields side="bill" partyId={vendor?.id} value={work} onChange={setWork} />
 
       {/* ── Lines ─────────────────────────────────────────────────────── */}
       <div className="card">

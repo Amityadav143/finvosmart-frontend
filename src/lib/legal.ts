@@ -20,8 +20,8 @@
  *  • Have a lawyer review before relying on these documents.
  */
 
-export const LEGAL_VERSION = '2026-11-26'
-export const LEGAL_UPDATED = '26 November 2026'
+export const LEGAL_VERSION = '2026-12-08'
+export const LEGAL_UPDATED = '8 December 2026'
 
 export const LEGAL_ENTITY = {
   name: 'Navgrow Engineering Service Pvt. Ltd.',
@@ -54,7 +54,7 @@ export const PRIVACY: LegalDoc = {
       'Security and usage data: IP address, browser type, sign-in times and server logs of requests to our service. For each signed-in device we keep its browser, IP address and when it was last used, so you can see your devices and sign any of them out.',
       'To give each business and person one free trial: a one-way hash (SHA-256) of the sign-up email address, mobile number and PAN — not the details themselves.',
       'If you subscribe: the plan, the users paid for on a plan priced for each user, the amounts, any discount code used, and Razorpay\'s reference for each payment. Card, UPI and bank details are entered with Razorpay, not with us, and we never see them.',
-      'Messages you send us, such as support requests.',
+      'Messages you send us, such as support requests — and, when you ask for a setup call or a data import in the app, the day, time and language that suit you, the number to call and your note. Files you send us to import are used only to import them into your account.',
       'How you found us, if you sign up or ask for a demo: the campaign tags of the link that brought you (utm_source, utm_medium and the like), an ad\'s click ID, the name of the website you came from (not the page) and the page you landed on — see "Cookies and tracking".',
       'Questions you ask the AI assistant, "Ask Finvosmart", and its answers. We pass them on to answer them and don\'t keep them — see "The AI assistant" below.',
     ]},
@@ -157,7 +157,8 @@ export const TERMS: LegalDoc = {
       `Tell us immediately at ${E} if you suspect unauthorised access.`,
     ]},
     { id: 'plans', h2: 'Free trial, plans and payment', paragraphs: [
-      'New businesses get a 7-day free trial, with no credit card required. One free trial is given per business (its PAN) and per person (their email address and phone number).',
+      'New businesses get a 14-day free trial, with no credit card required (7 days for businesses that signed up before 8 December 2026). One free trial is given per business (its PAN) and per person (their email address and phone number).',
+      'Plans differ in the users, branches, modules and features they include — the Essentials plan, for example, does not include payroll and HR, projects, the online store or warranty claims. The pricing page says what each plan includes. Every plan, and the free trial, includes a setup call with our team and our importing your data for you, at no charge.',
       'During the trial you can create and view everything in Finvosmart. Downloading, printing and exporting documents, and sending them to customers or suppliers (by email, WhatsApp or a link), need a paid plan; in the trial an invoice’s on-screen preview is marked “Free trial”. Subscribing during the trial keeps its remaining free days: the paid period starts when the trial ends.',
       'When the trial, or a paid period, ends without a paid plan, your account stays open read-only: you can sign in, view your records and subscribe, but not add, change, download or send anything. Your data is not deleted. Links you sent to customers while you had a paid plan keep working, so they can still view and pay. Choosing a paid plan restores full access straight away.',
       'Paid plans are billed monthly or yearly in advance through our payment partner, Razorpay, and do not renew by themselves: we remind you by email before a period ends. Some features, such as customising document templates, are only in the paid plans.',

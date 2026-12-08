@@ -30,12 +30,20 @@ const path = require('path')
 // Files a release removed. A server updated by unzipping a release over its folder keeps them, so say which to delete:
 // - src/middleware.ts: Next.js 16 calls it src/proxy.ts, and refuses to build with both;
 // - src/app/loading.tsx: a loading screen around every page made React 19 send the public pages' content hidden until
-//   a script shows it — blank without JavaScript, to the crawlers that don't run it, and on a slow phone.
+//   a script shows it — blank without JavaScript, to the crawlers that don't run it, and on a slow phone;
+// - src/app/(marketing)/tally-alternative/: the old switching page, which named another product. Its address redirects
+//   to /switch-to-cloud-accounting (below), and the page's entry in lib/seo.ts is gone, so it no longer builds.
+// Each is [the file looked for, what to remove].
 ;(function assertNoRemovedFiles() {
-  const left = ['src/middleware.ts', 'src/app/loading.tsx'].filter(f => fs.existsSync(path.join(__dirname, f)))
+  const removed = [
+    ['src/middleware.ts', 'src/middleware.ts'],
+    ['src/app/loading.tsx', 'src/app/loading.tsx'],
+    ['src/app/(marketing)/tally-alternative/page.tsx', 'src/app/(marketing)/tally-alternative'],
+  ]
+  const left = removed.filter(([f]) => fs.existsSync(path.join(__dirname, f)))
   if (left.length) {
-    throw new Error(`${left.join(' and ')} ${left.length > 1 ? 'are' : 'is'} left over from an earlier release (see RELEASE_NOTES.md).\n` +
-      `  Fix:  rm ${left.join(' ')}   (in the frontend folder), then build again.`)
+    throw new Error(`${left.map(([f]) => f).join(' and ')} ${left.length > 1 ? 'are' : 'is'} left over from an earlier release (see RELEASE_NOTES.md).\n` +
+      `  Fix:  rm -r ${left.map(([, r]) => `'${r}'`).join(' ')}   (in the frontend folder), then build again.`)
   }
 })()
 
@@ -106,7 +114,11 @@ const nextConfig = {
   // Index paths without a page of their own. Routing-level redirects are answered before
   // rendering, so they are real HTTP redirects. Fixed internal destinations only.
   async redirects() {
-    return [{ source: '/inventory', destination: '/inventory/items', permanent: false }]
+    return [
+      { source: '/inventory', destination: '/inventory/items', permanent: false },
+      // the switching page's old address (December 2026): kept for links and search engines, for good
+      { source: '/tally-alternative', destination: '/switch-to-cloud-accounting', permanent: true },
+    ]
   },
 
   async headers() {

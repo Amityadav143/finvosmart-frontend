@@ -16,7 +16,7 @@ import { usePlanFeature } from '@/lib/hooks/useSubscription'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Ban, Bell, Copy, CopyPlus, Download, ExternalLink, FileCheck2, IndianRupee, Mail, Package, Pencil, Send, ShieldPlus } from 'lucide-react'
+import { ArrowLeft, Ban, Bell, Copy, CopyPlus, Download, ExternalLink, FileCheck2, IndianRupee, Mail, Package, Pencil, Repeat, Send, ShieldPlus } from 'lucide-react'
 import { invoicingApi, type InvoiceInput, type PaymentInput, type SendInput } from '@/lib/api/invoicing'
 import { crmApi } from '@/lib/api/crm'
 import { Modal } from '@/components/ui/Modal'
@@ -70,6 +70,7 @@ function InvoiceDetail() {
   const search = useSearchParams()
   const qc = useQueryClient()
   const { can, canAny } = usePermissions()
+  const recurring = usePlanFeature('RECURRING_BILLING')     // a Growth feature: "Repeat on a schedule" only where the plan has it
   const [modal, setModal] = useState<'send' | 'pay' | 'cancel' | null>(null)
   const [voiding, setVoiding] = useState<InvoicePaymentRecord | null>(null)
   const [pdf, setPdf] = useState<Blob | null>(null)
@@ -172,6 +173,10 @@ function InvoiceDetail() {
               <CopyPlus size={15} />{duplicate.isPending ? 'Copying…' : 'Duplicate'}
             </button>
           )}
+          {inv.invoiceType === 'TAX_INVOICE' && inv.status !== 'CANCELLED' && !inv.recurringInvoiceId && can('INVOICE_CREATE') && can('SUBSCRIPTIONS_ADMIN') && recurring.allowed && (
+            <Link className="btn-secondary h-9" href={`/subscriptions/new?from=${inv.id}`} data-testid="invoice-repeat" title="A recurring schedule that raises this invoice again on its days">
+              <Repeat size={15} />Repeat on a schedule</Link>
+          )}
           {inv.status === 'DRAFT' && can('INVOICE_EDIT') && <button className="btn-secondary h-9" onClick={() => router.push(`/invoicing/${id}/edit`)}><Pencil size={15} />Edit</button>}
           {inv.status === 'DRAFT' && canAny('INVOICE_SEND', 'INVOICE_EDIT') && (
             <button className="btn-secondary h-9" disabled={issue.isPending} onClick={() => issue.mutate()} title="Issue without sending (e.g. handed over in person)">
@@ -191,6 +196,24 @@ function InvoiceDetail() {
       </div>
 
       {inv.warning && <Notice tone="amber">{inv.warning}</Notice>}
+      {inv.recurringInvoiceId && (
+        <p className="text-sm" data-testid="invoice-recurring">
+          <Repeat size={14} className="inline -mt-0.5 mr-1" aria-hidden />Raised by recurring schedule {canAny('SUBSCRIPTIONS_VIEW', 'SUBSCRIPTIONS_ADMIN')
+            ? <Link href={`/subscriptions/${inv.recurringInvoiceId}`} className="underline font-semibold">{inv.recurringNumber}{inv.recurringTitle ? ` · ${inv.recurringTitle}` : ''}</Link>
+            : <b>{inv.recurringNumber}{inv.recurringTitle ? ` · ${inv.recurringTitle}` : ''}</b>}
+        </p>
+      )}
+      {(inv.projectId || inv.contractId) && (
+        <p className="text-sm" data-testid="invoice-work">
+          {inv.projectId && <>For project {canAny('PROJECT_VIEW', 'PROJECT_CREATE', 'PROJECT_EDIT', 'PROJECT_MANAGE')
+            ? <Link href={`/projects/${inv.projectId}`} className="underline font-semibold">{inv.projectName ?? inv.projectCode}</Link> : <b>{inv.projectName ?? inv.projectCode}</b>}
+            {inv.projectMilestoneTitle ? ` — milestone “${inv.projectMilestoneTitle}”` : ''}</>}
+          {inv.projectId && inv.contractId && ' · '}
+          {inv.contractId && <>Under contract {canAny('CONTRACT_VIEW', 'CONTRACT_MANAGE', 'SETTINGS_COMPANY', 'FINANCE_VIEW', 'PROCUREMENT_VIEW')
+            ? <Link href={`/contracts/${inv.contractId}`} className="underline font-semibold">{inv.linkedContractNumber ?? inv.linkedContractTitle}</Link>
+            : <b>{inv.linkedContractNumber ?? inv.linkedContractTitle}</b>}</>}
+        </p>
+      )}
       {inv.warrantyClaimId && <Notice tone="blue">For warranty claim {can('WARRANTY_CLAIMS')
         ? <Link href={`/warranty/${inv.warrantyClaimId}`} className="underline font-semibold">{inv.warrantyClaimNumber}</Link> : <b>{inv.warrantyClaimNumber}</b>}
         {inv.status === 'DRAFT' ? ': issuing it resolves the claim.' : '.'} It moves no stock.</Notice>}

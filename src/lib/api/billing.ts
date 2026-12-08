@@ -80,11 +80,15 @@ export interface PlanStatus {
   planPricing?: PlanPricing | null
 }
 
-/** The features the plans tell apart: on Growth, Enterprise and the free trial, not on Starter. */
-export type PlanFeature = 'WHATSAPP' | 'GSTR2B_CHECK' | 'BANK_MATCHING' | 'TDS_REGISTER'
+/**
+ * The features the plans tell apart. The first five: on Growth, Enterprise and the free trial, not on Starter or Essentials;
+ * the modules (payroll and HR, projects, the online store, warranty claims): on every plan but Essentials.
+ */
+export type PlanFeature = 'WHATSAPP' | 'GSTR2B_CHECK' | 'BANK_MATCHING' | 'TDS_REGISTER' | 'RECURRING_BILLING'
+  | 'PAYROLL_HR' | 'PROJECTS' | 'ONLINE_STORE' | 'WARRANTY'
 
 export interface PlanLimits {
-  /** STARTER, GROWTH, ENTERPRISE, TRIAL (the free trial: what Growth has) or LEGACY (no limits) */
+  /** ESSENTIALS, STARTER, GROWTH, ENTERPRISE, TRIAL (the free trial: what Growth has) or LEGACY (no limits) */
   tier: string; tierName: string
   /** users and branches switched on now; a null max is no limit */
   maxUsers: number | null; activeUsers: number

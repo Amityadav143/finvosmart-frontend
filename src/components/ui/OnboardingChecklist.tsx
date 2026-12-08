@@ -15,7 +15,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
   CheckCircle2, Circle, ArrowRight, X, Rocket, Building2, Users, FileText, Boxes, Receipt, UserPlus, IndianRupee, FileUp, Truck,
-  Factory, Sparkles, type LucideIcon,
+  Factory, Sparkles, LifeBuoy, type LucideIcon,
 } from 'lucide-react'
 import { dashboardApi } from '@/lib/api/dashboard'
 import { usePermissions } from '@/lib/hooks/usePermissions'
@@ -140,6 +140,16 @@ export function OnboardingChecklist({ companyName }: { companyName?: string }) {
           role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label="Setup progress">
           <div style={{ height: '100%', width: `${Math.round(done / steps.length * 100)}%`, background: 'var(--btn-primary-bg)', borderRadius: '100px', transition: 'width .5s' }} />
         </div>
+
+        {/* the service every plan includes (the Free setup help page) */}
+        <p className="flex items-center gap-2 flex-wrap" style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 14px' }} data-testid="setup-help-offer">
+          <LifeBuoy size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} aria-hidden />
+          <span>Rather do it with us? Free on every plan:</span>
+          <Link href="/setup-help?call=1" style={{ color: 'var(--gold)', fontWeight: 600 }}>book a setup call</Link>
+          <span aria-hidden>·</span>
+          <Link href="/setup-help?import=1" style={{ color: 'var(--gold)', fontWeight: 600 }}>we import your data</Link>
+          <span style={{ color: 'var(--text-muted)' }}>— in English or Hindi.</span>
+        </p>
 
         <ol className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', listStyle: 'none', margin: 0, padding: 0 }}>
           {steps.map(s => {

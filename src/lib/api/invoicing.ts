@@ -37,6 +37,8 @@ export interface InvoiceInput {
   prescription?: Prescription | null
   /** A credit note for a customer's warranty claim approved for credit (a new document only; it moves no stock) */
   warrantyClaimId?: string | null
+  /** The project (and the milestone of it billed) and the contract the document is for — none when left empty */
+  projectId?: string | null; projectMilestoneId?: string | null; contractId?: string | null
 }
 
 export interface SendInput { email: boolean; to?: string; cc?: string; message?: string; whatsapp: boolean; phone?: string }
@@ -44,7 +46,7 @@ export interface SendResult { invoice: Invoice; emailed: boolean; emailedTo?: st
 export interface PaymentInput { amount: string | number; tdsAmount?: string | number; paymentDate: string; mode: string; reference?: string; notes?: string }
 
 export const invoicingApi = {
-  list: async (p: { page?: number; size?: number; status?: string; query?: string; customerId?: string; invoiceType?: string } = {}) =>
+  list: async (p: { page?: number; size?: number; status?: string; query?: string; customerId?: string; invoiceType?: string; branchId?: string } = {}) =>
     (await api.get<ApiResponse<PageResponse<Invoice>>>('/invoices', { params: p })).data.data!,
   get: async (id: string) => (await api.get<ApiResponse<Invoice>>(`/invoices/${id}`)).data.data!,
   create: async (d: InvoiceInput) => (await api.post<ApiResponse<Invoice>>('/invoices', d)).data.data!,

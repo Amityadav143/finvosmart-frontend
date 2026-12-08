@@ -541,7 +541,7 @@
     {
      "method": "GET",
      "path": "/api/v1/inventory/summary",
-     "summary": "The stock at a glance: items, value at purchase price, low and below-zero stock",
+     "summary": "The stock at a glance: items, value at average purchase cost, low and below-zero stock",
      "permissions": [],
      "public": false
     }

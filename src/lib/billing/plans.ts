@@ -17,6 +17,7 @@
  * billed monthly, and a month when billed yearly. A test keeps these the server's built-in plans (T507).
  */
 export const SELF_SERVE_PLANS = [
+  { code: 'ESSENTIALS', name: 'Essentials', monthly: 999, annualPerMonth: 799, users: 'Up to 3 users, one branch' },
   { code: 'STARTER', name: 'Starter', monthly: 4999, annualPerMonth: 3999, users: 'Up to 10 users, one branch' },
   { code: 'GROWTH', name: 'Growth', monthly: 12999, annualPerMonth: 10399, users: 'Up to 50 users, any branches' },
 ] as const
@@ -28,6 +29,8 @@ export interface WebPlan { code: string; name: string; monthlyPaise: number; ann
 export type SelfServePlan = string
 export type BillingCycle = 'MONTHLY' | 'ANNUAL'
 export const GST_PERCENT = 18
+/** The free trial's days (PlanRules.TRIAL_DAYS; GET /public/plans says it too). 7 until December 2026. */
+export const TRIAL_DAYS = 14
 
 /** The built-in plans, as WebPlans. */
 export const FALLBACK_PLANS: WebPlan[] = SELF_SERVE_PLANS.map(p => ({

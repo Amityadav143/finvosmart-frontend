@@ -16,10 +16,10 @@
  */
 
 const WEBSITE: [prefixes: string[], starters: string[]][] = [
-  [['/pricing', '/custom-plan'], ['Which plan fits a business with 15 people?', 'Is GST included in the price?',
-    'What happens when the 7-day trial ends?', 'What do the add-ons cost?']],
-  [['/tally-alternative'], ['How do I bring my data over from Tally?', 'Can my CA work in Finvosmart too?',
-    'What does Finvosmart do that Tally doesn’t?']],
+  [['/pricing', '/custom-plan'], ['Which plan fits a business with 15 people?', 'Will you import my data for me?',
+    'What happens when the free trial ends?', 'Is GST included in the price?']],
+  [['/switch-to-cloud-accounting'], ['Who moves my data?', 'Can my CA work in Finvosmart too?',
+    'How is Finvosmart different from desktop accounting software?']],
   [['/e-invoicing-software'], ['Who must issue e-invoices?', 'Can Finvosmart generate the IRN?', 'What is an e-way bill?']],
   [['/gst-due-dates'], ['When is GSTR-3B due?', 'When is GSTR-1 due?', 'When must TDS be deposited?']],
   [['/gst-billing-software', '/gst-invoice-format', '/gst-calculator', '/gstin-checker', '/free-gst-tools'],
@@ -32,11 +32,11 @@ const WEBSITE: [prefixes: string[], starters: string[]][] = [
   [['/warranty-management-software'], ['How do I claim warranty from my supplier?', 'Is GST charged on a warranty replacement?',
     'How is the warranty period worked out?']],
   [['/features'], ['What does Finvosmart do?', 'What is coming soon?', 'Is it right for a pharmacy?']],
-  [['/contact', '/about'], ['Can I book a demo?', 'Is support available in Hindi?', 'How is my data kept safe?']],
+  [['/contact', '/about'], ['Can I book a demo?', 'Can I book a setup call?', 'Is support available in Hindi?']],
 ]
 
 /** The Hindi page: the greeting and the questions in Hindi (the assistant answers in the language it is asked in). */
-export const HINDI_STARTERS = ['Finvosmart क्या-क्या करता है?', 'इसकी कीमत कितनी है?', 'क्या मैं Tally से अपना डेटा ला सकता हूँ?',
+export const HINDI_STARTERS = ['Finvosmart क्या-क्या करता है?', 'इसकी कीमत कितनी है?', 'क्या आप मेरा डेटा इम्पोर्ट कर देंगे?',
   'GST बिल कैसे बनता है?']
 
 export function isHindiPage(path: string): boolean {

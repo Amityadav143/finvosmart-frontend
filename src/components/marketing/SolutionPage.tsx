@@ -63,26 +63,29 @@ const BLURBS: Partial<Record<PageKey, string>> = {
   payrollSoftware: 'Monthly payroll with PF, ESI, professional tax, TDS, payslips and bank files.',
   hrmsSoftware: 'Employees, attendance, leave, hiring and performance reviews in one place.',
   eInvoicing: 'Who must e-invoice in 2026, the 30-day rule, and how e-way bills differ.',
-  tallyAlternative: 'Double-entry books that post your invoices, bills and payroll automatically.',
+  switchToCloud: 'Move your books from desktop software or Excel — we import your data, free.',
   gstCalculator: 'Add or remove GST and see the tax split — free, no sign-up.',
   gstinChecker: 'Check a GST number’s format and check digit — free.',
   gstInvoiceFormat: 'Free GST invoice template in Excel and PDF, with a Rule 46 checklist.',
   gstDueDates: 'Every GST, TDS, PF and ESI date this year, with a calendar to download.',
   freeTools: 'Every free tool in one place — no sign-up for any of them.',
+  msmeCalculator: 'The last day to pay a micro or small supplier, and the interest if you pay late.',
+  purchaseSoftware: 'Purchase orders, gate entry, goods receipts and bills matched to them.',
 }
 
 /** Where to go next from each page: the closest topics first. */
 const RELATED: Partial<Record<PageKey, PageKey[]>> = {
-  gstBilling: ['eInvoicing', 'gstInvoiceFormat', 'gstCalculator', 'accountingSoftware', 'gstDueDates', 'tallyAlternative'],
-  eInvoicing: ['gstBilling', 'gstInvoiceFormat', 'gstDueDates', 'gstinChecker', 'accountingSoftware', 'tallyAlternative'],
-  tallyAlternative: ['accountingSoftware', 'gstBilling', 'payrollSoftware', 'gstInvoiceFormat', 'gstCalculator', 'eInvoicing'],
-  accountingSoftware: ['tallyAlternative', 'gstBilling', 'payrollSoftware', 'gstDueDates', 'gstCalculator', 'eInvoicing'],
-  payrollSoftware: ['hrmsSoftware', 'accountingSoftware', 'gstDueDates', 'tallyAlternative', 'gstBilling', 'gstCalculator'],
-  hrmsSoftware: ['payrollSoftware', 'accountingSoftware', 'gstDueDates', 'gstBilling', 'tallyAlternative', 'gstinChecker'],
+  gstBilling: ['eInvoicing', 'gstInvoiceFormat', 'gstCalculator', 'accountingSoftware', 'gstDueDates', 'switchToCloud'],
+  eInvoicing: ['gstBilling', 'gstInvoiceFormat', 'gstDueDates', 'gstinChecker', 'accountingSoftware', 'switchToCloud'],
+  switchToCloud: ['accountingSoftware', 'gstBilling', 'payrollSoftware', 'gstInvoiceFormat', 'gstCalculator', 'eInvoicing'],
+  accountingSoftware: ['switchToCloud', 'gstBilling', 'payrollSoftware', 'gstDueDates', 'gstCalculator', 'eInvoicing'],
+  payrollSoftware: ['hrmsSoftware', 'accountingSoftware', 'gstDueDates', 'switchToCloud', 'gstBilling', 'gstCalculator'],
+  hrmsSoftware: ['payrollSoftware', 'accountingSoftware', 'gstDueDates', 'gstBilling', 'switchToCloud', 'gstinChecker'],
   gstCalculator: ['gstinChecker', 'gstInvoiceFormat', 'gstDueDates', 'gstBilling', 'eInvoicing', 'freeTools'],
   gstinChecker: ['gstCalculator', 'gstInvoiceFormat', 'gstDueDates', 'gstBilling', 'eInvoicing', 'freeTools'],
   gstInvoiceFormat: ['gstBilling', 'gstCalculator', 'gstinChecker', 'gstDueDates', 'eInvoicing', 'freeTools'],
   gstDueDates: ['gstCalculator', 'gstinChecker', 'gstInvoiceFormat', 'payrollSoftware', 'gstBilling', 'freeTools'],
+  msmeCalculator: ['purchaseSoftware', 'gstDueDates', 'gstCalculator', 'gstinChecker', 'accountingSoftware', 'freeTools'],
 }
 
 /** Internal links between the GST and software pages (helps visitors and search engines find them). */
@@ -161,7 +164,7 @@ export function SolutionPage({ id }: { id: SolutionKey }) {
             <Link href="/register" className="btn-primary" style={{ height: '46px', padding: '0 26px', fontSize: '15px', textDecoration: 'none' }}>Start free trial</Link>
             <Link href="/pricing" className="btn-secondary" style={{ height: '46px', padding: '0 22px', fontSize: '15px', textDecoration: 'none' }}>See pricing</Link>
           </div>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '14px' }}>7-day free trial · No credit card · <UpdatedOn page={id} /></p>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '14px' }}>14-day free trial · No credit card · We import your data free · <UpdatedOn page={id} /></p>
         </div>
       </section>
 

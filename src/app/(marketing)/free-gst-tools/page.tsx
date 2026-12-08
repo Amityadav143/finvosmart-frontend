@@ -11,7 +11,7 @@
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Calculator, BadgeCheck, FileSpreadsheet, CalendarDays, ArrowRight } from 'lucide-react'
+import { Calculator, BadgeCheck, FileSpreadsheet, CalendarDays, ArrowRight, Timer } from 'lucide-react'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Breadcrumbs, CtaBand, Eyebrow, FaqList, h2Style, narrow, pStyle, wrap } from '@/components/marketing/SolutionPage'
 import { absoluteUrl, faqSchemaFor, pageMetadata, pageSchema, PAGES, type PageKey } from '@/lib/seo'
@@ -20,7 +20,7 @@ import { FREE_TOOLS as C } from '@/lib/solutions'
 export const metadata: Metadata = pageMetadata('freeTools')
 
 const ICONS: Partial<Record<PageKey, typeof Calculator>> = {
-  gstCalculator: Calculator, gstinChecker: BadgeCheck, gstInvoiceFormat: FileSpreadsheet, gstDueDates: CalendarDays,
+  gstCalculator: Calculator, gstinChecker: BadgeCheck, gstInvoiceFormat: FileSpreadsheet, gstDueDates: CalendarDays, msmeCalculator: Timer,
 }
 
 /** The hub for the free tools: each one a click away, described properly (and listed as an ItemList). */
@@ -76,7 +76,7 @@ export default function FreeGstToolsPage() {
       </section>
 
       <FaqList items={C.faqs} />
-      <CtaBand title="When you outgrow the free tools" text="Finvosmart puts the right GST on every invoice, keeps your books, and prepares GSTR-1, GSTR-3B and payroll files — free for 7 days." />
+      <CtaBand title="When you outgrow the free tools" text="Finvosmart puts the right GST on every invoice, keeps your books, and prepares GSTR-1, GSTR-3B and payroll files — free for 14 days." />
     </div>
   )
 }

@@ -113,7 +113,7 @@ export function DemoRequestForm() {
         <div style={{ marginBottom: '20px' }}>
           <label htmlFor="dr-message" style={lbl}>What would you like to see?</label>
           <textarea id="dr-message" style={{ ...inp, resize: 'vertical' }} rows={3} value={form.message} onChange={set('message')} maxLength={2000}
-            placeholder="Your current setup (Tally, Excel…), the number of people, what you want to move first…" />
+            placeholder="Your current software or Excel, the number of people, what you want to move first…" />
         </div>
 
         {status.kind === 'error' && (

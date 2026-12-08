@@ -130,6 +130,9 @@ function SetupCard({ setup: s }: { setup: PlatformSetup }) {
   const rows: { ok: boolean | null; title: string; text: string; tab: string }[] = [
     { ok: s.emailReady, title: 'Email server', text: s.emailReady ? `Sending through ${s.emailServer} as ${s.emailFrom}` : 'Not set up — sign-in codes, password resets and invoices can\'t be emailed', tab: 'email' },
     { ok: s.paymentsReady, title: 'Payment gateway (plans)', text: s.paymentsReady ? `Razorpay, ${s.paymentsMode === 'LIVE' ? 'live mode' : 'test mode — no real payments'}` : 'Not set up — companies can\'t subscribe online', tab: 'payments' },
+    { ok: s.siteAddress ? !s.siteAddressNote : null, title: 'Links in emails',
+      text: s.siteAddress ? `Open ${s.siteAddress}${s.siteAddressNote ? ` — ${s.siteAddressNote}` : ''} (Check the address, under Website address)`
+        : 'The address the links in emails open', tab: 'site' },
     { ok: s.paymentsReady ? s.webhookReady : null, title: 'Razorpay webhook', text: s.webhookReady ? 'Payments are confirmed even if the customer closes the window' : 'No webhook secret — payments are confirmed only when the customer comes back from Checkout', tab: 'payments' },
     { ok: s.googleReady ? true : null, title: 'Google sign-in', text: s.googleReady ? 'On' : 'Off (people sign in with a password)', tab: 'signin' },
     { ok: s.whatsappReady ? true : null, title: 'WhatsApp Business', text: s.whatsappReady ? 'Invoices and reminders can be sent on WhatsApp' : 'Off', tab: 'whatsapp' },

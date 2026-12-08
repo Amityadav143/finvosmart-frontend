@@ -13,7 +13,7 @@ import type { ApiResponse } from '@/types'
 
 /** SearchService.Hit — one record found, and where it opens. */
 export interface SearchHit {
-  kind: 'invoice' | 'customer' | 'bill' | 'supplier' | 'purchase_order' | 'item' | 'employee' | string
+  kind: 'invoice' | 'customer' | 'bill' | 'supplier' | 'purchase_order' | 'item' | 'employee' | 'project' | 'contract' | string
   id: string
   title: string
   subtitle?: string | null

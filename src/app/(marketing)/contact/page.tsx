@@ -20,13 +20,13 @@ import { AskAssistantButton } from '@/components/assistant/WebsiteAssistant'
 const NEXT_STEPS = [
   { icon: MessageSquare, title: 'We reply by email', text: 'Someone from the team writes back to agree a time — in English or Hindi, as you prefer.' },
   { icon: CalendarCheck, title: 'A walkthrough for your business', text: 'We show the parts you care about — GST billing, accounting, payroll, inventory — using examples like yours, and answer every question.' },
-  { icon: Rocket, title: 'Start with help', text: 'Begin the 7-day free trial. We help you bring customers, items, employees and balances in from Excel or Tally.' },
+  { icon: Rocket, title: 'Start with help', text: 'Begin the 14-day free trial. We import your customers, items, employees and balances for you, free — from Excel or what your current software exports.' },
 ]
 
 const QUICK = [
-  { href: '/pricing', label: 'Plans and pricing', text: 'Starter, Growth and Enterprise, or build your own plan.' },
+  { href: '/pricing', label: 'Plans and pricing', text: 'Essentials from ₹799 a month, Starter, Growth and Enterprise — or build your own plan.' },
   { href: '/features', label: 'Everything Finvosmart does', text: 'Each module, the compliance it handles, and what is coming.' },
-  { href: '/tally-alternative', label: 'Moving from Tally', text: 'What stays familiar, what gets easier, and how to switch.' },
+  { href: '/switch-to-cloud-accounting', label: 'Moving from your current software', text: 'What stays familiar, what gets easier, and how we move your data.' },
   { href: '/developers', label: 'API documentation', text: 'Connect your own systems to Finvosmart.' },
 ]
 
@@ -43,7 +43,7 @@ export default function ContactPage() {
           </div>
           <h1 style={{ fontFamily: "'Instrument Serif', serif", fontWeight: 400, fontSize: 'clamp(28px,4vw,44px)', color: 'var(--text-primary)', marginBottom: '14px', lineHeight: 1.15 }}>Talk to our team</h1>
           <p style={{ fontSize: '16px', color: 'var(--text-secondary)', maxWidth: '560px', lineHeight: 1.7 }}>
-            Book a free demo, ask about moving from Tally or Excel, check which plan fits, or discuss an enterprise deployment — we respond within 4 business hours.
+            Book a free demo, ask about moving from your current software or Excel, check which plan fits, or discuss an enterprise deployment — we respond within 4 business hours, in English or Hindi.
           </p>
           {/* a quick question needn't wait: the assistant answers at once (shown only when it is on) */}
           <div style={{ marginTop: '18px' }}>

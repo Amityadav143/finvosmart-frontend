@@ -15,7 +15,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Search, ArrowRight, Users, FileText, ShoppingCart, Package, TrendingUp, BarChart3, Settings, Building2, Clock, Boxes,
-  Receipt, Truck, UserCheck, Plus, History, Loader2, Globe, Sparkles, type LucideIcon,
+  Receipt, Truck, UserCheck, Plus, History, Loader2, Globe, Sparkles, FolderOpen, FileCheck2, type LucideIcon,
 } from 'lucide-react'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { shown } from '@/lib/previews'
@@ -42,6 +42,7 @@ const ALL: Command[] = [
 
 const KIND_ICON: Record<string, LucideIcon> = {
   invoice: FileText, customer: Users, bill: Receipt, supplier: Truck, purchase_order: ShoppingCart, item: Boxes, employee: UserCheck,
+  project: FolderOpen, contract: FileCheck2,
 }
 
 /** One row of the palette: a record found, a page, or something to create. */

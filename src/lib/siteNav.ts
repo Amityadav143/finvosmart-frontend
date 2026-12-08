@@ -37,7 +37,7 @@ export const SOLUTIONS_MENU: NavItem[] = [
   { key: 'inventorySoftware',  blurb: 'Stock by godown, batches, transfers, counts' },
   { key: 'purchaseSoftware',   blurb: 'Gate entry, GRN, inspection and returns' },
   { key: 'warrantySoftware',   blurb: 'Warranty claims, claimed back from suppliers' },
-  { key: 'tallyAlternative',   blurb: 'Cloud books your accountant knows' },
+  { key: 'switchToCloud',      blurb: 'Move your books — we import your data free' },
   { key: 'eInvoicing',         blurb: 'Who must e-invoice in 2026, and how' },
 ]
 
@@ -47,6 +47,7 @@ export const TOOLS_MENU: NavItem[] = [
   { key: 'gstinChecker',     blurb: 'Catch a mistyped GST number' },
   { key: 'gstInvoiceFormat', blurb: 'Invoice template in Excel and PDF' },
   { key: 'gstDueDates',      blurb: 'GST, TDS, PF and ESI dates' },
+  { key: 'msmeCalculator',   blurb: 'MSME 45-day pay-by date and interest' },
 ]
 
 export const link = (key: PageKey, label?: string): NavLink => ({ href: PAGES[key].path, label: label ?? PAGES[key].label })

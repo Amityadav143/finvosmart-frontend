@@ -10,382 +10,217 @@
  * via any medium, is strictly prohibited without prior written permission.
  */
 
-import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api/client'
-import { PermissionGate } from '@/components/ui/PermissionGate'
-import { usePermissions } from '@/lib/hooks/usePermissions'
-import { todayIST } from '@/lib/money'
-import { EmptyState } from '@/components/ui/EmptyState'
-import {
-  Plus, FileText, AlertTriangle, CheckCircle2, Clock,
-  RefreshCw, Search, Calendar, ChevronRight, X
-} from 'lucide-react'
+import { Suspense, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { apiError, formatDate } from '@/lib/utils'
+import { AlertTriangle, BellRing, CheckCircle2, Download, FileClock, FileText, FileX2, IndianRupee, Paperclip, Plus, RefreshCw, Search } from 'lucide-react'
+import { PermissionGate } from '@/components/ui/PermissionGate'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadError } from '@/components/ui/LoadError'
+import { Pagination } from '@/components/ui/Pagination'
+import { ContractForm } from '@/components/contracts/ContractForm'
+import { ContractChip, FREQUENCIES, PARTY_WORD, TYPES, daysLeftText, money } from '@/components/contracts/ContractParts'
+import { contractsApi } from '@/lib/api/contracts'
+import { allPages } from '@/lib/api/allPages'
+import { usePermissions } from '@/lib/hooks/usePermissions'
+import { useUrlParams } from '@/lib/hooks/useUrlParams'
+import { useDebounce } from '@/lib/hooks'
+import { inr, todayIST } from '@/lib/money'
+import { apiError, exportToCsv, formatDate } from '@/lib/utils'
+import type { ContractRow } from '@/types/contracts'
 
-type ContractStatus = 'DRAFT' | 'UNDER_REVIEW' | 'ACTIVE' | 'EXPIRED' | 'TERMINATED' | 'RENEWED'
-type ContractType = 'SERVICE_AGREEMENT' | 'MAINTENANCE_AMC' | 'PURCHASE_AGREEMENT' |
-                    'EMPLOYMENT' | 'NDA' | 'LEASE' | 'FRANCHISE' | 'PARTNERSHIP' | 'LOAN' | 'OTHER'
-
-interface Contract {
-  id: string; contractNumber: string; title: string; type: ContractType
-  status: ContractStatus; partyName: string; partyType: string
-  startDate: string; endDate?: string; contractValue?: number; currency: string
-  renewalReminderDays: number; autoRenew: boolean; description?: string
-}
-
-const STATUS_META: Record<ContractStatus, { label: string; color: string; bg: string; icon: any }> = {
-  DRAFT:        { label: 'Draft',        color: '#6B7280', bg: 'rgba(107,114,128,0.1)', icon: FileText    },
-  UNDER_REVIEW: { label: 'Under Review', color: '#2563EB', bg: 'rgba(37,99,235,0.1)',   icon: Clock       },
-  ACTIVE:       { label: 'Active',       color: '#059669', bg: 'rgba(5,150,105,0.1)',   icon: CheckCircle2},
-  EXPIRED:      { label: 'Expired',      color: '#DC2626', bg: 'rgba(220,38,38,0.1)',   icon: AlertTriangle},
-  TERMINATED:   { label: 'Terminated',   color: '#DC2626', bg: 'rgba(220,38,38,0.08)', icon: X           },
-  RENEWED:      { label: 'Renewed',      color: '#7C3AED', bg: 'rgba(124,58,237,0.1)', icon: RefreshCw   },
-}
-
-const CONTRACT_TYPES: ContractType[] = [
-  'SERVICE_AGREEMENT','MAINTENANCE_AMC','PURCHASE_AGREEMENT',
-  'EMPLOYMENT','NDA','LEASE','FRANCHISE','PARTNERSHIP','LOAN','OTHER'
+const TABS = [
+  { key: 'ACTIVE', label: 'Running' }, { key: 'DUE', label: 'Due for renewal' }, { key: 'PENDING', label: 'Drafts & review' },
+  { key: 'ENDED', label: 'Ended' }, { key: '', label: 'All' },
 ]
 
-const BLANK_FORM = {
-  title: '', type: 'SERVICE_AGREEMENT' as ContractType, partyName: '', partyType: 'CUSTOMER',
-  startDate: todayIST(), endDate: '', contractValue: '',
-  currency: 'INR', renewalReminderDays: 60, autoRenew: false, description: ''
+export default function ContractsPage() {
+  return (
+    <PermissionGate anyOf={['CONTRACT_VIEW', 'CONTRACT_MANAGE', 'SETTINGS_COMPANY', 'FINANCE_VIEW', 'PROCUREMENT_VIEW']} showDenied>
+      <Suspense fallback={<div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading contracts…</div>}><Contracts /></Suspense>
+    </PermissionGate>
+  )
 }
 
-export default function ContractsPage() {
+function Contracts() {
+  const router = useRouter()
   const qc = useQueryClient()
-  const [search, setSearch]       = useState('')
-  const [statusFilter, setStatus] = useState<ContractStatus | ''>('')
-  const [showNew, setShowNew]     = useState(false)
-  const [renewId, setRenewId]     = useState<string | null>(null)
-  const [renewDate, setRenewDate] = useState('')
-  const [endId, setEndId]         = useState<string | null>(null)
-  const [endReason, setEndReason] = useState('')
-  const { can } = usePermissions()
-  const manage = can('SETTINGS_COMPANY')
-  const [form, setForm]           = useState({ ...BLANK_FORM })
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['contracts', statusFilter, search],
-    queryFn: () => api.get('/contracts', {
-      params: { status: statusFilter || undefined, q: search || undefined, size: 30 }
-    }).then(r => r.data.data?.content ?? []),
-  })
-
-  const { data: expiring } = useQuery({
-    queryKey: ['contracts-expiring'],
-    queryFn: () => api.get('/contracts/expiring-soon').then(r => r.data.data ?? []),
-  })
-
-  const createMutation = useMutation({
-    mutationFn: (d: typeof form) => api.post('/contracts', {
-      ...d, contractValue: d.contractValue ? Number(d.contractValue) : null,
-      endDate: d.endDate || null
-    }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['contracts'] })
-      setShowNew(false); setForm({ ...BLANK_FORM })
-      toast.success('Contract created')
-    },
-    onError: (e: any) => toast.error(apiError(e, 'Failed to create contract')),
-  })
-
-  const activateMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/contracts/${id}/activate`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['contracts'] }); toast.success('Contract activated') },
-    onError: (e: any) => toast.error(apiError(e, 'Could not activate contract')),
-  })
-
-  const terminateMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.patch(`/contracts/${id}/terminate`, { reason }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['contracts'] }); qc.invalidateQueries({ queryKey: ['contracts-expiring'] }); setEndId(null); toast.success('Contract ended') },
-    onError: (e: any) => toast.error(apiError(e, 'Could not terminate contract')),
-  })
-
-  const renewMutation = useMutation({
-    mutationFn: ({ id, date }: { id: string; date: string }) =>
-      api.post(`/contracts/${id}/renew`, { newEndDate: date }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['contracts'] }); qc.invalidateQueries({ queryKey: ['contracts-expiring'] })
-      setRenewId(null); toast.success('Contract renewed — new draft created')
-    },
-    onError: (e: any) => toast.error(apiError(e, 'Could not renew contract')),
-  })
-
-  const contracts = data as Contract[] ?? []
-  const expiringList = expiring as Contract[] ?? []
-
-  const fmtCurrency = (v?: number, cur = 'INR') =>
-    v ? `${cur} ${v.toLocaleString('en-IN')}` : '—'
-
-  const daysUntil = (dateStr?: string) => {
-    if (!dateStr) return null
-    const d = Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000)
-    return d
+  const { canAny } = usePermissions()
+  const manage = canAny('CONTRACT_MANAGE', 'SETTINGS_COMPANY')
+  // ?tab=DUE, ?tab=EXPIRED… from a tile, a notice or another page — read again when such a link is followed here
+  const params = useSearchParams()
+  const asked = params.get('tab')
+  const askedTab = asked && (TABS.some(x => x.key === asked) || asked === 'EXPIRED') ? asked : null
+  const [tab, setTab] = useState(askedTab ?? 'ACTIVE')
+  const [type, setType] = useState('')
+  const [partyType, setPartyType] = useState('')
+  const [text, setText] = useState('')
+  const q = useDebounce(text, 300)
+  const [page, setPage] = useState(0)
+  const [showNew, setShowNew] = useState(false)
+  useEffect(() => { if (askedTab) { setTab(askedTab); setPage(0) } }, [askedTab])
+  useUrlParams(p => { if (p.get('new') === '1' && manage) setShowNew(true) })
+  const counts = useQuery({ queryKey: ['contracts-counts'], queryFn: contractsApi.counts })
+  const due = useQuery({ queryKey: ['contracts-expiring'], queryFn: contractsApi.dueSoon })
+  // the register as shown (its tab, kind, party and search), every page of it, for a spreadsheet
+  const [exporting, setExporting] = useState(false)
+  const exportList = async () => {
+    setExporting(true)
+    try {
+      const all = await allPages(n => contractsApi.list({ status: tab || undefined, type: type || undefined, partyType: partyType || undefined,
+        q: q.trim() || undefined, page: n, size: 200 }))
+      const made = exportToCsv(`contracts-${todayIST()}`, all.map(r => ({
+        Number: r.contractNumber ?? '', Title: r.title, Kind: r.typeLabel, With: r.partyName, 'Party is': r.partyType ? PARTY_WORD[r.partyType] : '',
+        GSTIN: r.partyGstin ?? '', Status: r.statusLabel, Starts: r.startDate, Ends: r.endDate ?? '', 'Days left': r.daysLeft ?? '',
+        'Notice period (days)': r.noticePeriodDays ?? '', 'Notice by': r.noticeBy ?? '', 'Renews by itself': r.autoRenew ? 'Yes' : 'No',
+        Value: r.contractValue ?? '', Currency: r.currency, Billed: FREQUENCIES.find(f => f.value === (r.billingFrequency ?? ''))?.label ?? '',
+        Files: r.documents, 'Looked after by': r.ownerName ?? '',
+      })))
+      if (made > 0) toast.success(`${made.toLocaleString('en-IN')} ${made === 1 ? 'contract' : 'contracts'} exported`)
+      else if (made === 0) toast('No contracts to export')
+    } catch (e) {
+      toast.error(apiError(e, 'The register could not be exported'))
+    } finally {
+      setExporting(false)
+    }
   }
+  const list = useQuery({
+    queryKey: ['contracts', tab, type, partyType, q, page],
+    queryFn: () => contractsApi.list({ status: tab || undefined, type: type || undefined, partyType: partyType || undefined, q: q.trim() || undefined, page, size: 20 }),
+    placeholderData: prev => prev,
+  })
+  const c = counts.data
+  const rows = list.data?.content ?? []
+  const tiles = [
+    { key: 'ACTIVE', label: 'Running', val: c?.active, icon: CheckCircle2, color: '#15803d' },
+    { key: 'DUE', label: 'Due for renewal', val: c?.dueSoon, icon: BellRing, color: (c?.dueSoon ?? 0) > 0 ? '#b45309' : 'var(--text-muted)' },
+    { key: 'PENDING', label: 'Drafts & review', val: c?.pending, icon: FileClock, color: '#1d4ed8' },
+    { key: 'EXPIRED', label: 'Expired, not renewed', val: c?.expired, icon: FileX2, color: (c?.expired ?? 0) > 0 ? '#b91c1c' : 'var(--text-muted)' },
+  ]
 
   return (
-    <PermissionGate anyOf={['SETTINGS_COMPANY', 'FINANCE_VIEW', 'PROCUREMENT_VIEW']} showDenied>
-      <div className="space-y-5">
-        {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="page-title">Contract Management</h1>
-            <p className="page-subtitle">Track service agreements, AMC, vendor contracts, and renewal alerts</p>
-          </div>
-          <PermissionGate permission="SETTINGS_COMPANY">
-            <button className="btn-primary h-9" onClick={() => setShowNew(true)}>
-              <Plus size={15} /> New Contract
-            </button>
-          </PermissionGate>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="page-title">Contracts</h1>
+          <p className="page-subtitle">Agreements with customers, suppliers and others — their files, renewals, notice periods and what has been billed under them</p>
         </div>
-
-        {/* Expiry alerts */}
-        {expiringList.length > 0 && (
-          <div style={{ padding: '14px 18px', borderRadius: '12px', background: 'rgba(220,38,38,0.07)', border: '1px solid rgba(220,38,38,0.25)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-              <AlertTriangle size={16} style={{ color: '#DC2626' }} />
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#DC2626' }}>
-                {expiringList.length} contract{expiringList.length > 1 ? 's' : ''} expiring within 60 days
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {expiringList.map(c => {
-                const d = daysUntil(c.endDate)
-                return (
-                  <div key={c.id} style={{ padding: '6px 12px', borderRadius: '8px', background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.2)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#DC2626' }}>{c.partyName}</span>
-                    <span style={{ fontSize: '11px', color: '#DC2626' }}>— {c.title}</span>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#DC2626' }}>({d !== null ? (d <= 0 ? 'EXPIRED' : `${d}d`) : ''})</span>
-                    {manage && <button className="btn-ghost text-xs h-6 px-2" style={{ color: '#059669' }}
-                      onClick={() => { setRenewId(c.id); setRenewDate('') }}>
-                      Renew
-                    </button>}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Filters */}
-        <div className="flex flex-wrap gap-3">
-          <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
-            <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input className="input h-10" style={{ paddingLeft: '34px' }} placeholder="Search by title or party..."
-              value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-          <select className="input h-10" style={{ width: '160px' }} value={statusFilter}
-            onChange={e => setStatus(e.target.value as ContractStatus | '')}>
-            <option value="">All statuses</option>
-            {Object.keys(STATUS_META).map(s => (
-              <option key={s} value={s}>{STATUS_META[s as ContractStatus].label}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Summary chips */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {Object.entries(STATUS_META).map(([st, meta]) => {
-            const count = contracts.filter(c => c.status === st).length
-            if (!count) return null
-            const Icon = meta.icon
-            return (
-              <button key={st} onClick={() => setStatus(s => s === st ? '' : st as ContractStatus)}
-                style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 12px', borderRadius: '20px',
-                  border: `1.5px solid ${statusFilter === st ? meta.color : 'var(--border)'}`,
-                  background: statusFilter === st ? meta.bg : 'var(--bg-card)',
-                  cursor: 'pointer', fontFamily: 'inherit', fontSize: '12px', fontWeight: 600, color: meta.color }}>
-                <Icon size={12} />{meta.label} ({count})
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Contract cards */}
-        <div className="space-y-3">
-          {isLoading && <div className="card" style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>Loading contracts...</div>}
-          {!isLoading && contracts.length === 0 && (
-            <div className="card" style={{ padding: 0 }}>
-              {search || statusFilter
-                ? <EmptyState icon={Search} compact title="No contracts match" description="Try another name or clear the status filter." />
-                : <EmptyState icon={FileText} title="Keep every agreement and its renewal date in one place"
-                    description="AMCs, rent and lease agreements, supplier and service contracts — with the value, the other party's GSTIN and a reminder before each one ends."
-                    action={manage ? { label: 'Add a contract', onClick: () => setShowNew(true) } : undefined} />}
-            </div>
-          )}
-          {contracts.map(contract => {
-            const meta = STATUS_META[contract.status]
-            const Icon = meta.icon
-            const days = daysUntil(contract.endDate)
-            return (
-              <div key={contract.id} className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-                <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: meta.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Icon size={20} style={{ color: meta.color }} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{contract.title}</span>
-                    <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: 700, background: meta.bg, color: meta.color }}>{meta.label}</span>
-                    {contract.autoRenew && <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: 700, background: 'rgba(5,150,105,0.1)', color: '#059669' }}>Auto-renew</span>}
-                  </div>
-                  <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-muted)' }}>
-                    <span><b style={{ color: 'var(--text-secondary)' }}>{contract.partyName}</b> · {contract.partyType}</span>
-                    <span><Calendar size={11} style={{ display: 'inline', marginRight: '3px' }} />
-                      {formatDate(contract.startDate)}{contract.endDate ? ` → ${formatDate(contract.endDate)}` : ' → no end date'}
-                    </span>
-                    {contract.contractValue && <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{fmtCurrency(contract.contractValue, contract.currency)}</span>}
-                    {days !== null && days <= 60 && days > 0 && (
-                      <span style={{ color: days <= 30 ? '#DC2626' : '#D97706', fontWeight: 700 }}>⚠ Expires in {days} days</span>
-                    )}
-                    {days !== null && days <= 0 && contract.status === 'ACTIVE' && (
-                      <span style={{ color: '#DC2626', fontWeight: 700 }}>⚠ EXPIRED</span>
-                    )}
-                  </div>
-                  <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '3px 0 0', fontFamily: 'monospace' }}>{contract.contractNumber}</p>
-                </div>
-                <div style={{ display: 'flex', gap: '6px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  {manage && contract.status === 'DRAFT' && (
-                    <button className="btn-primary h-8 text-xs" onClick={() => activateMutation.mutate(contract.id)}>
-                      Activate
-                    </button>
-                  )}
-                  {manage && contract.status === 'ACTIVE' && (
-                    <>
-                      <button className="btn-secondary h-8 text-xs" onClick={() => { setRenewId(contract.id); setRenewDate('') }}>
-                        <RefreshCw size={12} /> Renew
-                      </button>
-                      <button className="btn-danger h-8 text-xs"
-                        onClick={() => { setEndId(contract.id); setEndReason('') }}>
-                        End early
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {/* New contract modal */}
-        {showNew && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', overflowY: 'auto' }}
-            onClick={() => setShowNew(false)}>
-            <div style={{ background: 'var(--bg-card)', borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e: any) => e.stopPropagation()}>
-              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '20px' }}>Create Contract</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div style={{ gridColumn: '1/-1' }}>
-                  <label className="label label-required">Contract Title</label>
-                  <input className="input h-10" placeholder="e.g. Annual Maintenance Contract — TATA Steel"
-                    value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="label">Contract Type</label>
-                  <select className="input h-10" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value as ContractType }))}>
-                    {CONTRACT_TYPES.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="label">Party Type</label>
-                  <select className="input h-10" value={form.partyType} onChange={e => setForm(f => ({ ...f, partyType: e.target.value }))}>
-                    {['CUSTOMER','VENDOR','EMPLOYEE','OTHER'].map(t => <option key={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div style={{ gridColumn: '1/-1' }}>
-                  <label className="label label-required">Party / Company Name</label>
-                  <input className="input h-10" placeholder="e.g. TATA Steel Ltd."
-                    value={form.partyName} onChange={e => setForm(f => ({ ...f, partyName: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="label label-required">Start Date</label>
-                  <input type="date" className="input h-10" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="label">End Date</label>
-                  <input type="date" className="input h-10" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="label">Contract Value</label>
-                  <input type="number" className="input h-10" placeholder="0.00" value={form.contractValue}
-                    onChange={e => setForm(f => ({ ...f, contractValue: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="label">Renewal Reminder (days before)</label>
-                  <input type="number" className="input h-10" value={form.renewalReminderDays}
-                    onChange={e => setForm(f => ({ ...f, renewalReminderDays: Number(e.target.value) }))} />
-                </div>
-                <div style={{ gridColumn: '1/-1' }}>
-                  <label className="label">Description / Key Terms</label>
-                  <textarea className="input" rows={3} value={form.description}
-                    onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
-                </div>
-                <label style={{ gridColumn: '1/-1', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={form.autoRenew} onChange={e => setForm(f => ({ ...f, autoRenew: e.target.checked }))} />
-                  <span style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Auto-renew on expiry</span>
-                </label>
-              </div>
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
-                <button className="btn-secondary h-10" onClick={() => setShowNew(false)}>Cancel</button>
-                <button className="btn-primary h-10" disabled={!form.title || !form.partyName || createMutation.isPending}
-                  onClick={() => createMutation.mutate(form)}>
-                  {createMutation.isPending ? 'Creating...' : 'Create Contract'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Renew modal */}
-        {renewId && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}
-            onClick={() => setRenewId(null)}>
-            <div style={{ background: 'var(--bg-card)', borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '400px' }} onClick={(e: any) => e.stopPropagation()}>
-              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '16px' }}>Renew Contract</h2>
-              <div>
-                <label className="label label-required">New End Date</label>
-                <input type="date" className="input h-10" value={renewDate} onChange={e => setRenewDate(e.target.value)} />
-              </div>
-              <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '10px' }}>
-                A new draft contract will be created starting from the current end date. The existing contract will be marked as "Renewed".
-              </p>
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
-                <button className="btn-secondary h-10" onClick={() => setRenewId(null)}>Cancel</button>
-                <button className="btn-primary h-10" disabled={!renewDate || renewMutation.isPending}
-                  onClick={() => renewMutation.mutate({ id: renewId, date: renewDate })}>
-                  {renewMutation.isPending ? 'Renewing...' : <><RefreshCw size={14} /> Renew</>}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* End early (terminate) */}
-        {endId && (
-          <div role="dialog" aria-modal="true" aria-label="End the contract early" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}
-            onClick={() => setEndId(null)}>
-            <div style={{ background: 'var(--bg-card)', borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '420px' }} onClick={(e: any) => e.stopPropagation()}>
-              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>End this contract early?</h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '14px' }}>
-                It is marked terminated from today and drops out of renewal reminders. This can&apos;t be undone.
-              </p>
-              <label className="label label-required" htmlFor="ct-end-reason">Reason</label>
-              <textarea id="ct-end-reason" className="input" rows={3} value={endReason} maxLength={500}
-                placeholder="e.g. Services no longer needed; notice given on 1 Oct" onChange={e => setEndReason(e.target.value)} />
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
-                <button className="btn-secondary h-10" onClick={() => setEndId(null)}>Keep it</button>
-                <button className="btn-danger h-10" disabled={!endReason.trim() || terminateMutation.isPending}
-                  onClick={() => terminateMutation.mutate({ id: endId, reason: endReason.trim() })}>
-                  {terminateMutation.isPending ? 'Ending...' : 'End the contract'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {manage && <button className="btn-primary h-9" onClick={() => setShowNew(true)} data-testid="new-contract"><Plus size={15} aria-hidden />New contract</button>}
       </div>
-    </PermissionGate>
+
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="contract-counts">
+        {tiles.map(t => (
+          <button key={t.key} type="button" className="card text-left" onClick={() => { setTab(t.key); setPage(0) }} aria-pressed={tab === t.key}
+            style={{ outline: tab === t.key ? '2px solid var(--gold)' : undefined }}>
+            <div className="flex items-center gap-2 mb-1"><t.icon className="w-4 h-4" style={{ color: t.color }} aria-hidden />
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{t.label}</span></div>
+            <div className="text-xl font-bold">{counts.isLoading ? '…' : t.val ?? 0}</div>
+          </button>
+        ))}
+        <div className="card">
+          <div className="flex items-center gap-2 mb-1"><IndianRupee className="w-4 h-4" style={{ color: '#2563eb' }} aria-hidden />
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Value running</span></div>
+          <div className="text-xl font-bold">{inr(c?.activeValue ?? 0)}</div>
+        </div>
+      </div>
+
+      {(due.data?.length ?? 0) > 0 && (
+        <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)' }} data-testid="contracts-due">
+          <p className="text-sm font-semibold flex items-center gap-2 mb-2" style={{ color: '#92400e' }}><AlertTriangle size={15} aria-hidden />
+            {due.data!.length} {due.data!.length === 1 ? 'contract is' : 'contracts are'} near the end — renew, give notice or let them run out</p>
+          <div className="flex flex-wrap gap-2">
+            {due.data!.slice(0, 8).map(x => {
+              const d = daysLeftText(x.daysLeft, x.status)
+              return (
+                <Link key={x.id} href={`/contracts/${x.id}`} className="rounded-lg px-3 py-1.5 text-xs inline-flex items-center gap-2" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+                  <b>{x.partyName}</b><span style={{ color: 'var(--text-muted)' }}>{x.title}</span>
+                  {d && <span style={{ color: d.color, fontWeight: 700 }}>{d.text}</span>}
+                  {x.noticeBy && <span style={{ color: '#b91c1c' }}>notice by {formatDate(x.noticeBy)}</span>}
+                  {x.autoRenew && <RefreshCw size={11} aria-label="renews by itself" />}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 p-1 rounded-xl flex-wrap" role="tablist" aria-label="Which contracts" style={{ border: '1px solid var(--border)' }}>
+          {TABS.map(t => (
+            <button key={t.key || 'all'} role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); setPage(0) }} className="px-3 h-8 rounded-lg text-sm"
+              style={{ background: tab === t.key ? 'var(--gold-muted)' : 'transparent', fontWeight: tab === t.key ? 600 : 400 }}>{t.label}</button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} aria-hidden />
+            <input className="input h-9 w-60 pl-8" placeholder="Title, party or number" aria-label="Find a contract" value={text}
+              onChange={e => { setText(e.target.value); setPage(0) }} data-testid="contract-search" />
+          </div>
+          <select className="input h-9 w-44" value={type} onChange={e => { setType(e.target.value); setPage(0) }} aria-label="Kind of contract">
+            <option value="">Every kind</option>{TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
+          <select className="input h-9 w-36" value={partyType} onChange={e => { setPartyType(e.target.value); setPage(0) }} aria-label="With">
+            <option value="">With anyone</option><option value="CUSTOMER">Customers</option><option value="VENDOR">Suppliers</option>
+            <option value="EMPLOYEE">Staff</option><option value="OTHER">Others</option></select>
+          <button type="button" className="btn-secondary h-9 text-sm" onClick={exportList} disabled={exporting || (list.data?.content.length ?? 0) === 0}
+            data-testid="contract-export"><Download size={14} aria-hidden />{exporting ? 'Exporting…' : 'Export'}</button>
+        </div>
+      </div>
+
+      {list.isError ? <LoadError error={list.error} what="contracts" onRetry={() => list.refetch()} />
+        : list.isLoading ? <div className="card text-sm" style={{ color: 'var(--text-muted)' }}>Loading contracts…</div>
+        : rows.length === 0 ? (
+          <div className="card" style={{ padding: 0 }}>
+            {q || type || partyType || tab !== 'ACTIVE'
+              ? <EmptyState icon={Search} compact title="No contracts here" description="Try another word or tab, or clear the filters." />
+              : <EmptyState icon={FileText} title="Keep every agreement and its renewal date in one place"
+                  description="AMCs, leases, supplier and service contracts — the signed copy, the value and how it is billed, and a reminder before each one ends or its notice is due."
+                  action={manage ? { label: 'Add a contract', onClick: () => setShowNew(true) } : undefined} />}
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="w-full text-sm" data-testid="contract-table">
+              <thead><tr style={{ borderBottom: '1px solid var(--border)' }}>
+                {['Contract', 'With', 'Term', 'Value', 'Status', 'Looked after by'].map(h => <th key={h} className={`table-header ${h === 'Value' ? 'text-right' : ''}`}>{h}</th>)}
+              </tr></thead>
+              <tbody>{rows.map(r => <ContractLine key={r.id} r={r} onOpen={() => router.push(`/contracts/${r.id}`)} />)}</tbody>
+            </table>
+          </div>
+        )}
+      {list.data && <Pagination currentPage={list.data.currentPage} totalPages={list.data.totalPages} totalElements={list.data.totalElements}
+        pageSize={list.data.pageSize} onPageChange={setPage} />}
+
+      {showNew && <ContractForm onClose={() => setShowNew(false)} onSaved={x => {
+        setShowNew(false)
+        qc.invalidateQueries({ queryKey: ['contracts'] }); qc.invalidateQueries({ queryKey: ['contracts-counts'] })
+        router.push(`/contracts/${x.id}`)
+      }} />}
+    </div>
+  )
+}
+
+function ContractLine({ r, onOpen }: { r: ContractRow; onOpen: () => void }) {
+  const d = daysLeftText(r.daysLeft, r.status)
+  return (
+    <tr className="table-row cursor-pointer" onClick={onOpen} data-testid="contract-row">
+      <td className="table-cell">
+        <Link href={`/contracts/${r.id}`} className="font-medium hover:underline" onClick={e => e.stopPropagation()}>{r.title}</Link>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}><span className="font-mono">{r.contractNumber ?? '—'}</span> · {r.typeLabel}
+          {r.documents > 0 && <> · <Paperclip size={10} className="inline" aria-hidden /> {r.documents}</>}</p>
+      </td>
+      <td className="table-cell">{r.partyName}<p className="text-xs" style={{ color: 'var(--text-muted)' }}>{r.partyType ? PARTY_WORD[r.partyType] : ''}</p></td>
+      <td className="table-cell whitespace-nowrap">
+        {formatDate(r.startDate)} → {r.endDate ? formatDate(r.endDate) : 'no end'}
+        <p className="text-xs">{d && <span style={{ color: d.color, fontWeight: 600 }}>{d.text}</span>}
+          {r.reminderDue && r.noticeBy && <span style={{ color: '#b91c1c' }}> · notice by {formatDate(r.noticeBy)}</span>}
+          {r.autoRenew && <span style={{ color: 'var(--text-muted)' }}> · renews by itself</span>}</p>
+      </td>
+      <td className="table-cell text-right whitespace-nowrap">{money(r.contractValue, r.currency)}
+        {r.billingFrequency && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{r.billingFrequency.replace('_', '-').toLowerCase().replace('one-time', 'once')}</p>}</td>
+      <td className="table-cell"><ContractChip status={r.status} label={r.statusLabel} />{r.reminderDue && <BellRing size={12} className="inline ml-1" style={{ color: '#b45309' }} aria-label="due for a reminder" />}</td>
+      <td className="table-cell text-xs" style={{ color: 'var(--text-muted)' }}>{r.ownerName ?? ''}</td>
+    </tr>
   )
 }

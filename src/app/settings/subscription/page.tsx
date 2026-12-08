@@ -12,7 +12,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { CheckCircle2, CreditCard, Lock, Receipt, Sparkles, Tag, UserPlus, X } from 'lucide-react'
@@ -22,6 +22,9 @@ import type { PlanFeature } from '@/lib/api/billing'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { apiError } from '@/lib/apiError'
 import { SupportEmail } from '@/components/marketing/PlatformContact'
+import { useAuthStore } from '@/lib/store/slices/authStore'
+import { otherCompany } from '@/lib/auth/links'
+import { signOut } from '@/lib/auth/session'
 
 const CHECKOUT_JS = process.env.NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL || 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -83,6 +86,16 @@ function Subscription() {
   const askedCode = normalizeCode(search.get('code'))
   const askedUsers = Number.parseInt(search.get('users') ?? '', 10)
   const started = useRef(false)
+  const router = useRouter()
+  // the plan emails' link names the company (?company=NVGROW001): signed in to another one, the page says so
+  const me = useAuthStore(st => st.user)
+  const other = otherCompany(`?${search.toString()}`, me?.companyCode)
+  const [switching, setSwitching] = useState(false)
+  const signInToOther = async () => {
+    setSwitching(true)
+    try { await signOut() } catch { /* signed out here either way */ }
+    router.replace(`/login?company=${encodeURIComponent(other)}&next=${encodeURIComponent(`/settings/subscription?company=${other}`)}`)
+  }
   const { data: s, isLoading } = useSubscription()
   const { can } = usePermissions()
   const admin = can('SETTINGS_COMPANY')
@@ -233,6 +246,18 @@ function Subscription() {
         <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>Your plan, the free trial and your payments to Finvosmart.</p>
       </div>
 
+      {other && (
+        <div className="card flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" data-testid="plan-other-company"
+          style={{ borderColor: 'rgba(217,119,6,0.45)', background: 'rgba(217,119,6,0.08)' }}>
+          <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
+            Your link is for the company <strong>{other}</strong>, but you&apos;re signed in to {me?.companyName ? <strong>{me.companyName}</strong> : 'another company'}
+            {me?.companyCode ? ` (${me.companyCode})` : ''} — the plan below is that company&apos;s.
+          </p>
+          <button type="button" className="btn-secondary h-9 text-sm whitespace-nowrap" onClick={signInToOther} disabled={switching}
+            data-testid="plan-other-company-switch">{switching ? 'Signing out…' : `Sign in to ${other}`}</button>
+        </div>
+      )}
+
       <div className="card space-y-2" data-testid="plan-status" data-access={s.access}>
         <div className="flex items-center gap-2">
           {readOnly ? <Lock size={18} color="#dc2626" /> : <CheckCircle2 size={18} color={onTrial ? '#d97706' : '#16a34a'} />}
@@ -361,7 +386,7 @@ function Subscription() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             {s.plans.map(p => {
               const per = perUser(p)
               const perMonth = cycle === 'ANNUAL' ? p.annualPerMonthPaise : p.monthlyPaise
@@ -375,6 +400,9 @@ function Subscription() {
               const tooMany = per && p.maxUsers != null && seats > p.maxUsers
               const tooFew = per && seats < activeUsers
               const current = p.current ?? (s.status === 'PAID' && s.plan === p.code)
+              // a plan for the company with room for fewer users than are switched on (PlanRules.roomProblem): not bought —
+              // renewing the plan the company is on always is
+              const noRoom = !per && p.maxUsers != null && activeUsers > p.maxUsers && !current
               return (
                 <div key={p.code} className="card flex flex-col gap-2" data-plan={p.code} data-pricing={p.pricing ?? 'COMPANY'}>
                   <p className="font-semibold">{p.name}{current ? ' — your plan' : ''}</p>
@@ -403,6 +431,7 @@ function Subscription() {
                   )}
                   {tooMany && <p className="text-xs" style={{ color: '#dc2626' }}>This plan is for up to {p.maxUsers} users.</p>}
                   {tooFew && <p className="text-xs" style={{ color: '#dc2626' }}>{activeUsers} users are switched on — pay for at least {activeUsers}.</p>}
+                  {noRoom && <p className="text-xs" style={{ color: '#dc2626' }} data-plan-no-room>For up to {p.maxUsers} users, and {activeUsers} are switched on — switch some off under Settings → Users, or choose a plan with room.</p>}
                   <div className="mt-auto pt-2">
                     {!p.selfServe ? (
                       <Link href="/contact" className="btn-secondary h-9 w-full text-sm" style={{ textDecoration: 'none' }}>Contact sales</Link>
@@ -411,7 +440,7 @@ function Subscription() {
                     ) : !s.checkoutAvailable && !free ? (
                       <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Online payment isn&apos;t set up on this server yet — please write to <SupportEmail style={{ color: 'var(--gold)' }} /> to subscribe.</p>
                     ) : (
-                      <button className="btn-primary h-9 w-full text-sm" disabled={!!paying || tooMany || tooFew} onClick={() => pay(p)} data-pay={p.code}>
+                      <button className="btn-primary h-9 w-full text-sm" disabled={!!paying || tooMany || tooFew || noRoom} onClick={() => pay(p)} data-pay={p.code}>
                         <CreditCard size={14} /> {paying === p.code ? (free ? 'Switching it on…' : 'Opening Razorpay…')
                           : free ? 'Activate — nothing to pay' : current ? `Renew — ${rupeesFromPaise(total)}` : `Pay ${rupeesFromPaise(total)}`}
                       </button>

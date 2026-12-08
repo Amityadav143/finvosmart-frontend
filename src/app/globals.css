@@ -792,6 +792,17 @@ p a:not([class]):not([style*="padding"]), label a:not([class]):not([style*="padd
   .asst-launch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 body.asst-locked { overflow: hidden; }
+/* WhatsApp the team (components/marketing/WhatsAppButton): bottom left on the website, the assistant being bottom right */
+.wa-launch { position: fixed; left: 20px; bottom: 20px; z-index: 44; display: inline-flex; align-items: center; gap: 8px; height: 48px;
+  padding: 0 18px 0 14px; border-radius: 999px; background: #0E7A3F; color: #fff; font: 600 14px/1 inherit; font-family: inherit;
+  text-decoration: none; box-shadow: var(--shadow-lg); animation: fadeIn .3s ease-out; }
+.wa-launch:hover { filter: brightness(1.08); }
+.wa-launch:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .wa-launch { left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .wa-launch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media print { .wa-launch { display: none; } }
 .asst-panel { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden;
   background: var(--bg-elevated); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); animation: fadeIn .16s ease-out; }
 .asst-float .asst-panel { border-radius: 18px; }

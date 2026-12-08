@@ -16,22 +16,28 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { hrmsApi } from '@/lib/api/hrms'
 import { payrollApi } from '@/lib/api/payroll'
+import { expensesApi } from '@/lib/api/expenses'
+import { ClaimChip } from '@/components/expenses/ClaimParts'
 import { inr } from '@/lib/money'
 import { formatDate, apiError } from '@/lib/utils'
 import { shown } from '@/lib/previews'
 import { useAuthStore } from '@/lib/store/slices/authStore'
+import { usePermissions } from '@/lib/hooks/usePermissions'
+import { useIndustry } from '@/lib/hooks/useIndustry'
 import type { LeaveApplication } from '@/types'
 import { User, FileText, Calendar, IndianRupee, Clock, AlertTriangle, Download, Plus, Info } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 type Tab = 'overview' | 'payslips' | 'leave' | 'expenses' | 'timesheet'
 
-const TABS: { id: Tab; label: string; icon: any; show: () => boolean }[] = [
+// the timesheet is for those who work on projects (its API needs a projects right) — and only where projects are switched on
+const TABS: { id: Tab; label: string; icon: any; show: (logsTime: boolean, claims?: boolean) => boolean }[] = [
   { id: 'overview',  label: 'Overview',  icon: User,        show: () => true },
   { id: 'payslips',  label: 'Payslips',  icon: IndianRupee, show: () => true },
   { id: 'leave',     label: 'Leave',     icon: Calendar,    show: () => true },
-  { id: 'expenses',  label: 'Expenses',  icon: FileText,    show: () => shown('/expense-claims') },
-  { id: 'timesheet', label: 'Timesheet', icon: Clock,       show: () => shown('/timesheet') },
+  // the person's expense claims (for those who make them)
+  { id: 'expenses',  label: 'Expenses',  icon: FileText,    show: (_logsTime, claims) => !!claims && shown('/expense-claims') },
+  { id: 'timesheet', label: 'Timesheet', icon: Clock,       show: logsTime => logsTime },
 ]
 const LEAVE_TYPES = ['Annual Leave', 'Casual Leave', 'Sick Leave', 'Compensatory Off', 'Maternity Leave', 'Paternity Leave', 'Leave without pay']
 const STATUS: Record<string, { label: string; color: string }> = {
@@ -51,12 +57,16 @@ export default function SelfServicePage() {
   const { user } = useAuthStore()
   const [tab, setTab] = useState<Tab>('overview')
   const [leaveForm, setLeave] = useState({ ...BLANK })
+  const { canAny } = usePermissions()
+  const ind = useIndustry()
+  const logsTime = canAny('PROJECT_VIEW', 'PROJECT_CREATE', 'PROJECT_EDIT', 'PROJECT_MANAGE') && ind.visible('/projects')
+  const claims = canAny('EXPENSE_SUBMIT', 'EXPENSE_VIEW', 'EXPENSE_ADMIN')
 
   // ?tab=payslips / ?tab=leave — where notifications point
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab') as Tab | null
-    if (t && TABS.some(x => x.id === t && x.show())) setTab(t)
-  }, [])
+    if (t && TABS.some(x => x.id === t && x.show(logsTime, claims))) setTab(t)
+  }, [logsTime, claims])
 
   const summary = useQuery({
     queryKey: ['leaves', 'my-summary'],
@@ -89,7 +99,7 @@ export default function SelfServicePage() {
 
   const s = (summary.data ?? {}) as { totalTaken?: number; pending?: number }
   const latest = payslips.data?.[0]
-  const tabs = TABS.filter(t => t.show())
+  const tabs = TABS.filter(t => t.show(logsTime, claims))
 
   return (
     <div style={{ maxWidth: '820px' }}>
@@ -154,7 +164,7 @@ export default function SelfServicePage() {
                 <button onClick={() => setTab('leave')} className="btn-secondary h-10"><Calendar size={14} />Ask for leave</button>
                 <button onClick={() => setTab('payslips')} className="btn-secondary h-10"><Download size={14} />Download a payslip</button>
                 {shown('/expense-claims') && <button onClick={() => setTab('expenses')} className="btn-secondary h-10"><FileText size={14} />Submit an expense</button>}
-                {shown('/timesheet') && <button onClick={() => setTab('timesheet')} className="btn-secondary h-10"><Clock size={14} />Log today&apos;s time</button>}
+                {logsTime && <button onClick={() => setTab('timesheet')} className="btn-secondary h-10"><Clock size={14} />Log today&apos;s time</button>}
               </div>
             </div>
           )}
@@ -251,21 +261,47 @@ export default function SelfServicePage() {
         </div>
       )}
 
-      {tab === 'expenses' && (
-        <div className="card text-center" style={{ padding: '40px 24px' }}>
-          <FileText size={28} style={{ color: 'var(--text-muted)', margin: '0 auto 12px' }} />
-          <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>Expense claims</h2>
-          <Link href="/expense-claims" className="btn-primary h-10 px-6" style={{ textDecoration: 'none' }}>Open expense claims</Link>
-        </div>
-      )}
+      {tab === 'expenses' && <MyClaims />}
 
       {tab === 'timesheet' && (
         <div className="card text-center" style={{ padding: '40px' }}>
           <Clock size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px' }} />
           <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>Weekly timesheet</h2>
+          <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>Your hours on the projects you work on, day by day; what you log waits for the project&apos;s manager to approve.</p>
           <Link href="/timesheet" className="btn-primary h-10 px-8" style={{ textDecoration: 'none' }}>Open the timesheet</Link>
         </div>
       )}
+    </div>
+  )
+}
+
+/** The person's own expense claims, the latest first, and making a new one. */
+function MyClaims() {
+  const claims = useQuery({ queryKey: ['claims', 'MINE', '', '', 0], queryFn: () => expensesApi.list({ scope: 'MINE', page: 0, size: 25 }), retry: false })
+  const rows = claims.data?.content ?? []
+  return (
+    <div className="card space-y-3" data-testid="my-claims">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>My expense claims</h2>
+        <div className="flex gap-2">
+          <Link href="/expense-claims" className="btn-secondary h-9 text-sm" style={{ textDecoration: 'none' }}>All my claims</Link>
+          <Link href="/expense-claims/new" className="btn-primary h-9 text-sm" style={{ textDecoration: 'none' }} data-testid="my-claims-new">New claim</Link>
+        </div>
+      </div>
+      {claims.isLoading ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading…</p>
+        : claims.isError ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{apiError(claims.error, 'Your claims could not be loaded.')}</p>
+        : rows.length === 0 ? <p className="text-sm" style={{ color: 'var(--text-muted)', padding: '16px 0' }}>No claims yet. Spent something for work — a cab, a meal with a client, a hotel? Claim it with a photo of the bill.</p>
+        : (
+          <ul className="divide-y" style={{ borderColor: 'var(--border)' }}>
+            {rows.map(r => (
+              <li key={r.id} className="py-2 flex items-center justify-between gap-3 text-sm">
+                <Link href={`/expense-claims/${r.id}`} className="min-w-0 hover:underline"><span className="font-medium">{r.title}</span>
+                  <span className="block text-xs font-mono" style={{ color: 'var(--text-muted)' }}>{r.claimNumber}</span></Link>
+                <span className="flex items-center gap-2 shrink-0"><span className="font-mono">{inr(r.approved ?? r.claimed)}</span><ClaimChip status={r.status} label={r.statusLabel} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
     </div>
   )
 }

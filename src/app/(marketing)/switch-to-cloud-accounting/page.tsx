@@ -13,8 +13,9 @@ import type { Metadata } from 'next'
 import { SolutionPage } from '@/components/marketing/SolutionPage'
 import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = pageMetadata('tallyAlternative')
+export const metadata: Metadata = pageMetadata('switchToCloud')
 
-export default function TallyAlternativePage() {
-  return <SolutionPage id="tallyAlternative" />
+/** Moving books from desktop software or Excel to Finvosmart (the old /tally-alternative redirects here: next.config). */
+export default function SwitchToCloudAccountingPage() {
+  return <SolutionPage id="switchToCloud" />
 }

@@ -44,6 +44,7 @@ export function ConsoleCard() {
     !s.paymentsReady && { text: 'Payment gateway not set up', tab: 'payments' },
     s.paymentsReady && !s.webhookReady && { text: 'Razorpay webhook secret missing', tab: 'payments' },
     !s.signupsOpen && { text: 'Sign-ups are paused', tab: 'access' },
+    !!s.siteAddressNote && { text: 'The website address for links in emails needs a look', tab: 'site' },
   ].filter(Boolean) as { text: string; tab: string }[] : []
 
   return (

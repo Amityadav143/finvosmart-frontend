@@ -29,14 +29,35 @@ function StatementSection({ title, rows, total, ledger }: { title: string; rows:
         <tr key={r.id ?? r.name} className="table-row">
           <td className="table-cell">{r.code ? <span className="font-mono text-xs mr-2" style={{color:'var(--gold)'}}>{r.code}</span> : null}
             {r.id && ledger ? <Link href={ledger(r.id)} className="hover:underline" style={{color:'var(--text-primary)'}} title="Open the ledger">{r.name}</Link> : r.name}</td>
-          <td className="table-cell font-mono text-right">{formatCurrency(Number(r.amount))}</td>
+          <td className="table-cell font-mono text-right whitespace-nowrap">{formatCurrency(Number(r.amount))}</td>
         </tr>
       ))}
       <tr>
         <td className="table-cell font-semibold">Total {title.toLowerCase()}</td>
-        <td className="table-cell font-mono font-semibold text-right">{formatCurrency(Number(total??0))}</td>
+        <td className="table-cell font-mono font-semibold text-right whitespace-nowrap">{formatCurrency(Number(total??0))}</td>
       </tr>
     </>
+  )
+}
+
+/**
+ * How the stock counts in the profit (LedgerService.profitAndLoss: inventory/calc/StockValuation): goods bought are an
+ * expense only once sold or used, so the change in the stock in hand is counted, valued from Inventory.
+ */
+function StockNote({ stock }: { stock: any }) {
+  if (!stock) return null
+  const n = (v: any) => Number(v ?? 0)
+  const started = n(stock.opening) + n(stock.broughtIn)
+  return (
+    <div className="text-xs mt-3 space-y-1 rounded-lg px-3 py-2" style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }} data-testid="pl-stock-note">
+      <p>The profit counts your stock: it started the period at {formatCurrency(started)}
+        {n(stock.broughtIn) > 0 ? <> ({formatCurrency(n(stock.broughtIn))} of it opening stock entered with items)</> : null} and ended
+        at {formatCurrency(n(stock.closing))} — valued from Inventory at the average purchase cost. Goods bought count as an
+        expense once they are sold or used.</p>
+      {n(stock.unbilledAtEnd) > 0 && <p>Goods received with the bill still to come: {formatCurrency(n(stock.unbilledAtEnd))}, counted as bought.</p>}
+      {n(stock.uncostedItems) > 0 && <p style={{ color: '#b45309' }} data-testid="pl-stock-uncosted">{n(stock.uncostedItems)} {n(stock.uncostedItems) === 1 ? 'item' : 'items'} in
+        stock {n(stock.uncostedItems) === 1 ? 'has' : 'have'} no purchase cost, so {n(stock.uncostedItems) === 1 ? "it isn't" : "they aren't"} valued: set a purchase price under <Link href="/inventory/items" className="underline">Inventory → Items</Link>.</p>}
+    </div>
   )
 }
 
@@ -157,6 +178,7 @@ export default function FinanceReportsPage(){
                   </tr>
                 </tbody></table>
               )}
+              {!plLoading && <StockNote stock={pl?.stock}/>}
             </div>
             <div className="card">
               <h2 className="section-title mb-4">Income vs expenses</h2>
@@ -203,6 +225,15 @@ export default function FinanceReportsPage(){
               <table className="w-full text-sm"><tbody>
                 <StatementSection title="Assets" rows={bs?.assets??[]} total={bs?.totalAssets} ledger={bsLedger}/>
               </tbody></table>
+              {bs?.stock && (
+                <p className="text-xs mt-3 rounded-lg px-3 py-2" style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }} data-testid="bs-stock-note">
+                  The stock in hand ({formatCurrency(Number(bs.stock.inHand ?? 0))}) is valued from Inventory at the average purchase cost, in
+                  place of the Stock in Trade account.{Number(bs.stock.unbilled ?? 0) > 0 ? ` Goods received with the bill still to come (${formatCurrency(Number(bs.stock.unbilled))}) are shown as owed.` : ''}
+                  {Number(bs.stock.uncostedItems ?? 0) > 0 ? ` ${bs.stock.uncostedItems} in stock without a purchase cost aren't valued.` : ''}
+                  {Number(bs.stock.bookedBeyondItems ?? 0) > 0 && <span data-testid="bs-stock-booked"> Account 1200 carries {formatCurrency(Number(bs.stock.bookedBeyondItems))} more
+                    opening stock than your items do: enter each item’s opening stock under <Link href="/inventory/items" className="underline">Inventory → Items</Link> so all of it is valued.</span>}
+                </p>
+              )}
             </div>
           </div>
           )}

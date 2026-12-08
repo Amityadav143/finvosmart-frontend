@@ -112,8 +112,8 @@ export function WebsiteAssistant() {
             storageKey="finvo-assistant:website"
             subtitle={hindi ? 'सुविधाएँ, प्लान, GST और शुरुआत' : 'Features, plans, GST and getting started'}
             intro={hindi
-              ? <p>नमस्ते! मैं Finvosmart का सहायक हूँ। पूछिए कि Finvosmart क्या करता है, इसकी कीमत क्या है, Tally या Excel से कैसे आएँ, या GST बिल और रिटर्न के बारे में — हिंदी या अंग्रेज़ी में।</p>
-              : <p>Hi! I’m Finvosmart’s assistant. Ask me what Finvosmart does, what it costs, how to move from Tally or Excel, or about GST billing and returns — in English or Hindi.</p>}
+              ? <p>नमस्ते! मैं Finvosmart का सहायक हूँ। पूछिए कि Finvosmart क्या करता है, इसकी कीमत क्या है, पुराने सॉफ़्टवेयर या Excel से कैसे आएँ, या GST बिल और रिटर्न के बारे में — हिंदी या अंग्रेज़ी में।</p>
+              : <p>Hi! I’m Finvosmart’s assistant. Ask me what Finvosmart does, what it costs, how to move from your current software or Excel, or about GST billing and returns — in English or Hindi.</p>}
             starters={websiteStarters(pathname, status.starters)}
             where={() => ({ page: pathname, pageTitle: typeof document === 'undefined' ? undefined : document.title })}
             maxLength={1000}

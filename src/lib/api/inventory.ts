@@ -46,7 +46,7 @@ export const inventoryApi = {
     /** Re-checks stock against invoices and bills and posts whatever is missing (safe to repeat). */
     recheck: async () => (await api.post<ApiResponse<StockRecheckResult>>('/inventory/movements/recheck')).data.data!,
   },
-  /** Items, stock value at purchase price, low and below-zero stock. */
+  /** Items, stock value at average purchase cost (as on the balance sheet), low and below-zero stock. */
   summary: async () => (await api.get<ApiResponse<StockSummary>>('/inventory/summary')).data.data!,
   alerts: {
     lowStock: async (): Promise<LowStockAlert[]> =>

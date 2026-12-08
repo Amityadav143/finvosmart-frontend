@@ -11,10 +11,11 @@
  */
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { CheckCircle2, Mail, Phone, RotateCcw } from 'lucide-react'
-import { platformApi, moment, PLAN_NAMES, type LeadFilter, type LeadRow } from '@/lib/api/platform'
+import { Building2, CalendarClock, CheckCircle2, FileUp, Mail, Phone, RotateCcw } from 'lucide-react'
+import { platformApi, moment, PLAN_NAMES, type LeadFilter, type LeadKind, type LeadRow } from '@/lib/api/platform'
 import { Pagination } from '@/components/ui/Pagination'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { Badge } from '@/components/ui/Badge'
@@ -23,18 +24,24 @@ import { ConsoleHeading, FilterChips, NoteDialog, useConsoleList } from '@/compo
 import { apiError } from '@/lib/apiError'
 
 const FILTERS: LeadFilter[] = ['NEW', 'HANDLED']
+const KINDS: { value: '' | LeadKind; label: string }[] = [
+  { value: '', label: 'Everything' }, { value: 'DEMO', label: 'Demo requests' }, { value: 'CALL', label: 'Setup calls' }, { value: 'IMPORT', label: 'Data imports' },
+]
+const KIND_BADGE: Record<LeadKind, string> = { DEMO: 'Demo request', CALL: 'Setup call', IMPORT: 'Data import' }
 
 /**
- * What people sent through the website's contact and demo form, newest first: who, from which company, what they
- * asked — and whether someone followed up (who, when, a note), kept in the platform company's audit log.
+ * What people sent through the website's contact and demo form — and the free setup calls and data imports companies
+ * asked for in the app — newest first: who, from which company, what they asked, when to call — and whether someone
+ * followed up (who, when, a note), kept in the platform company's audit log.
  */
 export default function PlatformLeadsPage() {
   const qc = useQueryClient()
   const list = useConsoleList(FILTERS)
   const [handling, setHandling] = useState<LeadRow | null>(null)
+  const [kind, setKind] = useState<'' | LeadKind>('')
   const { data, isLoading, isError, error, isFetching } = useQuery({
-    queryKey: ['platform', 'leads', list.q, list.filter, list.page],
-    queryFn: () => platformApi.leads(list.q, list.filter, list.page),
+    queryKey: ['platform', 'leads', list.q, list.filter, list.page, kind],
+    queryFn: () => platformApi.leads(list.q, list.filter, list.page, kind),
     placeholderData: keepPreviousData,
   })
   const changed = (message: string) => {
@@ -53,7 +60,7 @@ export default function PlatformLeadsPage() {
   return (
     <div className="space-y-4" data-testid="platform-leads">
       <ConsoleHeading title="Website enquiries"
-        line={<>{c ? `${c.waiting.toLocaleString('en-IN')} waiting for a reply · ${c.last7Days.toLocaleString('en-IN')} in the last 7 days` : 'What people sent through the website’s contact form'}
+        line={<>{c ? `${c.waiting.toLocaleString('en-IN')} waiting for a reply${c.callsWaiting || c.importsWaiting ? ` (${c.callsWaiting ?? 0} setup call${c.callsWaiting === 1 ? '' : 's'}, ${c.importsWaiting ?? 0} data import${c.importsWaiting === 1 ? '' : 's'})` : ''} · ${c.last7Days.toLocaleString('en-IN')} in the last 7 days` : 'What people sent through the website’s contact form, and what companies asked for in the app'}
           {isFetching && data ? ' · updating…' : ''}</>}>
         <SearchInput value={list.typed} onChange={list.setTyped} placeholder="Name, email, phone or company" className="w-full sm:w-80" />
       </ConsoleHeading>
@@ -61,6 +68,13 @@ export default function PlatformLeadsPage() {
       <FilterChips value={list.filter} onChange={list.setFilter} options={[
         { value: '', label: 'All', count: c?.all }, { value: 'NEW', label: 'Waiting', count: c?.waiting }, { value: 'HANDLED', label: 'Followed up' },
       ]} />
+      <div className="flex flex-wrap gap-2" role="group" aria-label="What was asked for" data-testid="lead-kinds">
+        {KINDS.map(k => (
+          <button key={k.value} type="button" aria-pressed={kind === k.value} data-kind={k.value || 'ALL'}
+            className={kind === k.value ? 'btn-primary h-8 px-3 text-xs' : 'btn-secondary h-8 px-3 text-xs'}
+            onClick={() => { setKind(k.value); list.setPage(0) }}>{k.label}</button>
+        ))}
+      </div>
 
       {isError ? (
         <div className="card text-sm" role="alert" style={{ color: '#dc2626' }}>{apiError(error, 'The enquiries could not be loaded.')}</div>
@@ -73,10 +87,15 @@ export default function PlatformLeadsPage() {
           ) : (
             <ul className="space-y-3" data-testid="lead-list">
               {data!.items.map(l => (
-                <li key={l.id} className="card space-y-2" data-lead={l.email} data-handled={String(!!l.handledAt)}>
+                <li key={l.id} className="card space-y-2" data-lead={l.email} data-handled={String(!!l.handledAt)} data-kind={l.kind ?? 'DEMO'}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{l.name} <span className="font-normal" style={{ color: 'var(--text-secondary)' }}>· {l.company}</span></p>
+                      <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{l.name} <span className="font-normal" style={{ color: 'var(--text-secondary)' }}>· {l.company}</span>
+                        {l.kind && l.kind !== 'DEMO' && <span className="ml-2 align-middle"><Badge variant="info">{KIND_BADGE[l.kind]}</Badge></span>}</p>
+                      {l.callAt && <p className="text-sm flex items-center gap-1.5 mt-1" style={{ color: 'var(--text-primary)' }} data-testid="lead-call-at">
+                        <CalendarClock size={14} aria-hidden style={{ color: 'var(--gold)' }} />Call {l.callAt}</p>}
+                      {l.kind === 'IMPORT' && l.language && <p className="text-xs flex items-center gap-1.5 mt-1" style={{ color: 'var(--text-secondary)' }}>
+                        <FileUp size={13} aria-hidden />Write to them by the next working day{l.language === 'HI' ? ', in Hindi' : ''}.</p>}
                       <p className="text-xs flex flex-wrap gap-x-3 gap-y-1 mt-0.5" style={{ color: 'var(--text-muted)' }}>
                         <a className="inline-flex items-center gap-1 text-link" href={`mailto:${l.email}`}><Mail size={12} aria-hidden />{l.email}</a>
                         {l.phone && <a className="inline-flex items-center gap-1 text-link" href={`tel:${l.phone}`}><Phone size={12} aria-hidden />{l.phone}</a>}
@@ -84,6 +103,7 @@ export default function PlatformLeadsPage() {
                         {l.companySize && <span>{l.companySize} people</span>}
                         {l.plan && <span>interested in {PLAN_NAMES[l.plan.toUpperCase()] ?? l.plan}</span>}
                         {l.sourcePage && <span>from {l.sourcePage}</span>}
+                        {l.companyId && <Link className="inline-flex items-center gap-1 text-link" href={`/platform/companies/${l.companyId}`}><Building2 size={12} aria-hidden />open the company</Link>}
                       </p>
                     </div>
                     {l.handledAt

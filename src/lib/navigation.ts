@@ -15,7 +15,7 @@ import {
   IndianRupee, Landmark, Layers, LayoutDashboard, LineChart, ListTree, Mail, MessageCircle, PackageCheck, Palette,
   PenLine, Percent, Plug, Receipt, Repeat, Scale, ScanLine, Settings, ShieldAlert, ShieldCheck, ShieldPlus, ShoppingCart, Sparkles,
   Timer, TrendingUp, Truck, UserCheck, Users, Wallet, Webhook, Zap, Activity, Camera, Bell, Lock, Wrench, UserCircle,
-  Monitor, ShoppingBag, Store, Warehouse, ListChecks, ClipboardCheck, Settings2, DoorOpen, RotateCcw, CalendarClock,
+  Monitor, ShoppingBag, Store, Warehouse, ListChecks, ClipboardCheck, Settings2, DoorOpen, RotateCcw, CalendarClock, LifeBuoy,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -95,7 +95,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/invoicing',             label: 'Invoices',             icon: FileText,       perm: 'INVOICE_VIEW', keywords: 'sales bills credit notes delivery challans receipts' },
       { href: '/invoicing/h1-register', label: 'Schedule H1 register', icon: ClipboardList,  perm: 'INVOICE_VIEW', when: 'drugRegister' },
       { href: '/warranty',              label: 'Warranty claims',      icon: ShieldPlus,         perm: 'WARRANTY_CLAIMS', keywords: 'warranty guarantee claim RMA faulty defective repair replacement service complaint after-sales supplier recovery' },
-      { href: '/subscriptions',         label: 'Recurring invoices',   icon: Repeat,         perm: 'SUBSCRIPTIONS_VIEW', title: 'Recurring billing' },
+      { href: '/subscriptions',         label: 'Recurring invoices',   icon: Repeat,         perm: 'SUBSCRIPTIONS_VIEW', title: 'Recurring invoices' },
       { href: '/client-portal',         label: 'Client portal',        icon: Globe,          perm: 'PORTAL_VIEW' },
       { href: '/crm/leads',             label: 'Leads',                icon: TrendingUp,     perm: 'CRM_VIEW', title: 'Leads pipeline', keywords: 'CRM pipeline prospects' },
       { href: '/whatsapp',              label: 'WhatsApp',             icon: MessageCircle,  perm: 'WHATSAPP_VIEW', keywords: 'messages reminders' },
@@ -178,7 +178,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/hrms/attendance', label: 'Attendance',  icon: Clock,        perm: 'ATTENDANCE_VIEW' },
       { href: '/hrms/leave',      label: 'Leave',       icon: CalendarDays, perm: 'LEAVE_VIEW', keywords: 'holidays time off' },
       { href: '/hrms/payroll',    label: 'Payroll',     icon: IndianRupee,  perm: ['PAYROLL_PROCESS', 'PAYROLL_ADMIN', 'PAYROLL_REPORTS'], keywords: 'salary payslips PF ESI' },
-      { href: '/timesheet',       label: 'Timesheets',  icon: Timer,        perm: 'ATTENDANCE_VIEW' },
       { href: '/recruitment',     label: 'Recruitment', icon: UserCheck,    perm: 'EMPLOYEE_VIEW', keywords: 'hiring jobs candidates' },
       { href: '/performance',     label: 'Performance', icon: TrendingUp,   perm: ['EMPLOYEE_VIEW', 'LEAVE_APPLY'], title: 'Performance reviews', keywords: 'appraisal reviews' },
       { href: '/self-service',    label: 'My portal',   icon: UserCircle,   perm: 'ATTENDANCE_VIEW', keywords: 'my payslips my leave self service' },
@@ -187,8 +186,9 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     id: 'work', label: 'Projects & contracts', icon: Briefcase,
     items: [
-      { href: '/projects',  label: 'Projects',        icon: FolderOpen, perm: 'PROJECT_VIEW' },
-      { href: '/contracts', label: 'Contracts',       icon: FileCheck2, perm: ['SETTINGS_COMPANY', 'FINANCE_VIEW', 'PROCUREMENT_VIEW'], keywords: 'agreements renewals' },
+      { href: '/projects',  label: 'Projects',        icon: FolderOpen, perm: ['PROJECT_VIEW', 'PROJECT_CREATE', 'PROJECT_EDIT', 'PROJECT_MANAGE'], keywords: 'jobs sites milestones budget margin' },
+      { href: '/timesheet', label: 'Timesheets',      icon: Timer,      perm: ['PROJECT_VIEW', 'PROJECT_CREATE', 'PROJECT_EDIT', 'PROJECT_MANAGE'], module: '/projects', keywords: 'hours time logged approve billable' },
+      { href: '/contracts', label: 'Contracts',       icon: FileCheck2, perm: ['CONTRACT_VIEW', 'CONTRACT_MANAGE', 'SETTINGS_COMPANY', 'FINANCE_VIEW', 'PROCUREMENT_VIEW'], keywords: 'agreements renewals AMC lease notice' },
       { href: '/tenders',   label: 'Tenders',         icon: Gavel,      perm: 'TENDER_VIEW', keywords: 'GeM bids EMD government' },
       { href: '/esign',     label: 'Digital signing', icon: PenLine,    perm: 'ESIGN_USE' },
     ],
@@ -208,6 +208,7 @@ export const NAV_SECTIONS: NavSection[] = [
     id: 'settings', label: 'Settings', icon: Settings,
     items: [
       { href: '/settings/company',      label: 'Company',             icon: Building2,     perm: 'SETTINGS_VIEW', title: 'Company settings', keywords: 'GSTIN address logo financial year bank UPI' },
+      { href: '/settings/branches',     label: 'Branches',            icon: Building,      perm: 'SETTINGS_COMPANY', keywords: 'shops offices warehouses locations multi-branch' },
       { href: '/settings/users',        label: 'Users',               icon: Users,         perm: 'SETTINGS_USERS', title: 'Users & access', keywords: 'invite logins' },
       { href: '/settings/roles',        label: 'Roles & permissions', icon: ShieldCheck,   perm: 'SETTINGS_ROLES' },
       { href: '/settings/templates',    label: 'Document templates',  icon: Palette,       perm: 'SETTINGS_VIEW', keywords: 'invoice design logo signature' },
@@ -215,7 +216,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/settings/assistant',    label: 'AI assistant',        icon: Sparkles,      perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'chat bot ask help company data Claude' },
       { href: '/settings/industry',     label: 'Industry',            icon: Factory,       perm: 'SETTINGS_VIEW', keywords: 'sector templates menus extra fields' },
       { href: '/settings/subscription', label: 'Plan & billing',      icon: CreditCard,    perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'subscription upgrade trial' },
-      { href: '/import',                label: 'Import from Excel',   icon: FileUp,        perm: ['CRM_CREATE', 'PROCUREMENT_CREATE', 'INVENTORY_CREATE', 'FINANCE_CREATE', 'EMPLOYEE_CREATE'], keywords: 'upload customers suppliers items opening balances Tally' },
+      { href: '/import',                label: 'Import from Excel',   icon: FileUp,        perm: ['CRM_CREATE', 'PROCUREMENT_CREATE', 'INVENTORY_CREATE', 'FINANCE_CREATE', 'EMPLOYEE_CREATE'], keywords: 'upload customers suppliers items opening balances move from other software' },
+      { href: '/setup-help',            label: 'Free setup help',     icon: LifeBuoy,      perm: 'SETTINGS_VIEW', keywords: 'setup call onboarding import my data for me support WhatsApp Hindi help', title: 'Free setup help' },
       { href: '/settings/audit-log',    label: 'Audit log',           icon: History,       perm: 'AUDIT_LOG_VIEW', keywords: 'who changed what' },
       { href: '/webhooks',              label: 'Webhooks',            icon: Webhook,       perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'integrations events' },
       { href: '/automations',           label: 'Automations',         icon: Wrench,        perm: 'AUTOMATIONS_VIEW' },

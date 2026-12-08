@@ -13,7 +13,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Sun, Moon, Search, Sparkles, ChevronDown, LogOut, Keyboard, UserCircle, Rocket, Globe, Lock, Settings } from 'lucide-react'
+import { Sun, Moon, Search, Sparkles, ChevronDown, LogOut, Keyboard, UserCircle, Rocket, Globe, Lock, Settings, LifeBuoy } from 'lucide-react'
 import { useAuthStore } from '@/lib/store/slices/authStore'
 import { signOut } from '@/lib/auth/session'
 import { useTheme } from '@/lib/context/ThemeContext'
@@ -257,6 +257,17 @@ export function Topbar({ onSearchOpen, onShortcuts, assistant }: TopbarProps) {
                   >
                     <Rocket size={14} />Setup guide
                   </button>
+                  <Link
+                    href="/setup-help"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all no-underline"
+                    style={{ color: 'var(--text-secondary)' }}
+                    onMouseEnter={(e: any) => (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'}
+                    onMouseLeave={(e: any) => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                    data-testid="menu-setup-help"
+                  >
+                    <LifeBuoy size={14} />Free setup help
+                  </Link>
                   <button
                     onClick={() => { setUserMenuOpen(false); signOut().finally(() => { window.location.href = '/login?signedout=1' }) }}
                     className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all"

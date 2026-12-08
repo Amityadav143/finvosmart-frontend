@@ -24,6 +24,7 @@ import { announceSignIn, forgetHere, takeAuth } from '@/lib/auth/session'
 import { signInError } from '@/lib/auth/signInError'
 import { ServerNotice } from '@/components/auth/ServerNotice'
 import { askServer } from '@/lib/auth/server'
+import { companyFromLink } from '@/lib/auth/links'
 import toast from 'react-hot-toast'
 import { Zap, Eye, EyeOff, ArrowRight, Sun, Moon } from 'lucide-react'
 import { apiError } from '@/lib/utils'
@@ -75,6 +76,8 @@ export default function LoginPage() {
   // A Google account no login uses: offer to start a company with it
   const [newGoogle, setNewGoogle] = useState<{ email: string } | null>(null)
   const [devHint, setDevHint] = useState('')
+  // the company code a link brought (filled in below; said under the field)
+  const [fromLink, setFromLink] = useState('')
 
   useEffect(() => {
     let live = true
@@ -89,6 +92,10 @@ export default function LoginPage() {
       const params = new URLSearchParams(window.location.search)
       if (params.get('expired') === '1') { setExpired(true); setEndedWhy(params.get('reason') ?? '') }
       if (params.get('signedout') === '1') { setExpired(true); setEndedWhy('LOGGED_OUT') }
+      // A link with the company's code (the plan emails' "Choose a plan" — ?next=/settings/subscription?company=…):
+      // filled in, so signing in asks only for the email and password
+      const linked = companyFromLink(window.location.search)
+      if (linked) { setForm(f => (f.companyCode ? f : { ...f, companyCode: linked })); setFromLink(linked) }
       if (params.get('register') === '1' || params.get('trial') === '1') {
         // Old "start trial" links pointed here; self-service sign-up now has its own page.
         router.replace('/register')
@@ -492,6 +499,11 @@ export default function LoginPage() {
               <input id="login-company" className="input" value={form.companyCode}
                 onChange={e => setForm(f => ({ ...f, companyCode: e.target.value.toUpperCase() }))}
                 placeholder="e.g. NVGROW001" required autoComplete="organization" />
+              {fromLink && form.companyCode === fromLink && (
+                <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }} data-testid="login-company-from-link">
+                  Filled in from your link — {fromLink}.
+                </p>
+              )}
               <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
                 It’s in your welcome email. Don’t have it?{' '}
                 <button type="button" onClick={() => { setTab('otp'); setOtpSent(false); setDevHint('') }}

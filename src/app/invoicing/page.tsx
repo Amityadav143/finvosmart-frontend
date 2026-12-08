@@ -18,6 +18,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import toast from 'react-hot-toast'
 import { AlertTriangle, CheckCircle2, Clock, Download, FileText, Plus, Send } from 'lucide-react'
 import { invoicingApi } from '@/lib/api/invoicing'
+import { useBranchPicks } from '@/lib/api/branches'
 import { api } from '@/lib/api/client'
 import { DataTable } from '@/components/ui/Table'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -58,11 +59,14 @@ export default function InvoicingPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [type, setType] = useState('')
+  const [branch, setBranch] = useState('')            // a branch's documents (once branches are set up)
+  const branches = useBranchPicks()
   const query = useDebounce(search, 350)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['invoices', page, status, type, query],
-    queryFn: () => invoicingApi.list({ page, size: 20, status: status || undefined, invoiceType: type || undefined, query: query || undefined }),
+    queryKey: ['invoices', page, status, type, query, branch],
+    queryFn: () => invoicingApi.list({ page, size: 20, status: status || undefined, invoiceType: type || undefined, query: query || undefined,
+                                       branchId: branch || undefined }),
   })
   const { data: stats } = useQuery({ queryKey: ['inv-stats'], queryFn: invoicingApi.stats })
   const monthly = (stats?.monthly ?? []).map(m => ({ month: monthLabel(m.month), amount: Number(m.amount) }))
@@ -190,8 +194,15 @@ export default function InvoicingPage() {
           <option value="">Any status</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        {(status || type || search) && (
-          <button className="btn-ghost h-9 text-sm" onClick={() => { setStatus(''); setType(''); setSearch(''); setPage(0) }}>Clear</button>
+        {branches.many && (
+          <select className="input h-9 text-sm" style={{ maxWidth: 190 }} value={branch} onChange={e => { setBranch(e.target.value); setPage(0) }}
+                  aria-label="Branch" data-testid="invoices-branch">
+            <option value="">Every branch</option>
+            {branches.picks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        )}
+        {(status || type || search || branch) && (
+          <button className="btn-ghost h-9 text-sm" onClick={() => { setStatus(''); setType(''); setSearch(''); setBranch(''); setPage(0) }}>Clear</button>
         )}
       </div>
 

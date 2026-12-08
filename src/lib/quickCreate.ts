@@ -10,13 +10,13 @@
  */
 import {
   BookOpen, Boxes, CalendarPlus, DoorOpen, FileText, PackageCheck, Receipt, ShoppingCart, Truck, UserPlus, Users, Wallet, ClipboardList, ShieldPlus,
-  type LucideIcon,
+  FolderOpen, FileCheck2, Repeat, Building2, type LucideIcon,
 } from 'lucide-react'
 import { labelOf } from './navigation'
 
 /** Something new to create, where its form is, who may, and its keyboard shortcut ("n" then the key). */
 export interface CreateAction {
-  label: string; href: string; icon: LucideIcon; key: string; group: 'Sales' | 'Purchases' | 'People' | 'Books'
+  label: string; href: string; icon: LucideIcon; key: string; group: 'Sales' | 'Purchases' | 'People' | 'Books' | 'Work'
   /** Any one of these permissions… */
   perms: string[]
   /** …or, where the server checks a role instead, any one of these roles. */
@@ -31,6 +31,7 @@ export const CREATE_ACTIONS: CreateAction[] = [
   { label: 'Quotation',        href: '/invoicing/new?type=QUOTATION',      icon: ClipboardList, perms: ['INVOICE_CREATE'],                         key: 'q', group: 'Sales', module: '/quotations' },
   { label: 'Customer',         href: '/crm/customers?new=1',               icon: Users,         perms: ['CRM_CREATE', 'CRM_ADMIN'],                key: 'c', group: 'Sales', module: '/crm/customers' },
   { label: 'Warranty claim',   href: '/warranty/new',                      icon: ShieldPlus,    perms: ['WARRANTY_CLAIMS'],                        key: 'w', group: 'Sales', module: '/warranty' },
+  { label: 'Recurring invoice', href: '/subscriptions/new',                icon: Repeat,        perms: ['SUBSCRIPTIONS_ADMIN'],                    key: 'u', group: 'Sales', module: '/subscriptions' },
   { label: 'Supplier bill',    href: '/purchases/bills/new',               icon: Receipt,       perms: ['PROCUREMENT_CREATE', 'FINANCE_CREATE'],   key: 'b', group: 'Purchases' },
   { label: 'Expense',          href: '/purchases/bills/new?type=EXPENSE',  icon: Wallet,        perms: ['PROCUREMENT_CREATE', 'FINANCE_CREATE'],   key: 'x', group: 'Purchases' },
   { label: 'Purchase order',   href: '/procurement/orders?new=1',          icon: ShoppingCart,  perms: ['PROCUREMENT_CREATE'],                     key: 'p', group: 'Purchases', module: '/procurement/orders' },
@@ -40,7 +41,11 @@ export const CREATE_ACTIONS: CreateAction[] = [
   { label: 'Item',             href: '/inventory/items?new=1',             icon: Boxes,         perms: ['INVENTORY_CREATE', 'INVENTORY_ADMIN'],    key: 't', group: 'Purchases', module: '/inventory/items' },
   { label: 'Employee',         href: '/hrms/employees?new=1',              icon: UserPlus,      perms: [], roles: ['COMPANY_ADMIN', 'HR_ADMIN'],  key: 'e', group: 'People' },
   { label: 'Leave request',    href: '/hrms/leave?new=1',                  icon: CalendarPlus,  perms: ['LEAVE_APPLY'],                            key: 'l', group: 'People' },
+  { label: 'Expense claim',    href: '/expense-claims/new',                icon: Wallet,        perms: ['EXPENSE_SUBMIT', 'EXPENSE_ADMIN'],         key: 'a', group: 'People', module: '/expense-claims' },
   { label: 'Journal entry',    href: '/finance/vouchers?new=1',            icon: BookOpen,      perms: ['FINANCE_CREATE'],                         key: 'j', group: 'Books' },
+  { label: 'Fixed asset',      href: '/assets/new',                        icon: Building2,     perms: ['FINANCE_CREATE', 'FINANCE_ADMIN'],        key: 'f', group: 'Books' },
+  { label: 'Project',          href: '/projects?new=1',                    icon: FolderOpen,    perms: ['PROJECT_CREATE', 'PROJECT_MANAGE'],       key: 'o', group: 'Work', module: '/projects' },
+  { label: 'Contract',         href: '/contracts?new=1',                   icon: FileCheck2,    perms: ['CONTRACT_MANAGE', 'SETTINGS_COMPANY'],    key: 'k', group: 'Work', module: '/contracts' },
 ]
 
 /** "g" then the key: go to a list (module: as for CREATE_ACTIONS). */
