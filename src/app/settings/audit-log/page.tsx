@@ -36,6 +36,8 @@ const ACTIONS: { value: string; label: string; color: string }[] = [
   { value: 'GOOGLE_LINKED',        label: 'Google sign-in linked',     color: '#16a34a' },
   { value: 'GOOGLE_UNLINKED',      label: 'Google sign-in removed',    color: '#d97706' },
   { value: 'EXPORT',        label: 'Exported',         color: '#7c3aed' },
+  { value: 'DOCUMENT_NUMBER_CHANGED', label: 'Number changed',    color: '#b45309' },
+  { value: 'DOCUMENT_SERIES_CHANGED', label: 'Numbering changed', color: '#2563eb' },
 ]
 const actionMeta = (a: string) => ACTIONS.find(x => x.value === a) ?? { value: a, label: a, color: '#64748b' }
 
@@ -58,6 +60,9 @@ function summary(e: AuditEntry): string {
   if (e.action.startsWith('GOOGLE_')) return show((e.after ?? {})['googleEmail'] ?? '')
   if (e.action === 'CREATE') return `${f.length} fields recorded`
   if (e.action === 'DELETE') return 'Record removed'
+  // a document's number changed: why; a kind of document's numbering: how it numbers now
+  if (e.action === 'DOCUMENT_NUMBER_CHANGED') return show((e.after ?? {})['reason'] ?? '')
+  if (e.action === 'DOCUMENT_SERIES_CHANGED') return show((e.after ?? {})['series'] ?? '')
   return f.length ? `${f.length} details` : ''
 }
 

@@ -34,6 +34,15 @@ export interface TemplateConfig {
   signatureAssetId: string | null
   watermarkText: string | null; watermarkOpacity: number
   customFields: { label: string; value: string }[]
+  /** a border round every page: none, a ruled line, a double rule, or a band of the brand colour down the left edge */
+  pageBorder: 'NONE' | 'SINGLE' | 'DOUBLE' | 'EDGE'
+  dateFormat: 'DD MMM YYYY' | 'DD-MM-YYYY' | 'DD/MM/YYYY' | 'D MMMM YYYY'
+  /** the headings of the buyer's and the delivery address's boxes */
+  billToLabel: string; shipToLabel: string
+  /** a line for the receiver to sign, beside the authorised signatory */
+  receiverSignature: boolean
+  /** copies in a downloaded PDF: 1 the original, 2 with a duplicate, 3 with a duplicate and triplicate (Rule 48) */
+  copies: number
 }
 
 export interface TemplateStyle {
@@ -57,6 +66,9 @@ export interface TemplateLibrary {
   requiredSections: string[]
   optionalColumns: string[]
   retitlable: string[]
+  pageBorders: string[]
+  dateFormats: string[]
+  maxCopies: number
 }
 
 export type TemplateDocType = 'INVOICE' | 'PROFORMA' | 'QUOTATION' | 'CREDIT_NOTE' | 'DELIVERY_CHALLAN'
@@ -114,6 +126,23 @@ export const LAYOUT_LABELS: Record<string, string> = {
 }
 
 export const TABLE_LABELS: Record<string, string> = { LINES: 'Ruled lines', GRID: 'Full grid', ZEBRA: 'Striped rows', MINIMAL: 'Minimal' }
+
+export const BORDER_LABELS: Record<string, string> = { NONE: 'None', SINGLE: 'Ruled border', DOUBLE: 'Double ruled border', EDGE: 'Colour band down the edge' }
+
+/** How each date format prints 8 December 2026. */
+export const DATE_LABELS: Record<string, string> = {
+  'DD MMM YYYY': '08 Dec 2026', 'DD-MM-YYYY': '08-12-2026', 'DD/MM/YYYY': '08/12/2026', 'D MMMM YYYY': '8 December 2026',
+}
+
+/** Copies in a downloaded PDF (Rule 48 of the CGST Rules; a challan's under Rule 55). */
+export const COPIES_LABELS: Record<number, string> = {
+  1: 'The original only',
+  2: 'Original and duplicate (services)',
+  3: 'Original, duplicate and triplicate (goods)',
+}
+
+/** The kinds of document printed in copies: tax invoices and notes, and challans (quotations and proformas print once). */
+export const COPIED_DOC_TYPES = ['INVOICE', 'CREDIT_NOTE', 'DELIVERY_CHALLAN']
 
 export const templatesApi = {
   library: () => api.get('/templates/library').then(r => r.data.data as TemplateLibrary),

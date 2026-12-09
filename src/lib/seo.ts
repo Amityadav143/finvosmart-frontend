@@ -168,11 +168,11 @@ export const CONTENT_UPDATED: Record<PageKey, string> = {
   home: '2026-12-08', features: '2026-12-08', pricing: '2026-12-08', customPlan: '2026-12-08',
   about: '2026-11-21', contact: '2026-12-08', login: '2026-10-21', register: '2026-12-08',
   privacy: '2026-12-08', terms: '2026-12-08',   // must equal LEGAL_VERSION (validated)
-  gstBilling: '2026-12-08', eInvoicing: '2026-12-08', gstCalculator: '2026-10-21',
+  gstBilling: '2026-12-09', eInvoicing: '2026-12-08', gstCalculator: '2026-10-21',
   switchToCloud: '2026-12-08', developers: '2026-10-22', gstinChecker: '2026-10-21',
   gstInvoiceFormat: '2026-10-21', accountingSoftware: '2026-12-08', payrollSoftware: '2026-12-08',
   hrmsSoftware: '2026-12-08', freeTools: '2026-12-08', gstDueDates: '2026-10-21', hindiHome: '2026-12-08',
-  posBilling: '2026-12-08', onlineStore: '2026-12-08', inventorySoftware: '2026-12-08', purchaseSoftware: '2026-12-08', warrantySoftware: '2026-12-08', erpSoftware: '2026-12-08',
+  posBilling: '2026-12-08', onlineStore: '2026-12-08', inventorySoftware: '2026-12-08', purchaseSoftware: '2026-12-09', warrantySoftware: '2026-12-08', erpSoftware: '2026-12-08',
   msmeCalculator: '2026-12-08',
 }
 

@@ -18,8 +18,8 @@ const FAMILY: Record<string, string> = {
 }
 
 /**
- * A small drawing of a design for the gallery — its header layout, colours, typeface and table style at a glance.
- * It is only a sketch: the preview button shows the real PDF.
+ * A small drawing of a design for the gallery — its header layout, colours, typeface, table style and page border at a
+ * glance. It is only a sketch: the preview button shows the real PDF.
  */
 export function DesignSketch({ config }: { config: TemplateConfig }) {
   const c = config
@@ -83,6 +83,14 @@ export function DesignSketch({ config }: { config: TemplateConfig }) {
       <div style={{ position: 'absolute', right: 14, bottom: 10, width: 70, height: 9, background: c.tableStyle === 'ZEBRA' ? primary : 'transparent',
                     borderTop: c.tableStyle === 'ZEBRA' ? undefined : '1.5px solid #1f2937' }} />
       <span style={{ position: 'absolute', left: 14, bottom: 8, fontSize: 8, color: '#9ca3af' }}>{c.pageSize}</span>
+      {(c.pageBorder === 'SINGLE' || c.pageBorder === 'DOUBLE') && (
+        <div data-border={c.pageBorder} style={{ position: 'absolute', inset: 4, pointerEvents: 'none',
+          border: c.pageBorder === 'DOUBLE' ? `3px double ${primary}` : `1px solid ${primary}` }} />
+      )}
+      {c.pageBorder === 'EDGE' && (
+        <div data-border="EDGE" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 7, background: primary,
+          borderRight: accent !== primary ? `2px solid ${accent}` : undefined }} />
+      )}
     </div>
   )
 }

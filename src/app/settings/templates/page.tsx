@@ -22,7 +22,7 @@ import { DOC_TYPES, templatesApi, type CompanyTemplate, type TemplateConfig, typ
 import { DesignSketch } from '@/components/templates/DesignSketch'
 
 /**
- * Settings → Templates: the ten ready-made designs and the company's own templates for each kind of document.
+ * Settings → Templates: the library's ready-made designs and the company's own templates for each kind of document.
  * Choosing a design is free on every plan; customising one opens the editor (paid plans). Every preview is the
  * real PDF, drawn by the same renderer as the invoices.
  */
@@ -83,9 +83,10 @@ export default function TemplatesPage() {
           <div className="flex items-start gap-3">
             <Lock size={18} style={{ color: 'var(--gold)', marginTop: 2 }} />
             <div>
-              <p className="font-semibold text-sm">All ten designs are free to use on your plan</p>
+              <p className="font-semibold text-sm">All {library.data.styles.length} designs are free to use on your plan</p>
               <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                Customising them — your logo and signature, colours, fonts, page size, sections, columns and texts — is part of the paid plans.
+                Customising them — your logo and signature, colours, fonts, page size and border, sections, columns, texts, date format
+                and copies — is part of the paid plans.
               </p>
             </div>
           </div>
@@ -170,7 +171,9 @@ export default function TemplatesPage() {
       <section aria-labelledby="library-heading" className="space-y-3">
         <div>
           <h2 id="library-heading" className="text-base font-semibold">Design library</h2>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Ten professionally designed layouts. Use one as it is, or customise it on a paid plan.</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            {library.data ? `${library.data.styles.length} professionally designed layouts` : 'Professionally designed layouts'}. Use one as it is, or customise it on a paid plan.
+          </p>
         </div>
         {library.isError && <p className="text-sm" role="alert">{apiError(library.error, 'The design library could not be loaded')}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="template-library">

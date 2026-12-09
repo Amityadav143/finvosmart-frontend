@@ -20,6 +20,9 @@ export const procurementApi = {
     get: async (id: string) => (await api.get<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}`)).data.data!,
     updateStatus: async (id: string, status: PurchaseOrder['status']) =>
       (await api.patch<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}/status`, null, { params: { status } })).data.data!,
+    /** Another number for an order (to keep the serial numbers in order), and why — kept in the audit log. */
+    changeNumber: async (id: string, number: string, reason: string) =>
+      (await api.post<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}/number`, { number, reason })).data.data!,
     /** Closed with the rest never coming: why. */
     close: async (id: string, note: string) =>
       (await api.post<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}/close`, { note })).data.data!,

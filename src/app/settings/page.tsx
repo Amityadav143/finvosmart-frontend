@@ -11,7 +11,7 @@
 
 import { shown } from '@/lib/previews'
 import Link from 'next/link'
-import { Building2, Users, ShieldCheck, Lock, LayoutGrid, GitBranch, Mail, FileText, ChevronRight, History, Webhook, Factory, CreditCard } from 'lucide-react'
+import { Building2, Users, ShieldCheck, Lock, LayoutGrid, GitBranch, Mail, FileText, ChevronRight, History, Webhook, Factory, CreditCard, Hash } from 'lucide-react'
 
 // Settings hub: /settings had no page, so links to it (e.g. the onboarding checklist) were 404s.
 const SECTIONS = [
@@ -25,6 +25,7 @@ const SECTIONS = [
   { href: '/settings/workflow',  icon: GitBranch,   title: 'Approval workflows', text: 'Who approves leave, purchases and expenses.' },
   { href: '/settings/email',     icon: Mail,        title: 'Email',            text: 'Email delivery and notification settings.' },
   { href: '/settings/templates', icon: FileText,    title: 'Document templates', text: 'Invoice, quotation and other document designs.' },
+  { href: '/settings/numbering', icon: Hash,        title: 'Document numbering', text: 'How invoices, quotations, notes, challans and purchase orders are numbered, and the next number.' },
   { href: '/settings/audit-log', icon: History,     title: 'Audit log',        text: 'Who changed what, and when — kept automatically and tamper-proof.' },
   { href: '/webhooks',           icon: Webhook,     title: 'Webhooks',         text: 'Send invoices, payments, bills and approvals to your own systems as they happen.' },
 ]

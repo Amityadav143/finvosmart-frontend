@@ -32,7 +32,9 @@ import type { PurchaseOrder, PurchaseOrderStatus } from '@/types'
 import { ItemPicker } from '@/components/inventory/ItemPicker'
 import { inventoryApi } from '@/lib/api/inventory'
 import { reorderQty } from '@/lib/inventory'
-import { Plus, ShoppingCart, CheckCircle, Clock, FileText, Trash2 } from 'lucide-react'
+import { numberingApi } from '@/lib/api/numbering'
+import { numberProblem, PURCHASE_ORDER } from '@/lib/numbering'
+import { Plus, ShoppingCart, CheckCircle, Clock, FileText, Trash2, Hash } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const STATUS_CONFIG: Record<string,[string,string]> = {
@@ -94,7 +96,11 @@ const BLANK_LINE: POLine = { description:'', hsnSacCode:'', quantity:'1', unit:'
 /** Orders whose supplier bill can be entered: approved and later, not cancelled. */
 const BILLABLE: PurchaseOrderStatus[] = ['APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED']
 const BILL_STATUS: Record<string, string> = { DRAFT: 'draft', OPEN: 'recorded', PARTIAL: 'part paid', PAID: 'paid', CANCELLED: 'cancelled' }
-const blankPo = () => ({ vendorId:'', vendorName:'', poDate:todayIST(), expectedDeliveryDate:'', paymentTerms:'Net 30', remarks:'' })
+const blankPo = () => ({ vendorId:'', vendorName:'', poNumber:'', poDate:todayIST(), expectedDeliveryDate:'', paymentTerms:'Net 30', remarks:'' })
+/** Orders the supplier has (sent, or goods coming in): a changed number has to be passed on to them. */
+const WITH_SUPPLIER: PurchaseOrderStatus[] = ['ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CLOSED']
+/** Who may change an order's number: a draft's, those who draft orders; a later one's, those who edit or approve them (as the server checks). */
+const NUMBER_PERMS = (o: PurchaseOrder) => (o.status === 'DRAFT' ? ['PROCUREMENT_CREATE', 'PROCUREMENT_EDIT'] : ['PROCUREMENT_EDIT', 'PROCUREMENT_APPROVE'])
 
 export default function PurchaseOrdersPage(){
   const qc = useQueryClient()
@@ -134,6 +140,16 @@ export default function PurchaseOrdersPage(){
   })
   const vendors = vendorData ?? []
 
+  // the number the new order gets — the next of the purchase order series, for its date (nothing is used up until it is
+  // saved) — or one typed for it, checked as the server checks it
+  const { data: nextNo } = useQuery({
+    queryKey: ['next-number', PURCHASE_ORDER, po.poDate], queryFn: () => numberingApi.next(PURCHASE_ORDER, po.poDate),
+    enabled: showCreate && !!po.poDate, staleTime: 15_000, retry: false,
+  })
+  const typedNumber = po.poNumber.trim()
+  const numberBad = typedNumber ? numberProblem(typedNumber, PURCHASE_ORDER) : null
+  const [renumbering, setRenumbering] = useState<PurchaseOrder | null>(null)
+
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['purchase-orders'] })
     qc.invalidateQueries({ queryKey: ['purchase-orders-summary'] })
@@ -143,6 +159,7 @@ export default function PurchaseOrdersPage(){
     mutationFn: () => procurementApi.purchaseOrders.create({
       vendorId: po.vendorId,
       vendorName: po.vendorName,
+      ...(typedNumber ? { poNumber: typedNumber } : {}),
       poDate: po.poDate,
       expectedDeliveryDate: po.expectedDeliveryDate || undefined,
       paymentTerms: po.paymentTerms,
@@ -207,6 +224,7 @@ export default function PurchaseOrdersPage(){
 
   const submitPO = () => {
     if (!po.vendorId) return toast.error('Select a vendor')
+    if (numberBad) return toast.error(`PO number: ${numberBad}`)
     if (!filled.length) return toast.error('Add at least one line with a description and price')
     if (filled.some(l => !(Number(l.quantity) > 0) || !(Number(l.unitPrice) > 0))) return toast.error('Quantities and prices must be more than zero')
     if (po.expectedDeliveryDate && po.expectedDeliveryDate < po.poDate) return toast.error('Expected delivery can’t be before the PO date')
@@ -327,6 +345,13 @@ export default function PurchaseOrdersPage(){
         subtitle={open ? `${formatDate(open.poDate)} · ${STATUS_LABEL[open.status]}${open.expectedDeliveryDate ? ` · delivery by ${formatDate(open.expectedDeliveryDate)}` : ''}` : ''}>
         {open && (
           <div className="space-y-4">
+            {open.status !== 'CANCELLED' && canAny(...NUMBER_PERMS(open)) && (
+              <div className="flex justify-end -mt-2">
+                <button type="button" className="btn-ghost h-8 px-2 text-xs" onClick={() => { setRenumbering(open); setOpen(null) }} data-testid="po-change-number">
+                  <Hash size={13} /> Change number
+                </button>
+              </div>
+            )}
             <div className="table-wrap">
               <table className="w-full border-collapse text-sm">
                 <thead><tr>
@@ -405,6 +430,15 @@ export default function PurchaseOrdersPage(){
         )}
       </Modal>
 
+      {/* in place of the order's window, which comes back when this closes — with the new number once changed */}
+      {renumbering && <ChangeOrderNumber order={renumbering} onClose={() => { setOpen(renumbering); setRenumbering(null) }} onDone={updated => {
+        refresh()
+        qc.invalidateQueries({ queryKey: ['purchase-order', updated.id] })
+        qc.invalidateQueries({ queryKey: ['grn-order'] })
+        setOpen({ ...renumbering, poNumber: updated.poNumber })
+        setRenumbering(null)
+      }} />}
+
       <Modal open={!!closing} onClose={() => setClosing(null)} size="sm" title={closing ? `Close ${closing.poNumber}?` : ''}
         subtitle="Nothing more is expected on it: what has come stays, the rest won't be received.">
         {closing && (
@@ -456,6 +490,16 @@ export default function PurchaseOrdersPage(){
                 </select>
               </div>
               <div>
+                <label className="label" htmlFor="po-number">PO number</label>
+                <input id="po-number" className="input h-10 font-mono" maxLength={30} value={po.poNumber}
+                  placeholder={nextNo?.number ? `${nextNo.number} (next)` : 'The next in the series'} aria-describedby="po-number-hint"
+                  onChange={e=>setPo(p=>({...p, poNumber:e.target.value.replace(/\s/g, '')}))}/>
+                <p id="po-number-hint" className="text-[11px] mt-1" style={{ color: numberBad ? '#b45309' : 'var(--text-muted)' }}>
+                  {numberBad ?? (typedNumber ? 'Your own number.' : <>Left empty, the next in the series{can('SETTINGS_VIEW')
+                    ? <> (<Link href="/settings/numbering" className="underline">numbering</Link>)</> : null}.</>)}
+                </p>
+              </div>
+              <div>
                 <label className="label" htmlFor="po-date">PO Date</label>
                 <input id="po-date" type="date" className="input h-10" value={po.poDate}
                   onChange={e=>setPo(p=>({...p, poDate:e.target.value}))}/>
@@ -465,7 +509,7 @@ export default function PurchaseOrdersPage(){
                 <input id="po-delivery" type="date" className="input h-10" value={po.expectedDeliveryDate} min={po.poDate}
                   onChange={e=>setPo(p=>({...p, expectedDeliveryDate:e.target.value}))}/>
               </div>
-              <div>
+              <div className="col-span-2">
                 <label className="label" htmlFor="po-terms">Payment Terms</label>
                 <input id="po-terms" className="input h-10" value={po.paymentTerms}
                   onChange={e=>setPo(p=>({...p, paymentTerms:e.target.value}))}/>
@@ -505,7 +549,7 @@ export default function PurchaseOrdersPage(){
               </p>
               <div className="flex gap-2">
                 <button className="btn-secondary h-10" onClick={()=>setShowCreate(false)}>Cancel</button>
-                <button className="btn-primary h-10" onClick={submitPO} disabled={createPO.isPending}>
+                <button className="btn-primary h-10" onClick={submitPO} disabled={createPO.isPending || !!numberBad}>
                   {createPO.isPending ? 'Saving…' : 'Save as draft'}
                 </button>
               </div>
@@ -514,5 +558,55 @@ export default function PurchaseOrdersPage(){
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * Another number for an order, to keep the serial numbers in order (ProcurementService.changeNumber): checked as the
+ * server checks it, with the reason for the audit log. An order the supplier already has: they need the new number.
+ */
+function ChangeOrderNumber({ order, onClose, onDone }: { order: PurchaseOrder; onClose: () => void; onDone: (o: PurchaseOrder) => void }) {
+  const [number, setNumber] = useState(order.poNumber)
+  const [reason, setReason] = useState('')
+  const typed = number.trim()
+  const bad = typed === order.poNumber ? null : numberProblem(typed, PURCHASE_ORDER)
+  const go = useMutation({
+    mutationFn: () => procurementApi.purchaseOrders.changeNumber(order.id, typed, reason.trim()),
+    onSuccess: o => { toast.success(`Number changed to ${o.poNumber}`); onDone(o) },
+    onError: (e: any) => toast.error(errText(e, 'The number could not be changed')),
+  })
+  return (
+    <Modal open onClose={onClose} title="Change the order's number" subtitle={`${order.poNumber} · ${order.vendorName}`} size="sm">
+      <div className="space-y-3" data-testid="po-change-number-form">
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          {order.status === 'DRAFT'
+            ? 'The draft takes this number instead.'
+            : 'For keeping your serial numbers in order. Its goods receipts, bills and reports show the new number; the change and its reason go in the audit log.'}
+        </p>
+        <div>
+          <label className="label label-required" htmlFor="po-change-number-value">New number</label>
+          <input id="po-change-number-value" className="input h-10 font-mono" maxLength={30} value={number}
+            onChange={e => setNumber(e.target.value.replace(/\s/g, ''))} />
+          {bad && <p className="text-xs mt-1" role="alert" style={{ color: '#b45309' }}>{bad}</p>}
+        </div>
+        <div>
+          <label className="label label-required" htmlFor="po-change-number-reason">Why</label>
+          <input id="po-change-number-reason" className="input h-10" maxLength={300} value={reason} onChange={e => setReason(e.target.value)}
+            placeholder="e.g. Continuing our earlier purchase register" />
+        </div>
+        {WITH_SUPPLIER.includes(order.status) && (
+          <p className="text-xs rounded-xl px-3 py-2.5" data-testid="po-change-number-supplier"
+            style={{ background: 'rgba(245,158,11,.08)', border: '1px solid rgba(245,158,11,.35)', color: '#b45309' }}>
+            {order.vendorName} has this order as {order.poNumber}: tell them the new number, so their bill and delivery papers quote it.
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary h-10" onClick={onClose}>Keep it</button>
+          <button className="btn-primary h-10" data-testid="po-change-number-save"
+            disabled={!typed || typed === order.poNumber || !!bad || reason.trim().length < 3 || go.isPending} onClick={() => go.mutate()}>
+            {go.isPending ? 'Changing…' : 'Change number'}</button>
+        </div>
+      </div>
+    </Modal>
   )
 }

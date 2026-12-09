@@ -33,6 +33,7 @@ interface View {
   lines: { description: string; hsn?: string; quantity: number; unit?: string; rate: number; amount: number }[]
   pay?: { upiId?: string; upiUri?: string; payeeName?: string; bankName?: string; accountName?: string; accountNumber?: string
           ifsc?: string; branch?: string; onlineAvailable: boolean }
+  /** the seller's payment notice (the MSME notice, its own words, or none) */
   msmeNote?: string
   /** TAX_INVOICE, QUOTATION, PROFORMA, CREDIT_NOTE, DELIVERY_CHALLAN… (older servers leave it out: an invoice) */
   kind?: string
@@ -277,7 +278,7 @@ function PayPage() {
             {Number(view.igst) > 0 ? <Row k="IGST" v={inr(view.igst)} /> : <><Row k="CGST" v={inr(view.cgst)} /><Row k="SGST / UTGST" v={inr(view.sgst)} /></>}
             <Row k="Total" v={inr(view.total)} bold />
           </div>
-          {view.msmeNote && <p style={{ fontSize: 12, color: C.muted, margin: '12px 0 0', lineHeight: 1.5 }}>{view.msmeNote}</p>}
+          {view.msmeNote && <p style={{ fontSize: 12, color: C.muted, margin: '12px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }} data-testid="pay-notice">{view.msmeNote}</p>}
         </div>
 
         <footer style={{ textAlign: 'center', fontSize: 12, color: C.muted }}>

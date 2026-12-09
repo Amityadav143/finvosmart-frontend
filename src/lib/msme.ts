@@ -100,3 +100,34 @@ export function msmeLateInterest(amount: number, bankRatePercent: number, payBy:
   const owed = amount * Math.pow(1 + yearly / 12, months) * (1 + yearly * days / 365)
   return { daysLate, months, days, ratePercent, interest: Math.round((owed - amount) * 100) / 100 }
 }
+
+/**
+ * The standard payment notice of a micro or small enterprise with a Udyam number — the server's own wording
+ * (InvoiceRules.msmeNote); null for anyone else.
+ */
+export function msmeNotice(category?: string | null, udyam?: string | null): string | null {
+  const c = (category ?? '').toUpperCase()
+  if ((c !== 'MICRO' && c !== 'SMALL') || !udyam?.trim()) return null
+  return `We are a ${c.toLowerCase()} enterprise registered under the MSMED Act, 2006 (Udyam registration ${udyam.trim().toUpperCase()}). `
+    + `Payment is due within the agreed period, and in any case within ${MSME_MAX_DAYS} days of acceptance (Section 15); delayed payments carry `
+    + 'compound interest at three times the RBI bank rate (Section 16).'
+}
+
+export type PaymentNoticeMode = 'STANDARD' | 'CUSTOM' | 'OFF'
+export const MAX_PAYMENT_NOTICE = 600
+
+/** The notice as kept and printed: trimmed, at most a blank line between paragraphs; null when empty (InvoiceRules.cleanNotice). */
+export function cleanNotice(text?: string | null): string | null {
+  if (text == null) return null
+  const t = text.replace(/\r/g, '').replace(/[\t\v\f ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  return t || null
+}
+
+/** What prints under an invoice's totals and on its pay page (InvoiceRules.paymentNotice): the standard notice, the company's words, or none. */
+export function paymentNotice(mode: PaymentNoticeMode | string | null | undefined, text: string | null | undefined,
+                              category?: string | null, udyam?: string | null): string | null {
+  const m = (mode ?? '').trim().toUpperCase() || 'STANDARD'
+  if (m === 'OFF') return null
+  if (m === 'CUSTOM') return cleanNotice(text)
+  return msmeNotice(category, udyam)
+}

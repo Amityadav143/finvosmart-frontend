@@ -76,6 +76,38 @@
    "endpoints": [
     {
      "method": "GET",
+     "path": "/api/v1/document-series",
+     "summary": "Each kind of document's numbering series, with the number its next document gets",
+     "permissions": [
+      "SETTINGS_VIEW"
+     ],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/document-series/next",
+     "summary": "The number a new document of this kind and date would get (nothing is used up)",
+     "permissions": [
+      "INVOICE_CREATE",
+      "INVOICE_EDIT",
+      "INVOICE_VIEW",
+      "PROCUREMENT_CREATE",
+      "PROCUREMENT_EDIT",
+      "PROCUREMENT_VIEW"
+     ],
+     "public": false
+    },
+    {
+     "method": "PUT",
+     "path": "/api/v1/document-series/{type}",
+     "summary": "Save how a kind of document is numbered, and the running number its next document gets",
+     "permissions": [
+      "SETTINGS_COMPANY"
+     ],
+     "public": false
+    },
+    {
+     "method": "GET",
      "path": "/api/v1/drug-register",
      "summary": "The Schedule H1 register for a period (this month by default): every Schedule H1 or X medicine sold on a bill, with the patient and prescriber",
      "permissions": [
@@ -123,6 +155,15 @@
      "summary": "Download up to 50 invoices as a ZIP file of PDFs",
      "permissions": [
       "INVOICE_EXPORT"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/invoices/credits/{useId}/void",
+     "summary": "Remove a credit note used on an invoice by mistake (it is kept, marked void)",
+     "permissions": [
+      "FINANCE_EDIT"
      ],
      "public": false
     },
@@ -199,12 +240,42 @@
      "public": false
     },
     {
+     "method": "GET",
+     "path": "/api/v1/invoices/{id}/credits",
+     "summary": "Credit notes used on an invoice and the customer's credit notes with credit left — or, for a credit note, ",
+     "permissions": [
+      "INVOICE_VIEW"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/invoices/{id}/credits",
+     "summary": "Use a credit note of the same customer on the invoice (no money moves, so nothing is posted)",
+     "permissions": [
+      "INVOICE_EDIT",
+      "FINANCE_CREATE"
+     ],
+     "public": false
+    },
+    {
      "method": "POST",
      "path": "/api/v1/invoices/{id}/issue",
      "summary": "Issue a draft without sending it (e.g. handed over in person); it goes into the books",
      "permissions": [
       "INVOICE_SEND",
       "INVOICE_EDIT"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/invoices/{id}/number",
+     "summary": "Give a document another number (to keep the serial numbers in order): an issued one needs the right to ",
+     "permissions": [
+      "INVOICE_EDIT",
+      "INVOICE_DELETE",
+      "FINANCE_EDIT"
      ],
      "public": false
     },
@@ -239,9 +310,19 @@
     {
      "method": "GET",
      "path": "/api/v1/invoices/{id}/pdf",
-     "summary": "The invoice as a PDF (inline for preview; ?download=true to save — with a plan)",
+     "summary": "The invoice as a PDF (inline for preview; ?download=true to save — with a plan — with the template's copies)",
      "permissions": [
       "INVOICE_VIEW"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/invoices/{id}/refunds",
+     "summary": "Record money paid back to the customer on a credit note (posted: Dr Sundry Debtors, Cr Bank or Cash in Hand)",
+     "permissions": [
+      "INVOICE_EDIT",
+      "FINANCE_CREATE"
      ],
      "public": false
     },
@@ -632,6 +713,17 @@
      "path": "/api/v1/procurement/purchase-orders/{id}/close",
      "summary": "Close p o",
      "permissions": [
+      "PROCUREMENT_EDIT",
+      "PROCUREMENT_APPROVE"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/procurement/purchase-orders/{id}/number",
+     "summary": "Change number",
+     "permissions": [
+      "PROCUREMENT_CREATE",
       "PROCUREMENT_EDIT",
       "PROCUREMENT_APPROVE"
      ],

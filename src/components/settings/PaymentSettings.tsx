@@ -13,18 +13,25 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Banknote, BellRing, CreditCard, FileText, QrCode, Save, ShieldCheck } from 'lucide-react'
+import { Banknote, BellRing, CreditCard, FileText, Megaphone, QrCode, Save, ShieldCheck } from 'lucide-react'
 import { companyPaymentsApi, type CompanyPaymentSettings } from '@/lib/api/invoicing'
 import { apiError } from '@/lib/utils'
+import { MAX_PAYMENT_NOTICE, cleanNotice, msmeNotice, paymentNotice, type PaymentNoticeMode } from '@/lib/msme'
 
 const VPA = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/
 const UDYAM = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/
 
 type Form = Required<Pick<CompanyPaymentSettings, 'upiId' | 'upiPayeeName' | 'bankName' | 'bankAccountName' | 'bankAccountNumber' | 'bankIfsc'
-  | 'bankBranch' | 'udyamNumber' | 'msmeCategory' | 'msmeActivity' | 'defaultPaymentTerms' | 'invoiceTerms' | 'invoiceNotes'>> & { remindersEnabled: boolean }
+  | 'bankBranch' | 'udyamNumber' | 'msmeCategory' | 'msmeActivity' | 'defaultPaymentTerms' | 'invoiceTerms' | 'invoiceNotes'>>
+  & { remindersEnabled: boolean; paymentNoticeMode: PaymentNoticeMode; paymentNoticeText: string }
 const KEYS = ['upiId', 'upiPayeeName', 'bankName', 'bankAccountName', 'bankAccountNumber', 'bankIfsc', 'bankBranch', 'udyamNumber',
   'msmeCategory', 'msmeActivity', 'defaultPaymentTerms', 'invoiceTerms', 'invoiceNotes'] as const
+const NOTICE_MODES: [PaymentNoticeMode, string, string][] = [
+  ['STANDARD', 'The standard MSME notice', 'Printed when you are a micro or small enterprise with a Udyam number, as the law describes it.'],
+  ['CUSTOM', 'In my own words', 'Your wording, on every invoice — registered under MSMED or not.'],
+  ['OFF', 'No notice', 'Nothing is printed under the totals.'],
+]
 
 function check(f: Form): string | null {
   if (f.upiId && !VPA.test(f.upiId.trim())) return 'UPI ID: enter it like yourbusiness@okhdfcbank'
@@ -33,7 +40,57 @@ function check(f: Form): string | null {
   if (f.bankIfsc && !IFSC.test(f.bankIfsc.trim().toUpperCase())) return 'IFSC: 11 characters like HDFC0001234 (the fifth is a zero)'
   if (f.udyamNumber && !UDYAM.test(f.udyamNumber.trim().toUpperCase())) return 'Udyam number: like UDYAM-MH-19-0012345'
   if (f.msmeCategory && !f.udyamNumber) return 'Add your Udyam registration number for the MSME category to apply'
+  const notice = cleanNotice(f.paymentNoticeText)
+  if (f.paymentNoticeMode === 'CUSTOM' && !notice) return 'Payment notice: write it in your own words, or choose the standard one or none'
+  if (notice && notice.length > MAX_PAYMENT_NOTICE) return `Payment notice: ${MAX_PAYMENT_NOTICE} characters at most`
   return null
+}
+
+/**
+ * The payment notice under an invoice's totals and on its pay page: the standard MSME wording (as before), the company's
+ * own words, or none. The text shown is what prints with the settings on the page (lib/msme mirrors the server).
+ */
+function PaymentNoticeCard({ f, setF }: { f: Form; setF: (fn: (x: Form | null) => Form | null) => void }) {
+  const standard = msmeNotice(f.msmeCategory, f.udyamNumber)
+  const shown = paymentNotice(f.paymentNoticeMode, f.paymentNoticeText, f.msmeCategory, f.udyamNumber)
+  const length = (cleanNotice(f.paymentNoticeText) ?? '').length
+  const put = (patch: Partial<Form>) => setF(x => (x ? { ...x, ...patch } : x))
+  return (
+    <div className="card space-y-3" data-testid="payment-notice">
+      <h3 className="font-semibold flex items-center gap-2"><Megaphone className="w-4 h-4" style={{ color: 'var(--gold)' }} />Payment notice on invoices</h3>
+      <p className="text-xs" style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
+        A short note under the totals of your invoices and on your customer&apos;s pay page — the MSME 45-day notice, your own words, or none.
+      </p>
+      <div className="space-y-2" role="radiogroup" aria-label="Payment notice">
+        {NOTICE_MODES.map(([mode, label, hint]) => (
+          <label key={mode} className="flex items-start gap-2 text-sm cursor-pointer">
+            <input type="radio" name="payment-notice" className="mt-0.5" value={mode} checked={f.paymentNoticeMode === mode}
+              onChange={() => put({ paymentNoticeMode: mode })} data-testid={`notice-${mode}`} />
+            <span>{label}<span className="block text-xs" style={{ color: 'var(--text-muted)' }}>{hint}</span></span>
+          </label>
+        ))}
+      </div>
+      {f.paymentNoticeMode === 'CUSTOM' && (
+        <div>
+          <textarea id="payment-notice-text" className="input" rows={3} value={f.paymentNoticeText} aria-label="Your payment notice"
+            placeholder="e.g. Kindly pay within the agreed credit period. Interest at 18% p.a. applies after the due date."
+            onChange={e => put({ paymentNoticeText: e.target.value })} />
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+            <span className="text-[11px]" style={{ color: length > MAX_PAYMENT_NOTICE ? '#dc2626' : 'var(--text-muted)' }}>{length} of {MAX_PAYMENT_NOTICE} characters</span>
+            {standard && (
+              <button type="button" className="text-xs underline" onClick={() => put({ paymentNoticeText: standard })} data-testid="notice-start-standard">
+                Start from the standard wording</button>
+            )}
+          </div>
+        </div>
+      )}
+      <p className="text-xs rounded-lg p-2.5" style={{ background: 'var(--bg-surface)', color: 'var(--text-secondary)', whiteSpace: 'pre-line' }} data-testid="notice-preview">
+        {shown ? <>Printed on invoices: “{shown}”</>
+          : f.paymentNoticeMode === 'STANDARD' ? 'Nothing is printed: the standard notice is for micro and small enterprises with a Udyam number.'
+          : f.paymentNoticeMode === 'OFF' ? 'Nothing is printed under the totals.' : 'Write your notice above.'}
+      </p>
+    </div>
+  )
 }
 
 export function PaymentSettings() {
@@ -42,7 +99,8 @@ export function PaymentSettings() {
   const [f, setF] = useState<Form | null>(null)
   const [keys, setKeys] = useState({ keyId: '', keySecret: '', webhookSecret: '' })
   useEffect(() => {
-    if (data) setF({ ...(Object.fromEntries(KEYS.map(k => [k, (data as any)[k] ?? ''])) as any), remindersEnabled: data.remindersEnabled !== false })
+    if (data) setF({ ...(Object.fromEntries(KEYS.map(k => [k, (data as any)[k] ?? ''])) as any), remindersEnabled: data.remindersEnabled !== false,
+      paymentNoticeMode: data.paymentNoticeMode ?? 'STANDARD', paymentNoticeText: data.paymentNoticeText ?? '' })
   }, [data])
 
   const save = useMutation({
@@ -97,7 +155,7 @@ export function PaymentSettings() {
           <h3 className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4" style={{ color: 'var(--gold)' }} />MSME (Udyam) registration</h3>
           <p className="text-xs" style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
             Micro and small enterprises must be paid within 45 days (MSMED Act, Section 15), and buyers can claim the expense only once they pay (Income-tax Act).
-            With your Udyam number, invoices carry a note saying so — it helps you get paid on time.
+            With your Udyam number, invoices can carry the standard notice saying so (see Payment notice on invoices) — it helps you get paid on time.
           </p>
           {input('Udyam registration number', 'udyamNumber', 'UDYAM-MH-19-0012345', true)}
           <div className="grid grid-cols-2 gap-3">
@@ -110,9 +168,9 @@ export function PaymentSettings() {
                 <option value="">—</option><option value="MANUFACTURING">Manufacturing</option><option value="SERVICES">Services</option><option value="TRADING">Trading</option>
               </select></div>
           </div>
-          {data?.msmeNotePreview && <p className="text-xs rounded-lg p-2.5" style={{ background: 'var(--bg-surface)', color: 'var(--text-secondary)' }}>Printed on invoices: “{data.msmeNotePreview}”</p>}
-          {f.msmeCategory === 'MEDIUM' && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>The 45-day rule covers micro and small enterprises; medium enterprises get no note.</p>}
+          {f.msmeCategory === 'MEDIUM' && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>The 45-day rule covers micro and small enterprises; medium enterprises get no standard notice.</p>}
         </div>
+        <PaymentNoticeCard f={f} setF={setF} />
         <div className="card space-y-4">
           <h3 className="font-semibold flex items-center gap-2"><FileText className="w-4 h-4" style={{ color: 'var(--gold)' }} />Invoice defaults</h3>
           <div><label className="label">Payment terms</label>

@@ -96,16 +96,8 @@ export const addDays = (iso: string, days: number) => {
 }
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000)
 
-/** Credit days in payment terms such as "Net 30" or "Due on receipt" (null when the terms don't say). */
-export function termsDays(terms?: string | null): number | null {
-  if (!terms) return null
-  const t = terms.toLowerCase()
-  if (t.includes('receipt') || t.includes('immediate') || t === 'cash' || t === 'advance') return 0
-  const net = t.match(/net\s*-?\s*(\d{1,3})/)          // "2/10 net 30" → 30
-  if (net) return Number(net[1])
-  const m = t.match(/(\d{1,3})/)
-  return m ? Number(m[1]) : null
-}
+/** Credit days in payment terms such as "Net 30" or "Due on receipt" (null when the terms don't say): lib/terms. */
+export { termsDays } from './terms'
 
 /** The MSMED Act pay-by date: acceptance + agreed days (at most 45), or + 15 days with no agreement. */
 export function msmePayBy(acceptance: string, agreedDays: number | null): string {

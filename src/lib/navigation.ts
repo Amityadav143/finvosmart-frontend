@@ -15,7 +15,7 @@ import {
   IndianRupee, Landmark, Layers, LayoutDashboard, LineChart, ListTree, Mail, MessageCircle, PackageCheck, Palette,
   PenLine, Percent, Plug, Receipt, Repeat, Scale, ScanLine, Settings, ShieldAlert, ShieldCheck, ShieldPlus, ShoppingCart, Sparkles,
   Timer, TrendingUp, Truck, UserCheck, Users, Wallet, Webhook, Zap, Activity, Camera, Bell, Lock, Wrench, UserCircle,
-  Monitor, ShoppingBag, Store, Warehouse, ListChecks, ClipboardCheck, Settings2, DoorOpen, RotateCcw, CalendarClock, LifeBuoy,
+  Monitor, ShoppingBag, Store, Warehouse, ListChecks, ClipboardCheck, Settings2, DoorOpen, RotateCcw, CalendarClock, LifeBuoy, Hash,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -211,7 +211,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/settings/branches',     label: 'Branches',            icon: Building,      perm: 'SETTINGS_COMPANY', keywords: 'shops offices warehouses locations multi-branch' },
       { href: '/settings/users',        label: 'Users',               icon: Users,         perm: 'SETTINGS_USERS', title: 'Users & access', keywords: 'invite logins' },
       { href: '/settings/roles',        label: 'Roles & permissions', icon: ShieldCheck,   perm: 'SETTINGS_ROLES' },
-      { href: '/settings/templates',    label: 'Document templates',  icon: Palette,       perm: 'SETTINGS_VIEW', keywords: 'invoice design logo signature' },
+      { href: '/settings/templates',    label: 'Document templates',  icon: Palette,       perm: 'SETTINGS_VIEW', keywords: 'invoice design logo signature border copies duplicate triplicate' },
+      { href: '/settings/numbering',    label: 'Document numbering',  icon: Hash,          perm: 'SETTINGS_VIEW', keywords: 'invoice number series prefix serial sequence starting number purchase order PO number' },
       { href: '/settings/email',        label: 'Email alerts',        icon: Mail,          perm: 'SETTINGS_COMPANY', keywords: 'reminders notifications' },
       { href: '/settings/assistant',    label: 'AI assistant',        icon: Sparkles,      perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'chat bot ask help company data Claude' },
       { href: '/settings/industry',     label: 'Industry',            icon: Factory,       perm: 'SETTINGS_VIEW', keywords: 'sector templates menus extra fields' },

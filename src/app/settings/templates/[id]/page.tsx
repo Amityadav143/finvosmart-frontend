@@ -20,8 +20,8 @@ import { apiError } from '@/lib/utils'
 import { PICTURE_ACCEPT, PictureProblem, printablePicture } from '@/lib/printablePicture'
 import { PdfViewer } from '@/components/pdf/PdfViewer'
 import {
-  COLUMN_LABELS, DOC_TYPES, FONT_LABELS, LAYOUT_LABELS, SECTION_LABELS, TABLE_LABELS, templatesApi,
-  type TemplateAsset, type TemplateConfig, type TemplateLibrary,
+  BORDER_LABELS, COLUMN_LABELS, COPIED_DOC_TYPES, COPIES_LABELS, DATE_LABELS, DOC_TYPES, FONT_LABELS, LAYOUT_LABELS, SECTION_LABELS,
+  TABLE_LABELS, templatesApi, type TemplateAsset, type TemplateConfig, type TemplateLibrary,
 } from '@/lib/api/templates'
 
 const RETITLE_LABELS: Record<string, string> = { QUOTATION: 'Quotation title', PROFORMA: 'Proforma title', DELIVERY_CHALLAN: 'Delivery challan title' }
@@ -145,8 +145,8 @@ export default function TemplateEditorPage() {
           <div className="flex items-start gap-3">
             <Lock size={18} style={{ color: 'var(--gold)', marginTop: 2 }} />
             <p className="text-sm">
-              You can switch this template to any of the ten designs. <strong>Customising a design</strong> — logo, signature, colours, fonts,
-              page size, sections, columns and texts — is part of the paid plans.
+              You can switch this template to any of the {lib.styles.length} designs. <strong>Customising a design</strong> — logo, signature,
+              colours, fonts, page size and border, sections, columns, texts, date format and copies — is part of the paid plans.
             </p>
           </div>
           <Link href="/settings/subscription" className="btn-primary h-9">Upgrade</Link>
@@ -191,6 +191,18 @@ export default function TemplateEditorPage() {
                   {lib.fonts.map(f => <option key={f} value={f}>{FONT_LABELS[f] ?? f}</option>)}
                 </select>
               </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Page border" htmlFor="tpl-page-border">
+                  <select id="tpl-page-border" className="input" value={cfg.pageBorder} onChange={e => set('pageBorder', e.target.value as TemplateConfig['pageBorder'])}>
+                    {lib.pageBorders.map(b => <option key={b} value={b}>{BORDER_LABELS[b] ?? b}</option>)}
+                  </select>
+                </Field>
+                <Field label="Dates print as" htmlFor="tpl-date-format">
+                  <select id="tpl-date-format" className="input" value={cfg.dateFormat} onChange={e => set('dateFormat', e.target.value as TemplateConfig['dateFormat'])}>
+                    {lib.dateFormats.map(f => <option key={f} value={f}>{DATE_LABELS[f] ?? f}</option>)}
+                  </select>
+                </Field>
+              </div>
               <div className="grid grid-cols-4 gap-2">
                 {(['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const).map(k => (
                   <Field key={k} label={k.replace('margin', '')} htmlFor={`tpl-${k}`} small>
@@ -279,6 +291,20 @@ export default function TemplateEditorPage() {
               </div>
             </Panel>
 
+            {COPIED_DOC_TYPES.includes(String(template.data.docType)) && (
+              <Panel title="Copies" hint="For printing, as Rule 48 (and Rule 55 for challans) asks: each copy marked, with its own page numbers.">
+                <Field label="Copies in a downloaded PDF" htmlFor="tpl-copies"
+                  hint="The PDF button on a document gives these copies one after another. Emails, WhatsApp and your customer's link carry the original only.">
+                  <select id="tpl-copies" className="input" value={String(cfg.copies)} onChange={e => set('copies', Number(e.target.value))}>
+                    {Array.from({ length: lib.maxCopies }, (_, i) => i + 1).map(n => (
+                      <option key={n} value={String(n)}>{template.data!.docType === 'DELIVERY_CHALLAN' && n > 1
+                        ? (n === 2 ? 'Original and duplicate' : 'Original, duplicate and triplicate') : COPIES_LABELS[n]}</option>
+                    ))}
+                  </select>
+                </Field>
+              </Panel>
+            )}
+
             <Panel title="Titles and texts">
               {lib.retitlable.map(k => (
                 <Field key={k} label={RETITLE_LABELS[k] ?? k} htmlFor={`tpl-title-${k}`} hint={k === 'QUOTATION' ? 'e.g. ESTIMATE. A tax invoice, credit and debit note keep their legal titles.' : undefined}>
@@ -290,6 +316,19 @@ export default function TemplateEditorPage() {
                     }} />
                 </Field>
               ))}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Bill to box heading" htmlFor="tpl-bill-to-label">
+                  <input id="tpl-bill-to-label" className="input" maxLength={30} value={cfg.billToLabel} placeholder="Bill to"
+                    onChange={e => set('billToLabel', e.target.value)}
+                    onBlur={e => { if (!e.target.value.trim()) set('billToLabel', styleDefaults?.billToLabel ?? 'Bill to') }} />
+                </Field>
+                <Field label="Ship to box heading" htmlFor="tpl-ship-to-label">
+                  <input id="tpl-ship-to-label" className="input" maxLength={30} value={cfg.shipToLabel} placeholder="Ship to"
+                    onChange={e => set('shipToLabel', e.target.value)}
+                    onBlur={e => { if (!e.target.value.trim()) set('shipToLabel', styleDefaults?.shipToLabel ?? 'Ship to') }} />
+                </Field>
+              </div>
+              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>e.g. “Buyer” and “Consignee”, or “Details of receiver (billed to)”.</p>
               <Field label="Footer text (every page)" htmlFor="tpl-footer-text">
                 <input id="tpl-footer-text" className="input" maxLength={300} value={cfg.footerText ?? ''} onChange={e => set('footerText', e.target.value || null)}
                   placeholder="e.g. Registered office address, CIN" />
@@ -317,6 +356,8 @@ export default function TemplateEditorPage() {
 
             <Panel title="Signature">
               <Check id="tpl-show-signature" label="Print the signature block" checked={cfg.showSignature} onChange={v => set('showSignature', v)} />
+              <Check id="tpl-receiver-signature" label="A line for the receiver's signature (goods delivered)" checked={cfg.receiverSignature}
+                onChange={v => set('receiverSignature', v)} />
               <PictureField kind="SIGNATURE" label="Signature image" value={cfg.signatureAssetId} onChange={v => set('signatureAssetId', v)} assets={assets.data ?? []}
                 disabled={locked} onUploaded={() => qc.invalidateQueries({ queryKey: ['templates', 'assets'] })} />
               <div className="grid grid-cols-2 gap-3">

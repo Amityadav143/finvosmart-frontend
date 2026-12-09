@@ -50,3 +50,12 @@ export const DOC_LABEL: Record<string, string> = {
 export const STATUS_LABEL: Record<string, string> = {
   DRAFT: 'Draft', SENT: 'Sent', VIEWED: 'Viewed', PARTIAL: 'Part paid', PAID: 'Paid', OVERDUE: 'Overdue', CANCELLED: 'Cancelled',
 }
+
+/** A credit note's status says how much of its credit is used (never "paid" or "overdue"). */
+export const CREDIT_STATUS_LABEL: Record<string, string> = {
+  DRAFT: 'Draft', SENT: 'Not used yet', VIEWED: 'Not used yet', OVERDUE: 'Not used yet', PARTIAL: 'Partly used', PAID: 'Used', CANCELLED: 'Cancelled',
+}
+
+/** The label for a document's status: a credit note's in its own words. */
+export const statusLabel = (d: { invoiceType?: string; status: string }) =>
+  (d.invoiceType === 'CREDIT_NOTE' ? CREDIT_STATUS_LABEL : STATUS_LABEL)[d.status] ?? d.status
