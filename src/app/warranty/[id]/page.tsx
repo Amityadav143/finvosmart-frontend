@@ -29,6 +29,7 @@ import { qty } from '@/components/purchaseStore/StoreParts'
 import { ClaimChip, Coverage, GodownSelect, SearchPicker } from '@/components/warranty/WarrantyParts'
 import { acknowledgementHtml, replacementHtml, supplierChallanHtml } from '@/components/warranty/print'
 import type { ClaimAction, ClaimItem, Resolution, WarrantyClaim } from '@/types/warranty'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 type Step = Exclude<ClaimAction, 'CREDIT_NOTE' | 'PASS_ON' | 'SUPPLIER_CREDIT'>
 
@@ -88,6 +89,7 @@ export default function ClaimPage() {
             {c.parent && <> · from <Link href={`/warranty/${c.parent.id}`} className="underline font-mono" style={{ color: 'var(--gold)' }}>{c.parent.number}</Link></>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ChangeNumberButton type={customer ? 'WARRANTY_CLAIM' : 'SUPPLIER_WARRANTY_CLAIM'} id={c.id} number={c.number} status={c.status} className="btn-ghost h-9" />
           {customer && <button className="btn-secondary h-9" onClick={() => print('ack')} data-testid="claim-print-ack"><Printer className="w-4 h-4" aria-hidden />Acknowledgement</button>}
           {customer && c.replacementItem && <button className="btn-secondary h-9" onClick={() => print('replacement')} data-testid="claim-print-replacement"><Printer className="w-4 h-4" aria-hidden />Replacement challan</button>}
           {!customer && c.status !== 'CANCELLED' && <button className="btn-secondary h-9" onClick={() => print('challan')} data-testid="claim-print-challan"><Printer className="w-4 h-4" aria-hidden />Challan</button>}

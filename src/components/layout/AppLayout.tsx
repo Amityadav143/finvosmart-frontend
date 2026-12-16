@@ -95,14 +95,35 @@ function Shell({ children }: { children: React.ReactNode }) {
     return unsub
   }, [])
 
+  // Not signed in as far as this browser's saved profile knows — but the session may still be open (signed in from
+  // another tab, or the saved profile was lost): the session is asked for once (another tab, else the cookie) before
+  // the sign-in page is shown. It used to go straight there, and a page opened in a new tab asked to sign in again.
+  // Only a tab that opened that way asks: one whose person just signed out (or whose session the server ended) goes
+  // straight to the sign-in page — asking then could pick up the session another tab hasn't yet heard was ended.
+  const [unsure, setUnsure] = useState<'idle' | 'asking' | 'offline' | 'no'>('idle')
+  const openedSignedIn = useRef<boolean | null>(null)
+  const askOnce = useCallback(() => {
+    setUnsure('asking')
+    renewSession().then(r => {
+      if (r.ok) { openedSignedIn.current = true; setUnsure('idle'); return }
+      if (!r.ended) { setUnsure('offline'); return }
+      setUnsure('no')
+    })
+  }, [])
   useEffect(() => {
-    if (!hydrated || isAuthenticated) return
-    const here = window.location.pathname + window.location.search
-    router.replace(here && here !== '/' ? `/login?next=${encodeURIComponent(here)}` : '/login')
-  }, [hydrated, isAuthenticated, router])
+    if (!hydrated) return
+    if (openedSignedIn.current === null) openedSignedIn.current = useAuthStore.getState().isAuthenticated
+    if (isAuthenticated) return
+    if (!openedSignedIn.current && unsure === 'idle') { askOnce(); return }
+    if (openedSignedIn.current || unsure === 'no') {
+      const here = window.location.pathname + window.location.search
+      router.replace(here && here !== '/' ? `/login?next=${encodeURIComponent(here)}` : '/login')
+    }
+  }, [hydrated, isAuthenticated, unsure, askOnce, router])
 
-  // After a reload the access token (kept in memory only) is gone: the session is renewed with its cookie before
-  // the app shows anything. Refused: the session is over (the sign-in page says why). No answer: say so and retry.
+  // After a reload the access token (kept in memory only) is gone: the session is taken from another tab, or renewed
+  // with its cookie, before the app shows anything. Refused: the session is over (the sign-in page says why). No
+  // proper answer (offline, a restart, too busy): say so and offer to try again — the person stays signed in.
   const accessToken = useAuthStore(s => s.accessToken)
   const [renewal, setRenewal] = useState<'idle' | 'renewing' | 'offline'>('idle')
   const renew = useCallback(() => {
@@ -118,6 +139,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hydrated && isAuthenticated && !accessToken && renewal === 'idle') renew()
   }, [hydrated, isAuthenticated, accessToken, renewal, renew])
+  const signInInstead = () => {
+    forgetHere()
+    const here = window.location.pathname + window.location.search
+    window.location.href = `/login?next=${encodeURIComponent(here)}`
+  }
   // Other tabs: signed out there → signed out here; someone else signed in → reload, so nothing of this person stays
   useEffect(() => followOtherTabs(
     () => { window.location.href = '/login?signedout=1' },
@@ -152,20 +178,28 @@ function Shell({ children }: { children: React.ReactNode }) {
     return () => { window.removeEventListener('keydown', handler); clearTimeout(timer) }
   }, [router])
 
-  if (!hydrated || !isAuthenticated) return null
-  if (!accessToken) return (
-    <div className="flex h-screen items-center justify-center p-6" style={{ background: 'var(--bg-base)' }} data-testid="session-renewing">
-      {renewal === 'offline' ? (
-        <div className="card max-w-sm text-center space-y-3">
-          <p className="font-semibold">Can’t reach the server</p>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>You are still signed in. Check your connection — the app opens as soon as the server answers.</p>
-          <button className="btn-primary h-9 px-4" onClick={renew}>Try again</button>
-        </div>
-      ) : (
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }} role="status">Opening Finvosmart…</p>
-      )}
-    </div>
-  )
+  if (!hydrated) return null
+  if (!isAuthenticated || !accessToken) {
+    const offline = isAuthenticated ? renewal === 'offline' : unsure === 'offline'
+    return (
+      <div className="flex h-screen items-center justify-center p-6" style={{ background: 'var(--bg-base)' }} data-testid="session-renewing">
+        {offline ? (
+          <div className="card max-w-sm text-center space-y-3" data-testid="session-offline">
+            <p className="font-semibold">Can’t reach the server</p>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              {isAuthenticated ? 'You are still signed in. ' : ''}The server didn’t answer, or is busy for a moment. Check your connection — the app opens as soon as the server answers.
+            </p>
+            <div className="flex justify-center gap-2">
+              <button className="btn-primary h-9 px-4" onClick={isAuthenticated ? renew : askOnce}>Try again</button>
+              <button className="btn-secondary h-9 px-4" onClick={signInInstead} data-testid="session-sign-in">Sign in</button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }} role="status">Opening Finvosmart…</p>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg-base)' }}>

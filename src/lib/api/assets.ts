@@ -31,7 +31,9 @@ export const assetsApi = {
   runs: () => api.get<ApiResponse<AssetRun[]>>('/fixed-assets/runs').then(r => r.data.data ?? []),
   run: (id: string) => api.get<ApiResponse<AssetRunDetail>>(`/fixed-assets/runs/${id}`).then(r => r.data.data!),
   preview: (upTo: string) => api.post<ApiResponse<AssetRunPreview>>('/fixed-assets/runs/preview', { upTo }).then(r => r.data.data!),
-  post: (upTo: string) => api.post<ApiResponse<AssetRun>>('/fixed-assets/runs', { upTo }).then(r => r.data.data!),
+  /** posts depreciation up to the day: numbered from its series (the one picked), or with a number typed for it */
+  post: (upTo: string, number: { documentNumber?: string; seriesId?: string } = {}) =>
+    api.post<ApiResponse<AssetRun>>('/fixed-assets/runs', { upTo, ...number }).then(r => r.data.data!),
   undo: (id: string) => api.post<ApiResponse<AssetRun>>(`/fixed-assets/runs/${id}/undo`).then(r => r.data.data!),
 }
 

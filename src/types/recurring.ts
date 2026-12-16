@@ -24,16 +24,22 @@ export interface RecurringInvoice {
   lineItems: {
     itemId?: string | null; description: string; hsnSacCode?: string | null; quantity: string | number; unit?: string | null
     unitPrice: string | number; discountPct?: string | number | null; gstRate: string | number
+    /** the description apart from the item's name ({month} and the like filled in on each invoice) */
+    longDescription?: string | null
   }[]
   paymentTerms?: string | null; notes?: string | null; terms?: string | null; discountAmount?: string | number | null; roundOff?: boolean | null
   customerPoNumber?: string | null; workOrderNumber?: string | null; contractNumber?: string | null; referenceLetterNumber?: string | null
   rfqNumber?: string | null; additionalReference?: string | null
   updateStock?: boolean | null; godownId?: string | null; projectId?: string | null; contractId?: string | null
+  /** the series its invoices are numbered from (none: the tax invoices' default) */
+  seriesId?: string | null
 }
 
 export interface RecurringInput {
   title: string; frequency: RecurringFrequency; every: number; startDate: string; endDate?: string | null; maxInvoices?: number | null
   mode: RecurringMode; emailTo?: string | null; invoice: RecurringInvoice
+  /** a number typed for a new schedule (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
 }
 
 export interface RecurringRow {

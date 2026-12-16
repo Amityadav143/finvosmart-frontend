@@ -21,20 +21,24 @@ import { crmApi } from '@/lib/api/crm'
 import { godownsApi } from '@/lib/api/store'
 import { invoicingApi, type InvoiceInput, type InvoiceLineInput } from '@/lib/api/invoicing'
 import { ItemPicker, LinkedItem, StockChoice } from '@/components/inventory/ItemPicker'
+import { SaveAsItem, savable, useCanAddItems } from '@/components/inventory/SaveAsItem'
 import { BatchPicker } from '@/components/inventory/BatchPicker'
 import { inventoryApi } from '@/lib/api/inventory'
 import { allocateBatches } from '@/lib/inventory'
-import { computeInvoice, roundRupee, subMoney } from '@/lib/invoiceMath'
+import { UTGST_STATES, computeInvoice, gstByRate, roundRupee, subMoney } from '@/lib/invoiceMath'
 import { checkGstin } from '@/lib/gstin'
 import { DOC_LABEL, GST_RATE_OPTIONS, PLACES_OF_SUPPLY, inr, stateName, todayIST } from '@/lib/money'
 import { useDebounce } from '@/lib/hooks'
-import type { Customer, Invoice, InvoiceType, Prescription } from '@/types'
+import type { Customer, InventoryItem, Invoice, InvoiceType, Prescription } from '@/types'
 import type { WarrantyClaim } from '@/types/warranty'
 import { WorkLinkFields, type WorkLink } from '@/components/projects/WorkLinkFields'
 import { AddressFields, AddressText } from '@/components/ui/AddressFields'
 import { EMPTY_ADDRESS, EMPTY_SHIP_TO, addressBody, addressEmpty, addressProblem, customerBilling, customerShipping, customerShipsToBilling,
   fromText, type AddressParts, type ShipToParts } from '@/lib/address'
 import { apiError } from '@/lib/utils'
+import { termsDays } from '@/lib/terms'
+import { DocumentNumberField } from '@/components/numbering/DocumentNumberField'
+import { financialYear, numberProblem, otherYearIn } from '@/lib/numbering'
 
 interface CompanyInfo {
   name?: string; gstin?: string; state?: string; defaultPaymentTerms?: string; invoiceTerms?: string; invoiceNotes?: string
@@ -61,16 +65,6 @@ const REFS: { key: keyof InvoiceInput; label: string; placeholder: string }[] = 
 let seq = 0
 const newLine = (): Line => ({ key: `l${++seq}`, description: '', hsnSacCode: '', quantity: '1', unit: '', unitPrice: '', discountPct: '', gstRate: '18' })
 
-/** Days of credit in payment terms such as "Net 30" or "Due on receipt". */
-function termsDays(terms?: string): number | null {
-  if (!terms) return null
-  const t = terms.trim().toLowerCase()
-  if (t.includes('receipt') || t.includes('immediate') || t === 'cash' || t === 'advance') return 0
-  const net = t.match(/net\s*-?\s*(\d{1,3})/)          // "2/10 net 30" → 30 (same rule as the server)
-  if (net) return Number(net[1])
-  const m = t.match(/(\d{1,3})/)
-  return m ? Number(m[1]) : null
-}
 const addDays = (iso: string, days: number) => {
   const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10)
 }
@@ -99,11 +93,17 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   const router = useRouter()
   const qc = useQueryClient()
   const editing = !!invoice
+  // a line's item typed but not in the item list: saved to it from the line (who may add items)
+  const canAddItems = useCanAddItems()
 
   const { data: company } = useQuery<CompanyInfo>({ queryKey: ['company'], queryFn: () => api.get('/admin/company').then(r => r.data.data) })
 
   const [type, setType] = useState<InvoiceType>(invoice?.invoiceType ?? defaultType)
   const [date, setDate] = useState(invoice?.invoiceDate ?? todayIST())
+  // the document's number: empty on a new one — the series' next (Settings → Document numbering) — or one typed for it
+  const [number, setNumber] = useState(invoice?.invoiceNumber ?? '')
+  // the numbering series a new document is numbered from when no number is typed (null: the kind's default)
+  const [seriesId, setSeriesId] = useState<string | null>(null)
   const [terms, setTerms] = useState(invoice?.paymentTerms ?? '')
   const [due, setDue] = useState(invoice?.dueDate ?? '')
   const [dueTouched, setDueTouched] = useState(!!invoice?.dueDate)
@@ -122,7 +122,7 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   const [pos, setPos] = useState(invoice?.placeOfSupply ?? '')
   const [reverseCharge, setReverseCharge] = useState(!!invoice?.reverseCharge)
   const [lines, setLines] = useState<Line[]>(() => invoice?.lineItems?.length
-    ? invoice.lineItems.map(l => ({ key: `l${++seq}`, itemId: l.itemId ?? undefined, description: l.description, hsnSacCode: l.hsnSacCode ?? '',
+    ? invoice.lineItems.map(l => ({ key: `l${++seq}`, itemId: l.itemId ?? undefined, description: l.description, longDescription: l.longDescription || undefined, hsnSacCode: l.hsnSacCode ?? '',
         quantity: String(l.quantity), unit: l.unit ?? '', unitPrice: String(l.unitPrice), discountPct: l.discountPct ? String(l.discountPct) : '',
         gstRate: String(l.gstRate ?? 0), batchId: l.batchId ?? undefined }))
     : presetLines?.length ? presetLines.map(l => ({ ...newLine(), description: l.description, quantity: l.quantity, unit: l.unit ?? '', unitPrice: l.unitPrice }))
@@ -194,7 +194,7 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   const seller = sellerStateCode(company)
   const placeCode = pos || customerStateCode(customer ? { ...customer, state: billTo.state || customer.state } : undefined, gstin) || seller
   const interState = !!seller && !!placeCode && seller !== placeCode
-  const utgst = ['04', '26', '31', '35', '38'].includes(seller)
+  const utgst = UTGST_STATES.includes(seller)
 
   const totals = useMemo(() => {
     try {
@@ -214,15 +214,28 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
     return { total, roundOff: subMoney(total, totals.value.taxable) }
   }, [totals.value, reverseCharge, roundOff])
 
+  // the GST by rate, as the PDF prints it under the taxable value
+  const gstRows = useMemo(() => totals.value ? gstByRate(totals.value.lines, totals.value, interState, utgst ? 'UTGST' : 'SGST', inr) : [],
+    [totals.value, interState, utgst])
+  // the second date: the day a quotation's or proforma's offer holds until, the day an invoice is due; a challan has none
+  const validity = type === 'QUOTATION' || type === 'PROFORMA'
+  const dated = type !== 'DELIVERY_CHALLAN'
+  const docWord = type === 'TAX_INVOICE' ? 'invoice' : DOC_LABEL[type].toLowerCase()
+
   const taxCharged = totals.value && Number(totals.value.tax) > 0
   const unregistered = company && !company.gstin
   const msmeDays = due && date ? daysBetween(date, due) : 0
-  const msmeWarning = company && ['MICRO', 'SMALL'].includes((company.msmeCategory ?? '').toUpperCase()) && msmeDays > 45
+  const msmeWarning = (type === 'TAX_INVOICE' || type === 'DEBIT_NOTE') && company && ['MICRO', 'SMALL'].includes((company.msmeCategory ?? '').toUpperCase()) && msmeDays > 45
   const gstinCheck = gstin ? checkGstin(gstin) : null
   /** a registered customer's state is the one their GSTIN gives */
   const gstinState = gstinCheck?.valid ? gstinCheck.stateName ?? null : null
 
   const setLine = (key: string, patch: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...patch } : l)))
+  /** An item from the list on a line (picked, or just saved from it): its name, HSN/SAC, unit, rate and GST, and its description unless the line has one. */
+  const pickItem = (l: Line, it: InventoryItem, saved = false) => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '', unit: it.unit ?? '',
+    // an item saved from this line without a price keeps the line's rate
+    unitPrice: it.sellingPrice != null ? String(it.sellingPrice) : saved ? String(l.unitPrice ?? '') : '', gstRate: String(it.gstRate ?? 18), batchId: undefined,
+    ...(!l.longDescription?.trim() && it.description?.trim() ? { longDescription: it.description.trim() } : {}) })
   /** One line spread over batches: a copy of it per batch, each with its quantity. */
   const splitLine = (key: string, parts: { batchId: string; quantity: number }[]) => setLines(ls => ls.flatMap(l => l.key !== key ? [l]
     : parts.map((p, n) => ({ ...l, key: n === 0 ? l.key : `l${++seq}`, batchId: p.batchId, quantity: String(p.quantity) }))))
@@ -254,10 +267,20 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   const rxGiven = Object.values(rx).some(v => typeof v === 'string' && v.trim() !== '')
   const setRxField = (k: keyof Prescription, v: string) => setRx(p => ({ ...p, [k]: v }))
 
+  // the number a new document gets (nothing is used up until it is saved); a typed one is checked as the server checks it
+  const fy = date ? financialYear(date) : ''
+  const typedNumber = number.trim()
+  const numberChanged = editing ? !!typedNumber && typedNumber !== invoice!.invoiceNumber : !!typedNumber
+  const numberBad = numberChanged ? numberProblem(typedNumber) : null
+  const numberYear = typedNumber && fy ? otherYearIn(typedNumber, fy) : null
+  const movedYear = editing && !!invoice?.financialYear && !!fy && fy !== invoice.financialYear && !numberChanged
+
   const save = useMutation({
     mutationFn: async (then: 'view' | 'send') => {
       const body: InvoiceInput = {
-        invoiceType: type, invoiceDate: date, dueDate: due || null, customerId: customer!.id!,
+        invoiceType: type, invoiceDate: date, dueDate: dated ? due || null : null, customerId: customer!.id!,
+        ...(numberChanged ? { invoiceNumber: typedNumber } : {}),
+        ...(!editing && !typedNumber && seriesId ? { seriesId } : {}),
         customerName: customer!.name, customerGstin: gstin || undefined,
         // the addresses in parts; ticked "same as billing": the goods go to the billing address (no address of their own)
         billing: addressBody({ ...billTo, state: gstinState ?? billTo.state }), shipSameAsBilling: shipSame,
@@ -265,10 +288,11 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
         placeOfSupply: pos || undefined, reverseCharge,
         lineItems: lines.filter(l => String(l.description).trim()).map(l => ({
           itemId: l.itemId, description: String(l.description).trim(), hsnSacCode: l.hsnSacCode || undefined, quantity: l.quantity,
+          longDescription: l.longDescription?.trim() ? l.longDescription.replace(/\s+$/, '') : null,
           unit: l.unit || undefined, unitPrice: l.unitPrice === '' ? 0 : l.unitPrice, discountPct: l.discountPct || 0, gstRate: l.gstRate,
           ...(movesStockType && l.itemId && l.batchId ? { batchId: l.batchId } : {}),
         })),
-        paymentTerms: terms || undefined, notes, terms: termsText, discountAmount: discount || null, roundOff,
+        paymentTerms: dated ? terms || undefined : undefined, notes, terms: termsText, discountAmount: discount || null, roundOff,
         ...Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, v.trim() || undefined])),
         ...(movesStockType && !linkedClaim ? { updateStock, godownId: godownId || null } : {}),
         // a credit note for a warranty claim: linked to it (when made), moving no stock
@@ -303,7 +327,7 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   { const bad = addressProblem(billTo, 'billing') ?? (shipSame ? null : addressProblem(shipTo, 'shipping')); if (bad) problems.push(bad) }
   if (customer?.id && !shipSame && addressEmpty(shipTo)) problems.push('Enter the shipping address, or tick “Same as billing address”')
   if (!shipSame && shipTo.gstin?.trim() && !checkGstin(shipTo.gstin).valid) problems.push("The receiver's GSTIN isn't valid")
-  if (due && date && due < date) problems.push("The due date can't be before the invoice date")
+  if (dated && due && date && due < date) problems.push(validity ? "“Valid until” can't be before the date" : "The due date can't be before the invoice date")
   // an expired batch can't be billed (the server refuses it too)
   lines.forEach((l, i) => {
     if (type !== 'TAX_INVOICE' || !l.itemId || !l.batchId || !String(l.description).trim()) return
@@ -311,6 +335,7 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
     if (b?.expiryDate && b.expiryDate < date) problems.push(`Line ${i + 1}: batch ${b.batchNo} has expired — choose another batch`)
   })
   if (rx.date && date && rx.date > date) problems.push("The prescription can't be dated after the bill")
+  if (numberBad) problems.push(`Number: ${numberBad}`)
   // sending issues the bill: Schedule H1 and X medicines go in the register with the patient and prescriber
   const sendProblem = rxMissing.length ? `To send it, enter ${rxMissing.length === 3 ? "the patient's name and the prescriber's name and address"
     : rxMissing.join(' and ')} (Schedule H1 register)` : null
@@ -319,30 +344,48 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
     <div className="space-y-5">
       {/* ── Who and when ─────────────────────────────────────────────── */}
       <div className="card space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
             <label className="label">Document</label>
             <select className="input h-10" value={type} onChange={e => setType(e.target.value as InvoiceType)} disabled={editing}>
               {Object.entries(DOC_LABEL).filter(([k]) => k !== 'OPENING_BALANCE').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
+          {editing ? (
+            <div>
+              <label className="label" htmlFor="inv-number">Number</label>
+              <input id="inv-number" className="input h-10 font-mono" maxLength={30} value={number} placeholder={invoice!.invoiceNumber}
+                onChange={e => setNumber(e.target.value.replace(/\s/g, ''))} aria-describedby="inv-number-hint" />
+              <p id="inv-number-hint" className="text-[11px] mt-1" style={{ color: numberBad ? '#b45309' : 'var(--text-muted)' }}>
+                {numberBad ?? (movedYear ? 'Moved to another financial year: it gets that year\'s next number.' : 'Change it to correct the number.')}
+              </p>
+            </div>
+          ) : (
+            <DocumentNumberField id="inv-number" type={type} date={date} value={{ seriesId, number }}
+              onChange={v => { setSeriesId(v.seriesId); setNumber(v.number) }} />
+          )}
           <div>
             <label className="label label-required">Date</label>
             <input className="input h-10" type="date" value={date} onChange={e => setDate(e.target.value)} />
           </div>
-          <div>
-            <label className="label">Payment terms</label>
-            <select className="input h-10" value={TERMS.some(t => t.value === terms) ? terms : terms ? '__custom' : ''} onChange={e => { setTerms(e.target.value === '__custom' ? terms : e.target.value); setDueTouched(false) }}>
-              <option value="">—</option>
-              {TERMS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              {terms && !TERMS.some(t => t.value === terms) && <option value="__custom">{terms}</option>}
-            </select>
-          </div>
-          <div>
-            <label className="label">Due date</label>
-            <input className="input h-10" type="date" value={due} min={date} onChange={e => { setDue(e.target.value); setDueTouched(true) }} />
-          </div>
+          {dated && <>
+            <div>
+              <label className="label">Payment terms</label>
+              <select className="input h-10" value={TERMS.some(t => t.value === terms) ? terms : terms ? '__custom' : ''} onChange={e => { setTerms(e.target.value === '__custom' ? terms : e.target.value); setDueTouched(false) }}>
+                <option value="">—</option>
+                {TERMS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {terms && !TERMS.some(t => t.value === terms) && <option value="__custom">{terms}</option>}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="inv-due">{validity ? 'Valid until' : 'Due date'}</label>
+              <input id="inv-due" className="input h-10" type="date" value={due} min={date} onChange={e => { setDue(e.target.value); setDueTouched(true) }} />
+            </div>
+          </>}
         </div>
+        {numberYear && !numberBad && (
+          <Notice tone="amber">The number names the year {numberYear}, but the date is in {fy}. Check the number — GST numbers run per financial year.</Notice>
+        )}
         {msmeWarning && (
           <Notice tone="amber">As a {company!.msmeCategory!.toLowerCase()} enterprise you are entitled to be paid within 45 days (MSMED Act, Section 15). These terms allow {msmeDays} days.</Notice>
         )}
@@ -425,13 +468,15 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
               // GST column); stacked on narrower ones, every line with its labels
               <div key={l.key} data-testid="invoice-line" className="grid grid-cols-12 gap-2 items-start pb-3 xl:grid-cols-[minmax(12rem,1fr)_6.5rem_6rem_5rem_7.5rem_5rem_6rem_minmax(9rem,auto)_2.5rem]" style={{ borderBottom: '1px solid var(--border)' }}>
                 <div className="col-span-12 xl:col-span-1 min-w-0">
-                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Description</label>
-                  <ItemPicker value={String(l.description)} price="selling" placeholder="Item or service" label={`Line ${i + 1} description`}
-                    onChange={v => setLine(l.key, { description: v })}
-                    onPick={it => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '', unit: it.unit ?? '',
-                      unitPrice: it.sellingPrice != null ? String(it.sellingPrice) : '', gstRate: String(it.gstRate ?? 18), batchId: undefined })} />
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Item name</label>
+                  <ItemPicker value={String(l.description)} price="selling" placeholder="Item or service" label={`Line ${i + 1} item name`}
+                    onChange={v => setLine(l.key, { description: v })} onPick={it => pickItem(l, it)} />
                   {l.itemId && <LinkedItem itemId={l.itemId} quantity={l.quantity} selling={type === 'TAX_INVOICE' && updateStock}
                     onUnlink={() => setLine(l.key, { itemId: undefined, batchId: undefined })} />}
+                  {!l.itemId && canAddItems && savable(String(l.description)) && (
+                    <SaveAsItem n={i + 1} side="sale" onSaved={it => pickItem(l, it, true)}
+                      draft={{ name: String(l.description), description: l.longDescription, hsnSacCode: l.hsnSacCode, unit: l.unit, gstRate: l.gstRate, price: l.unitPrice }} />
+                  )}
                   {l.itemId && movesStockType && (
                     <BatchPicker itemId={l.itemId} value={l.batchId} kind={type === 'CREDIT_NOTE' ? 'return' : 'sale'} quantity={l.quantity} date={date}
                       taken={alloc[l.key]?.takenBefore} price={{ rate: l.unitPrice, discountPct: l.discountPct, gstRate: l.gstRate }}
@@ -476,6 +521,10 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
                   <button type="button" className="btn-icon w-9 h-10" aria-label="Remove line" disabled={lines.length === 1}
                     onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={14} /></button>
                 </div>
+                {/* the description apart from the name: the whole width of the line, under it */}
+                <div className="col-span-12 xl:col-span-full -mt-1 min-w-0">
+                  <LineDescription id={`about-${l.key}`} n={i + 1} value={l.longDescription} onChange={v => setLine(l.key, { longDescription: v })} />
+                </div>
               </div>
             )
           })}
@@ -503,7 +552,7 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
           <div className="space-y-3">
             <div>
-              <label className="label">Notes (printed on the invoice)</label>
+              <label className="label">Notes (printed on the {docWord})</label>
               <textarea className="input" rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Thank you for your business." />
             </div>
             <div>
@@ -522,10 +571,9 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
                 {Number(totals.value.discount) > 0 && <Row label="Discount" value={'−' + inr(totals.value.discount)} />}
                 <Row label="Taxable value" value={inr(totals.value.taxable)} />
                 {reverseCharge && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Reverse charge: your customer pays this GST to the government — it's shown on the invoice but not added to the total.</p>}
-                {interState ? <Row label="IGST" value={inr(totals.value.igst)} /> : <>
-                  <Row label="CGST" value={inr(totals.value.cgst)} />
-                  <Row label={utgst ? 'UTGST' : 'SGST'} value={inr(totals.value.sgst)} />
-                </>}
+                <div data-testid="form-gst-rows" className="space-y-2">
+                  {gstRows.map(r => <Row key={r.label} label={r.label} value={inr(r.amount)} strong={r.total} />)}
+                </div>
                 <div className="flex items-center justify-between">
                   <label className="flex items-center gap-2 cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
                     <input type="checkbox" checked={roundOff} onChange={e => setRoundOff(e.target.checked)} /> Round off to the rupee
@@ -584,11 +632,37 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   )
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="flex items-center justify-between">
-      <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
-      <span className="font-mono">{value}</span>
+    <div className="flex items-center justify-between gap-3">
+      <span style={{ color: strong ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: strong ? 600 : undefined }}>{label}</span>
+      <span className={`font-mono${strong ? ' font-semibold' : ''}`}>{value}</span>
+    </div>
+  )
+}
+
+/**
+ * A line's description apart from the item's name — size, flavour, model, what the work covers — printed in italics
+ * under the name (several lines allowed). Hidden behind "Add description" until there is one.
+ */
+export function LineDescription({ id, n, value, onChange }: { id: string; n: number; value?: string | null; onChange: (v: string | undefined) => void }) {
+  if (value == null) {
+    return (
+      <button type="button" className="text-xs mt-1 inline-flex items-center gap-1" style={{ color: 'var(--accent, #2563eb)' }} data-testid="line-add-about"
+        onClick={() => { onChange(''); requestAnimationFrame(() => document.getElementById(id)?.focus()) }}>
+        <Plus size={12} />Add description
+      </button>
+    )
+  }
+  return (
+    <div className="max-w-3xl">
+      <textarea id={id} className="input text-sm" rows={Math.min(6, Math.max(2, value.split('\n').length))} maxLength={2000} value={value}
+        placeholder="Description — size, flavour, model, what the work covers… (prints in italics under the name)"
+        aria-label={`Line ${n} description`} data-testid="line-about" onChange={e => onChange(e.target.value)} />
+      <div className="flex items-center justify-between text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+        <button type="button" className="underline" onClick={() => onChange(undefined)}>Remove description</button>
+        {value.length > 1800 && <span>{2000 - value.length} characters left</span>}
+      </div>
     </div>
   )
 }

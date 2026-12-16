@@ -22,6 +22,7 @@ import { usePermissions } from '@/lib/hooks/usePermissions'
 import { useDebounce } from '@/lib/hooks'
 import { apiError } from '@/lib/utils'
 import type { ExpenseClaimCategory, ExpenseClaimDetail, ExpenseClaimInput } from '@/types/expenses'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
 
 interface Line { key: string; spentOn: string; category: ExpenseClaimCategory; description: string; amount: string; credit: boolean; gst: string; gstin: string }
 
@@ -59,6 +60,7 @@ export function ClaimForm({ claim }: { claim?: ExpenseClaimDetail }) {
   const { canAny } = usePermissions()
   const admin = canAny('EXPENSE_ADMIN')
   const [title, setTitle] = useState(claim?.title ?? '')
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const [lines, setLines] = useState<Line[]>(() => claim?.lines.length
     ? claim.lines.map(l => ({ key: `c${++seq}`, spentOn: l.spentOn, category: l.category, description: l.description, amount: String(l.amount),
         credit: l.claimCredit, gst: l.gstAmount != null ? String(l.gstAmount) : '', gstin: l.supplierGstin ?? '' }))
@@ -76,6 +78,8 @@ export function ClaimForm({ claim }: { claim?: ExpenseClaimDetail }) {
   if (!editing && counts.data && !counts.data.employee && !forWhom) problems.push(admin ? 'Choose whose claim it is' : 'Your login isn’t linked to an employee record yet — ask HR to add you')
   if (lines.length === 0) problems.push('Add at least one spend')
   lines.forEach((l, i) => { const p = lineProblem(l, i + 1); if (p) problems.push(p) })
+  const numBad = !editing ? choiceProblem(num, 'EXPENSE_CLAIM') : null
+  if (numBad) problems.push(numBad)
 
   const save = useMutation({
     mutationFn: async (then: 'view' | 'submit') => {
@@ -83,6 +87,7 @@ export function ClaimForm({ claim }: { claim?: ExpenseClaimDetail }) {
         title: title.trim(), employeeId: forWhom?.id ?? null,
         lines: lines.map(l => ({ spentOn: l.spentOn, category: l.category, description: l.description.trim(), amount: l.amount.trim(),
           gstAmount: l.credit ? l.gst.trim() : null, supplierGstin: l.credit ? l.gstin.trim().toUpperCase() : null, claimCredit: l.credit })),
+        ...(!editing ? numberBody(num) : {}),
       }
       let d = editing ? await expensesApi.update(claim!.id, body) : await expensesApi.create(body)
       if (then === 'submit') d = await expensesApi.submit(d.id)
@@ -105,6 +110,7 @@ export function ClaimForm({ claim }: { claim?: ExpenseClaimDetail }) {
           <input id="claim-title" className="input h-10" value={title} maxLength={200} placeholder="Client visit to Pune, November" onChange={e => setTitle(e.target.value)}
             data-testid="claim-title" />
         </div>
+        {admin && !editing && <DocumentNumberField id="claim-number" label="Claim number" type="EXPENSE_CLAIM" value={num} onChange={setNum} />}
         {admin && !editing && (
           <div className="relative">
             <label className="label" htmlFor="claim-for">Whose claim</label>

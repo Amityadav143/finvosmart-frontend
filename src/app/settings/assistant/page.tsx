@@ -73,7 +73,7 @@ export default function AssistantSettingsPage() {
                 <h2 className="section-title">Answers from your company’s figures</h2>
                 <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
                   {s.dataAccess
-                    ? 'On. The assistant can look up figures to answer: who owes you and what is overdue, bills to pay, cash for the next 13 weeks, and a record by name or number.'
+                    ? 'On. The assistant can look up figures to answer: who owes you and what is overdue, bills to pay, cash for the next 13 weeks, what was sold and the best sellers, an item’s stock, the next document numbers, quotations not invoiced yet, and a record by name or number.'
                     : 'Off. The assistant explains how to do things and takes people to the right page, but doesn’t read any of your figures.'}
                 </p>
                 {s.changedAt && (

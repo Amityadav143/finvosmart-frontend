@@ -25,6 +25,8 @@ import { qty } from '@/lib/inventory'
 import { printHtml } from '@/lib/storeHelpers'
 import { DocStatus, GodownItemPicker, fmtDate } from '@/components/godown/GodownParts'
 import type { StockCount } from '@/types/store'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 /** Physical stock counts: count a godown (or one category in it), see the differences, post them to the stock. */
 export default function CountsPage() {
@@ -80,14 +82,16 @@ function StartCount({ onClose, onMade }: { onClose: () => void; onMade: (id: str
   const { data: godowns = [] } = useQuery({ queryKey: ['godowns'], queryFn: godownsApi.list })
   const active = godowns.filter(g => g.active)
   const [f, setF] = useState({ godownId: active.find(g => g.main)?.id ?? active[0]?.id ?? '', category: '', date: todayIST(), notes: '' })
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
+  const numBad = choiceProblem(num, 'STOCK_COUNT')
   const save = useMutation({
-    mutationFn: () => countsApi.start({ godownId: f.godownId, category: f.category.trim() || null, date: f.date, notes: f.notes.trim() || undefined }),
+    mutationFn: () => countsApi.start({ godownId: f.godownId, category: f.category.trim() || null, date: f.date, notes: f.notes.trim() || undefined, ...numberBody(num) }),
     onSuccess: c => { toast.success(`Count ${c.number} started with ${c.lines.length} line${c.lines.length === 1 ? '' : 's'}`); qc.invalidateQueries({ queryKey: ['stock-counts'] }); onMade(c.id) },
     onError: (e: any) => toast.error(apiError(e, 'The count could not be started')),
   })
   return (
     <Modal open onClose={onClose} title="Start a stock count" subtitle="The sheet lists every item (and batch) the books say is in the godown. Items found that aren't listed can be added." size="md">
-      <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (f.godownId) save.mutate() }}>
+      <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (f.godownId && !numBad) save.mutate() }}>
         <div><label className="label label-required">Godown</label>
           <select className="input h-10" value={f.godownId} onChange={e => setF({ ...f, godownId: e.target.value })} aria-label="Godown">
             {active.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
@@ -96,8 +100,9 @@ function StartCount({ onClose, onMade }: { onClose: () => void; onMade: (id: str
           <div><label className="label">Date</label><input className="input h-10" type="date" max={todayIST()} value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></div>
         </div>
         <div><label className="label">Notes</label><input className="input h-10" maxLength={500} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} /></div>
+        <DocumentNumberField id="cnt-number" label="Count number" type="STOCK_COUNT" date={f.date} value={num} onChange={setNum} />
         <div className="flex justify-end gap-2 pt-2"><button type="button" className="btn-secondary h-10" onClick={onClose}>Cancel</button>
-          <button className="btn-primary h-10" disabled={!f.godownId || save.isPending} data-testid="count-start">{save.isPending ? 'Starting…' : 'Start'}</button></div>
+          <button className="btn-primary h-10" disabled={!f.godownId || !!numBad || save.isPending} data-testid="count-start">{save.isPending ? 'Starting…' : 'Start'}</button></div>
       </form>
     </Modal>
   )
@@ -184,6 +189,7 @@ function CountView({ id, counter, onClose }: { id: string; counter: boolean; onC
                 <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className="px-3 h-8 rounded-lg text-sm" style={{ background: filter === k ? 'var(--gold-muted)' : 'transparent' }}>{v}</button>
               ))}
             </div>
+            <ChangeNumberButton type="STOCK_COUNT" id={c.id} number={c.number} status={c.status} className="btn-ghost h-9" />
             <button className="btn-ghost h-9" onClick={() => printHtml(sheetHtml(c))}><Printer className="w-4 h-4" aria-hidden />Print the count sheet</button>
           </div>
           <div className="table-wrap max-h-[50vh] overflow-y-auto">

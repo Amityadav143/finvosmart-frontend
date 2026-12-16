@@ -26,6 +26,7 @@ import { qty } from '@/components/purchaseStore/StoreParts'
 import { Coverage, GodownSelect, SearchPicker } from '@/components/warranty/WarrantyParts'
 import { warrantyUntil } from '@/lib/warranty'
 import type { ClaimDocument, ClaimItem, ClaimKind, ClaimParty, ClaimStart, NewClaimInput } from '@/types/warranty'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
 
 const ID_RE = /^[A-Za-z0-9-]{1,64}$/
 type Source = 'invoice' | 'receipt' | 'typed'
@@ -144,6 +145,8 @@ function ClaimForm({ kind, from, onBack }: { kind: ClaimKind; from: { invoiceLin
   const [receivedWith, setReceivedWith] = useState('')
   const [handedIn, setHandedIn] = useState(true)
   const [claimDate, setClaimDate] = useState(today)
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
+  const numKind = kind === 'SUPPLIER' ? 'SUPPLIER_WARRANTY_CLAIM' : 'WARRANTY_CLAIM'
   const [bought, setBought] = useState('')
   const [sourceDoc, setSourceDoc] = useState('')
   const [rate, setRate] = useState('')
@@ -188,6 +191,7 @@ function ClaimForm({ kind, from, onBack }: { kind: ClaimKind; from: { invoiceLin
         warrantyFrom: warrantyFrom || null, warrantyMonths: months === '' ? null : Number(months), complaint: complaint.trim(),
         receivedWith: receivedWith.trim() || null, unitReceived: kind === 'CUSTOMER' ? handedIn : null,
         fromStock: kind === 'SUPPLIER' ? fromStock : null, godownId: kind === 'SUPPLIER' && fromStock ? godownId || null : null,
+        ...numberBody(num),
       }
       return warrantyApi.create(body)
     },
@@ -209,6 +213,7 @@ function ClaimForm({ kind, from, onBack }: { kind: ClaimKind; from: { invoiceLin
     !(Number(quantity) > 0) && 'Enter how many are claimed.',
     claimable != null && Number(quantity) > claimable && `At most ${qty(claimable)} can be claimed on that line.`,
     !complaint.trim() && 'Describe the fault.',
+    choiceProblem(num, numKind),
   ].filter(Boolean) as string[]
   return (
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!problems.length) save.mutate() }} data-testid="claim-form">
@@ -245,7 +250,8 @@ function ClaimForm({ kind, from, onBack }: { kind: ClaimKind; from: { invoiceLin
               <input id="c-rate" className="input h-10" inputMode="decimal" value={rate} onChange={e => setRate(e.target.value)} placeholder={kind === 'SUPPLIER' ? 'The item’s purchase price' : ''} /></div>
           </div>
         )}
-        <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-4 gap-4">
+          <DocumentNumberField id="c-number" label="Claim number" type={numKind} date={claimDate} value={num} onChange={setNum} />
           <div><label className="label label-required" htmlFor="c-qty">Quantity{start?.unit ? ` (${start.unit})` : ''}</label>
             <input id="c-qty" className="input h-10" inputMode="decimal" value={quantity} onChange={e => setQuantity(e.target.value)} data-testid="claim-qty" />
             {claimable != null && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{qty(claimable)} can be claimed on the line</p>}</div>

@@ -30,6 +30,8 @@ import { seller } from '@/components/godown/print'
 import { gateHtml } from '@/components/purchaseStore/print'
 import { Chip, OrderSelect, SupplierPicker } from '@/components/purchaseStore/StoreParts'
 import type { GateEntry, GateEntryInput } from '@/types/purchaseStore'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 const ANY = ['GATE_ENTRY', 'PROCUREMENT_VIEW', 'PROCUREMENT_RECEIVE']
 const TABS: { value: string; label: string }[] = [
@@ -121,6 +123,7 @@ function GateForm({ entry, onClose, onSaved }: { entry: GateEntry | null; onClos
   const [vendor, setVendor] = useState<{ id: string; name: string } | null>(entry?.vendorId ? { id: entry.vendorId, name: entry.partyName } : null)
   const [party, setParty] = useState(entry && !entry.vendorId ? entry.partyName : '')
   const [poId, setPoId] = useState(entry?.poId ?? '')
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const [f, setF] = useState({
     docType: (entry?.docType ?? 'INVOICE') as GateEntryInput['docType'], docNumber: entry?.docNumber ?? '', docDate: entry?.docDate ?? '',
     vehicleNo: entry?.vehicleNo ?? '', driverName: entry?.driverName ?? '', driverPhone: entry?.driverPhone ?? '', transporter: entry?.transporter ?? '',
@@ -136,6 +139,7 @@ function GateForm({ entry, onClose, onSaved }: { entry: GateEntry | null; onClos
         vehicleNo: f.vehicleNo.trim() || null, driverName: f.driverName.trim() || null, driverPhone: f.driverPhone.trim() || null,
         transporter: f.transporter.trim() || null, lrNumber: f.lrNumber.trim() || null, ewayBillNo: f.ewayBillNo.trim() || null,
         packages: f.packages === '' ? null : Number(f.packages), weightKg: f.weightKg === '' ? null : Number(f.weightKg), remarks: f.remarks.trim() || null,
+        ...(!entry ? numberBody(num) : {}),
       }
       return entry ? gateApi.update(entry.id, body) : gateApi.create(body)
     },
@@ -143,7 +147,8 @@ function GateForm({ entry, onClose, onSaved }: { entry: GateEntry | null; onClos
     onError: (e: unknown) => toast.error(apiError(e, 'The gate entry could not be saved.')),
   })
   const problem = !vendor && !party.trim() ? 'Choose the supplier, or write the name as on their papers.'
-    : f.docType !== 'NONE' && !f.docNumber.trim() ? `Enter the number on their ${f.docType === 'CHALLAN' ? 'challan' : 'invoice'}.` : null
+    : f.docType !== 'NONE' && !f.docNumber.trim() ? `Enter the number on their ${f.docType === 'CHALLAN' ? 'challan' : 'invoice'}.`
+    : !entry ? choiceProblem(num, 'GATE_ENTRY') : null
   return (
     <Modal open onClose={onClose} size="lg" title={entry ? `Gate entry ${entry.number}` : 'New gate entry'} subtitle="What has arrived at the gate">
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!problem) save.mutate() }} data-testid="gate-form">
@@ -185,6 +190,7 @@ function GateForm({ entry, onClose, onSaved }: { entry: GateEntry | null; onClos
           )}
         </div>
         <div><label className="label" htmlFor="g-rm">Remarks</label><input id="g-rm" className="input h-10" value={f.remarks} onChange={e => set('remarks', e.target.value)} placeholder="Seal number, condition of the packages…" /></div>
+        {!entry && <DocumentNumberField id="g-number" label="Gate entry number" type="GATE_ENTRY" value={num} onChange={setNum} className="sm:w-1/2" />}
         {problem && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{problem}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary h-10" onClick={onClose}>Cancel</button>
@@ -240,6 +246,7 @@ function GateView({ id, writer, onClose, onEdit }: { id: string; writer: boolean
             </div>
           )}
           <div className="flex flex-wrap gap-2 justify-end">
+            <ChangeNumberButton type="GATE_ENTRY" id={e.id} number={e.number} status={e.status} className="btn-ghost h-9" />
             <button className="btn-secondary h-9" onClick={print} data-testid="gate-print"><Printer className="w-4 h-4" aria-hidden />Print gate pass</button>
             {writer && e.status !== 'CANCELLED' && !e.leftAt && <button className="btn-secondary h-9" onClick={() => out.mutate()} disabled={out.isPending} data-testid="gate-out"><LogOut className="w-4 h-4" aria-hidden />Vehicle out</button>}
             {writer && e.status === 'AT_GATE' && <>

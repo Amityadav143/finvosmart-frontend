@@ -26,6 +26,7 @@ import { dayLabel, fill, periodEnd } from '@/lib/recurring'
 import { STATUS_LABEL, inr, stateName, todayIST } from '@/lib/money'
 import { apiError, formatDate } from '@/lib/utils'
 import type { RecurringAction, RecurringDetail } from '@/types/recurring'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 type Ask = 'raise' | 'skip' | 'stop' | 'delete' | null
 
@@ -97,6 +98,7 @@ function Schedule() {
           <p className="page-subtitle"><span className="font-mono">{s.scheduleNumber}</span> · {s.customerName} · {s.everyLabel} · {s.runsLabel.toLowerCase()}</p>
         </div>
         <div className="flex flex-wrap gap-2" data-testid="recurring-actions">
+          <ChangeNumberButton type="RECURRING_INVOICE" id={s.id} number={s.scheduleNumber} className="btn-ghost h-9 text-sm" />
           {has('RAISE') && <button className={`${s.status === 'ACTIVE' && next && days(next) <= 3 ? 'btn-primary' : 'btn-secondary'} h-9 text-sm`} disabled={busy}
             onClick={() => setAsk('raise')} data-testid="act-raise"><Send className="w-4 h-4" aria-hidden />Raise the next invoice now</button>}
           {has('EDIT') && <Link href={`/subscriptions/${s.id}/edit`} className="btn-secondary h-9 text-sm" data-testid="act-edit"><Pencil className="w-4 h-4" aria-hidden />Edit</Link>}
@@ -163,14 +165,16 @@ function Schedule() {
           <div className="table-wrap">
             <table className="w-full text-sm">
               <thead><tr style={{ borderBottom: '1px solid var(--border)' }}>
-                {['Description', 'Qty', 'Rate', 'GST'].map(h => <th key={h} className={`table-header ${h === 'Description' ? '' : 'text-right'}`}>{h}</th>)}
+                {['Item', 'Qty', 'Rate', 'GST'].map(h => <th key={h} className={`table-header ${h === 'Item' ? '' : 'text-right'}`}>{h}</th>)}
               </tr></thead>
               <tbody>
                 {s.invoice.lineItems.map((l, i) => (
                   <tr key={i} className="table-row" data-testid="recurring-line">
                     <td className="table-cell">{next && open ? fill(l.description, next, nextEnd) : l.description}
                       {l.hsnSacCode ? <span className="text-xs font-mono ml-1.5" style={{ color: 'var(--text-muted)' }}>{l.hsnSacCode}</span> : null}
-                      {l.description.includes('{') && next && open && <p className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>{l.description}</p>}</td>
+                      {l.description.includes('{') && next && open && <p className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>{l.description}</p>}
+                      {l.longDescription && <p className="text-xs italic whitespace-pre-line mt-0.5" data-testid="recurring-line-about">
+                        {next && open ? fill(l.longDescription, next, nextEnd) : l.longDescription}</p>}</td>
                     <td className="table-cell text-right whitespace-nowrap">{Number(l.quantity)}{l.unit ? ` ${l.unit}` : ''}</td>
                     <td className="table-cell text-right whitespace-nowrap font-mono">{inr(l.unitPrice)}{Number(l.discountPct) > 0 ? <span className="text-xs"> −{Number(l.discountPct)}%</span> : null}</td>
                     <td className="table-cell text-right">{Number(l.gstRate)}%</td>

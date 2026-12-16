@@ -75,32 +75,66 @@
    "intro": "Create, list and update GST invoices; download PDFs; the Schedule H1 register of medicines sold on prescription.",
    "endpoints": [
     {
+     "method": "POST",
+     "path": "/api/v1/document-numbers/{type}/{id}",
+     "summary": "Change a document's number (not a sales document's or a purchase order's — they have their own), with the reason",
+     "permissions": [],
+     "public": false
+    },
+    {
      "method": "GET",
      "path": "/api/v1/document-series",
-     "summary": "Each kind of document's numbering series, with the number its next document gets",
+     "summary": "Every kind of document's numbering series (the default first), with the number its next document gets",
      "permissions": [
       "SETTINGS_VIEW"
      ],
      "public": false
     },
     {
+     "method": "POST",
+     "path": "/api/v1/document-series",
+     "summary": "Add a series to a kind of document, or change one (id): its name, how it numbers, its next number, whether it is the default",
+     "permissions": [
+      "SETTINGS_COMPANY"
+     ],
+     "public": false
+    },
+    {
      "method": "GET",
      "path": "/api/v1/document-series/next",
-     "summary": "The number a new document of this kind and date would get (nothing is used up)",
+     "summary": "The number a new document of this kind and date would get from a series (the default if none is given) — nothing is used up",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/document-series/of",
+     "summary": "One kind's series to pick from when making a document, each with its next number for that date",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "DELETE",
+     "path": "/api/v1/document-series/{id}",
+     "summary": "Remove a series that isn't its kind's default (the numbers it gave stay with their documents)",
      "permissions": [
-      "INVOICE_CREATE",
-      "INVOICE_EDIT",
-      "INVOICE_VIEW",
-      "PROCUREMENT_CREATE",
-      "PROCUREMENT_EDIT",
-      "PROCUREMENT_VIEW"
+      "SETTINGS_COMPANY"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/document-series/{id}/default",
+     "summary": "Make a series its kind's default: new documents are numbered from it unless another is picked",
+     "permissions": [
+      "SETTINGS_COMPANY"
      ],
      "public": false
     },
     {
      "method": "PUT",
      "path": "/api/v1/document-series/{type}",
-     "summary": "Save how a kind of document is numbered, and the running number its next document gets",
+     "summary": "Save how a kind of document's default series numbers, and the running number its next document gets",
      "permissions": [
       "SETTINGS_COMPANY"
      ],
@@ -170,7 +204,7 @@
     {
      "method": "GET",
      "path": "/api/v1/invoices/dashboard/stats",
-     "summary": "Stats",
+     "summary": "The figures over a list of documents: how many of these kinds (none: the invoices) stand in each status, what customers owe, the last six months",
      "permissions": [],
      "public": false
     },

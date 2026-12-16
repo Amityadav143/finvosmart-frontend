@@ -52,13 +52,17 @@ export function websiteStarters(path: string, fallback: string[]): string[] {
 }
 
 const APP: [prefixes: string[], starters: string[], withFigures?: string][] = [
-  [['/invoicing', '/quotations', '/crm/customers', '/crm/leads'], ['How do I record a part payment?', 'How do I send a payment reminder?',
+  [['/invoicing', '/crm/customers', '/crm/leads'], ['How do I record a part payment?', 'How do I send a payment reminder?',
     'How do I turn a quotation into an invoice?'], 'Which invoices are overdue?'],
+  [['/quotations'], ['How do I turn a quotation into an invoice?', 'How long is a quotation valid?', 'How do I make a proforma invoice?'],
+    'Which quotations are not invoiced yet?'],
+  [['/proforma-invoices'], ['How do I make a proforma invoice?', 'How do I turn a proforma into an invoice?'], 'Which proforma invoices are not invoiced yet?'],
+  [['/delivery-challans'], ['How do I make a delivery challan?', 'How do I turn a challan into an invoice?'], 'Which delivery challans are not invoiced yet?'],
   [['/purchases', '/procurement/orders', '/procurement/grn', '/procurement/vendors'], ['How do I record an expense from a bill?', 'How is the MSME pay-by date worked out?',
     'How do I raise a purchase order?'], 'Which bills are due this week?'],
   [['/warranty'], ['How do I register a customer’s warranty claim?', 'How do I claim warranty from my supplier?',
     'Is GST charged on a warranty replacement?']],
-  [['/inventory'], ['How do I set a reorder level?', 'Why did my stock change?', 'How do I add opening stock?']],
+  [['/inventory'], ['How do I set a reorder level?', 'Why did my stock change?', 'How do I add opening stock?'], 'Which items are low in stock?'],
   [['/bank-reconciliation', '/cash-flow'], ['How do I match my bank statement?', 'How is the cash forecast worked out?'], 'Will cash run short?'],
   [['/finance/vouchers', '/finance/ledger', '/finance/accounts', '/finance/reports', '/ca-workspace'], ['How do I correct a journal entry?', 'How do I lock a period?', 'Where is the Trial Balance?']],
   [['/gst-export', '/gst-reconciler', '/tds'], ['How do I file GSTR-1?', 'How does the GSTR-2B check work?', 'When is TDS due?']],

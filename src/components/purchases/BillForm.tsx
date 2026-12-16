@@ -20,6 +20,7 @@ import { api } from '@/lib/api/client'
 import { billsApi, vendorsApi } from '@/lib/api/purchases'
 import { Notice } from '@/components/invoicing/InvoiceForm'
 import { ItemPicker, LinkedItem, StockChoice } from '@/components/inventory/ItemPicker'
+import { SaveAsItem, savable, useCanAddItems } from '@/components/inventory/SaveAsItem'
 import { BatchEntry } from '@/components/inventory/BatchPicker'
 import { EXPIRY_HINT, batchNoProblem, expiryText, normaliseBatch, parseExpiry } from '@/lib/inventory'
 import { addMoney, computeInvoice, roundRupee, subMoney } from '@/lib/invoiceMath'
@@ -30,11 +31,15 @@ import { useDebounce } from '@/lib/hooks'
 import { apiError, formatDate } from '@/lib/utils'
 import { InvoiceReader } from '@/components/purchases/InvoiceReader'
 import { forKeeping, type ReadResult } from '@/lib/billReader/read'
-import type { PurchaseOrder, Vendor } from '@/types'
+import type { InventoryItem, PurchaseOrder, Vendor } from '@/types'
 import type { Bill, BillInput, BillType, ItcDocument } from '@/types/purchases'
 import type { GoodsReceipt, PurchaseReturn } from '@/types/purchaseStore'
 import type { WarrantyClaim } from '@/types/warranty'
 import { WorkLinkFields, type WorkLink } from '@/components/projects/WorkLinkFields'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+
+/** The numbering series of each kind of bill (Settings → Document numbering). */
+const SERIES_OF: Record<string, string> = { BILL: 'SUPPLIER_BILL', EXPENSE: 'EXPENSE', CREDIT_NOTE: 'SUPPLIER_CREDIT_NOTE' }
 
 interface Line {
   key: string; itemId?: string; description: string; hsnSacCode: string; accountCode: string; quantity: string; unit: string; unitPrice: string; discountPct: string; gstRate: string
@@ -84,6 +89,8 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
   const [paidTo, setPaidTo] = useState(bill && !bill.vendorId ? bill.vendorName : '')
   const [gstin, setGstin] = useState(bill?.vendorGstin ?? '')
   const [number, setNumber] = useState(bill?.billNumber ?? '')
+  // our own reference for a new one: the next of its series (the one picked), or one typed for it
+  const [ref, setRef] = useState<NumberChoice>(emptyChoice())
   const [date, setDate] = useState(bill?.billDate ?? today)
   const [received, setReceived] = useState(bill?.receivedDate && bill.receivedDate !== bill.billDate ? bill.receivedDate : '')
   const [terms, setTerms] = useState(bill?.paymentTerms ?? '')
@@ -324,6 +331,11 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
   const gstinCheck = gstin ? checkGstin(gstin) : null
   const tax = totals.value ? Number(totals.value.cgst) + Number(totals.value.sgst) + Number(totals.value.igst) : 0
   const setLine = (key: string, patch: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...patch } : l)))
+  const canAddItems = useCanAddItems()
+  /** An item from the list on a line (picked, or just saved from it; one saved without a price keeps the line's rate). */
+  const pickItem = (l: Line, it: InventoryItem, saved = false) => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '',
+    unit: it.unit ?? '', unitPrice: it.purchasePrice != null ? String(it.purchasePrice) : saved ? l.unitPrice : '', gstRate: String(it.gstRate ?? 18),
+    batchNo: '', expiry: '', mrp: '', byBatch: !!it.trackBatchNumbers })
 
   const linkedLines = lines.filter(l => l.itemId && l.description.trim()).length
   const stockKind = type === 'CREDIT_NOTE' ? 'out' : type === 'BILL' || type === 'EXPENSE' ? 'in' : null
@@ -331,6 +343,8 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
   if (type !== 'EXPENSE' && !vendor?.id) problems.push('Choose the supplier')
   if (type === 'EXPENSE' && !vendor?.id && !paidTo.trim()) problems.push('Enter who was paid')
   if (type !== 'EXPENSE' && !number.trim()) problems.push(`Enter the supplier's ${type === 'CREDIT_NOTE' ? 'credit note' : 'invoice'} number`)
+  const refBad = !editing && SERIES_OF[type] ? choiceProblem(ref, SERIES_OF[type]) : null
+  if (refBad) problems.push(`Our reference: ${refBad}`)
   if (!lines.some(l => l.description.trim())) problems.push('Add at least one line')
   if (lines.some(l => l.description.trim() && (l.unitPrice === '' || Number(l.quantity) <= 0))) problems.push('Every line needs a quantity and a rate')
   if (totals.error) problems.push(totals.error)
@@ -371,6 +385,7 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
             ...(stockKind === 'in' ? { expiryDate: parseExpiry(l.expiry) ?? null, mrp: l.mrp.trim() ? l.mrp.trim() : null } : {}),
           } : {}),
         })),
+        ...(!editing && SERIES_OF[type] ? numberBody(ref) : {}),
       }
       const saved = editing ? await billsApi.update(bill!.id, body) : await billsApi.create(body)
       let attachProblem: string | null = null
@@ -429,10 +444,10 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
       )}
       {/* ── Supplier and dates ────────────────────────────────────────── */}
       <div className="card space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className={`grid grid-cols-1 gap-3 ${editing ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}>
           <div>
             <label className="label">Document</label>
-            <select className="input h-10" value={type} disabled={editing} onChange={e => { setType(e.target.value as BillType); setPayNow(e.target.value === 'EXPENSE') }}>
+            <select className="input h-10" value={type} disabled={editing} onChange={e => { setType(e.target.value as BillType); setPayNow(e.target.value === 'EXPENSE'); setRef(emptyChoice()) }}>
               {(Object.keys(BILL_TYPE_LABEL) as BillType[]).filter(k => k !== 'OPENING_BALANCE').map(k => <option key={k} value={k}>{BILL_TYPE_LABEL[k]}</option>)}
             </select>
           </div>
@@ -444,6 +459,9 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
             <label className="label label-required">{type === 'EXPENSE' ? 'Date' : 'Bill date'}</label>
             <input className="input h-10" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} />
           </div>
+          {!editing && SERIES_OF[type] && (
+            <DocumentNumberField id="bill-reference" label="Our reference" type={SERIES_OF[type]} date={date} value={ref} onChange={setRef} />
+          )}
           {type !== 'CREDIT_NOTE' && (
             <div>
               <label className="label">Goods / services received</label>
@@ -525,11 +543,12 @@ export function BillForm({ bill, defaultType = 'BILL', fromDocument, fromPo, fro
                 <div className="col-span-12 xl:col-span-1 min-w-0">
                   <label className={i === 0 ? 'label' : 'label xl:hidden'}>Description</label>
                   <ItemPicker value={l.description} price="purchase" placeholder="Item, service or expense" label={`Line ${i + 1} description`}
-                    onChange={v => setLine(l.key, { description: v })}
-                    onPick={it => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '', unit: it.unit ?? '',
-                      unitPrice: it.purchasePrice != null ? String(it.purchasePrice) : '', gstRate: String(it.gstRate ?? 18),
-                      batchNo: '', expiry: '', mrp: '', byBatch: !!it.trackBatchNumbers })} />
+                    onChange={v => setLine(l.key, { description: v })} onPick={it => pickItem(l, it)} />
                   {l.itemId && <LinkedItem itemId={l.itemId} quantity={l.quantity} onUnlink={() => setLine(l.key, { itemId: undefined, byBatch: false, batchNo: '', expiry: '', mrp: '' })} />}
+                  {!l.itemId && canAddItems && savable(l.description) && (
+                    <SaveAsItem n={i + 1} side="purchase" onSaved={it => pickItem(l, it, true)}
+                      draft={{ name: l.description, hsnSacCode: l.hsnSacCode, unit: l.unit, gstRate: l.gstRate, price: l.unitPrice }} />
+                  )}
 
                 </div>
                 <div className="col-span-12 sm:col-span-6 xl:col-span-1 min-w-0">

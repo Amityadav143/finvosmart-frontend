@@ -24,7 +24,7 @@ const NEXT_STEPS = [
 ]
 
 const QUICK = [
-  { href: '/pricing', label: 'Plans and pricing', text: 'Essentials from ₹799 a month, Starter, Growth and Enterprise — or build your own plan.' },
+  { href: '/pricing', label: 'Plans and pricing', text: 'Essentials from ₹249 a month, Starter, Growth and Enterprise — or build your own plan.' },
   { href: '/features', label: 'Everything Finvosmart does', text: 'Each module, the compliance it handles, and what is coming.' },
   { href: '/switch-to-cloud-accounting', label: 'Moving from your current software', text: 'What stays familiar, what gets easier, and how we move your data.' },
   { href: '/developers', label: 'API documentation', text: 'Connect your own systems to Finvosmart.' },

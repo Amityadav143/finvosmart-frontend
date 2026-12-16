@@ -16,7 +16,7 @@ import { usePlanFeature } from '@/lib/hooks/useSubscription'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Ban, Bell, Copy, CopyPlus, Download, ExternalLink, FileCheck2, IndianRupee, Mail, Package, Pencil, Repeat, Send, ShieldPlus } from 'lucide-react'
+import { ArrowLeft, Ban, Bell, Copy, CopyPlus, Download, ExternalLink, FileCheck2, Hash, IndianRupee, Mail, Package, Pencil, ReceiptText, Repeat, Send, ShieldPlus, Undo2 } from 'lucide-react'
 import { invoicingApi, type InvoiceInput, type PaymentInput, type SendInput } from '@/lib/api/invoicing'
 import { crmApi } from '@/lib/api/crm'
 import { Modal } from '@/components/ui/Modal'
@@ -25,14 +25,17 @@ import { SkeletonCard } from '@/components/ui/Skeleton'
 import { Notice } from '@/components/invoicing/InvoiceForm'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { formatDate, apiError } from '@/lib/utils'
-import { DOC_LABEL, PAYMENT_MODES, STATUS_LABEL, inr, todayIST } from '@/lib/money'
+import { DOC_LABEL, PAYMENT_MODES, inr, statusLabel, todayIST } from '@/lib/money'
 import { AddressText } from '@/components/ui/AddressFields'
 import { fromText } from '@/lib/address'
-import type { Invoice, InvoicePaymentRecord } from '@/types'
+import type { CreditDoc, CreditUse, Invoice, InvoicePaymentRecord } from '@/types'
 import { DocumentReview } from '@/components/ca/DocumentReview'
 import { PdfViewer } from '@/components/pdf/PdfViewer'
+import { numberProblem, otherYearIn } from '@/lib/numbering'
 import { documentsAllowed, useDocumentsGate } from '@/lib/billing/documentsGate'
 import { LoadError } from '@/components/ui/LoadError'
+import { listOf } from '@/lib/salesDocs'
+import { gstByRate, sgstName } from '@/lib/invoiceMath'
 
 const errText = (e: any, fallback: string) => apiError(e, fallback)
 
@@ -51,8 +54,8 @@ function duplicateInvoice(src: Invoice): Promise<Invoice> {
     shipSameAsBilling: src.shipSameAsBilling ?? !src.shippingAddress,
     ...(src.shipping ? { shipping: src.shipping } : src.shippingAddress ? { shippingAddress: src.shippingAddress } : {}),
     placeOfSupply: src.placeOfSupply, reverseCharge: !!src.reverseCharge,
-    lineItems: (src.lineItems ?? []).map(l => ({ itemId: l.itemId ?? undefined, description: l.description, hsnSacCode: l.hsnSacCode, quantity: l.quantity, unit: l.unit,
-      unitPrice: l.unitPrice, discountPct: l.discountPct ?? 0, gstRate: l.gstRate })),
+    lineItems: (src.lineItems ?? []).map(l => ({ itemId: l.itemId ?? undefined, description: l.description, longDescription: l.longDescription ?? null,
+      hsnSacCode: l.hsnSacCode, quantity: l.quantity, unit: l.unit, unitPrice: l.unitPrice, discountPct: l.discountPct ?? 0, gstRate: l.gstRate })),
     paymentTerms: src.paymentTerms, notes: src.notes, terms: src.terms,
     discountAmount: !lineDiscounts && Number(src.discountAmount) > 0 ? src.discountAmount : null,
     roundOff: Number(src.totalAmount) % 1 === 0,
@@ -71,13 +74,19 @@ function InvoiceDetail() {
   const qc = useQueryClient()
   const { can, canAny } = usePermissions()
   const recurring = usePlanFeature('RECURRING_BILLING')     // a Growth feature: "Repeat on a schedule" only where the plan has it
-  const [modal, setModal] = useState<'send' | 'pay' | 'cancel' | null>(null)
+  const [modal, setModal] = useState<'send' | 'pay' | 'cancel' | 'credit' | 'refund' | 'number' | null>(null)
   const [voiding, setVoiding] = useState<InvoicePaymentRecord | null>(null)
+  const [removing, setRemoving] = useState<CreditUse | null>(null)
   const [pdf, setPdf] = useState<Blob | null>(null)
   const [pdfFailed, setPdfFailed] = useState(false)
 
   const { data: inv, isLoading, isError, error: loadError, refetch: reloadList } = useQuery({ queryKey: ['invoice', id], queryFn: () => invoicingApi.get(id) })
   const { data: payments = [] } = useQuery({ queryKey: ['invoice-payments', id], queryFn: () => invoicingApi.payments(id), enabled: !!inv && inv.status !== 'DRAFT' })
+  // credit notes settling invoices: used on this invoice, or (for a credit note) where it was used — and what is left to settle with
+  const { data: credits } = useQuery({
+    queryKey: ['invoice-credits', id], queryFn: () => invoicingApi.credits(id),
+    enabled: !!inv && !['DRAFT', 'CANCELLED'].includes(inv.status) && [...PAYABLE, 'CREDIT_NOTE'].includes(inv.invoiceType),
+  })
 
   // the PDF exactly as the customer gets it (refreshes when the invoice changes), drawn on the page by pdf.js
   useEffect(() => {
@@ -94,6 +103,8 @@ function InvoiceDetail() {
     if (updated) qc.setQueryData(['invoice', id], updated)
     qc.invalidateQueries({ queryKey: ['invoice', id] })
     qc.invalidateQueries({ queryKey: ['invoice-payments', id] })
+    qc.invalidateQueries({ queryKey: ['invoice-credits'] })        // the other document of a use changed too
+    qc.invalidateQueries({ queryKey: ['invoice'] })
     qc.invalidateQueries({ queryKey: ['invoices'] })
     qc.invalidateQueries({ queryKey: ['inv-stats'] })
   }
@@ -129,6 +140,17 @@ function InvoiceDetail() {
     : `${linked} item${linked === 1 ? '' : 's'} ${credit ? 'put back into' : 'taken out of'} stock`
   const payable = PAYABLE.includes(inv.invoiceType) && issued && Number(inv.outstanding) > 0
   const active = payments.filter(p => !p.voided)
+  const uses = credits?.uses ?? []
+  const usesStanding = uses.filter(u => !u.voided)
+  const creditUsed = usesStanding.reduce((t, u) => t + Number(u.amount), 0)
+  const refunded = credit ? active.reduce((t, p) => t + Number(p.amount), 0) : 0
+  const creditLeft = credit && issued && Number(inv.outstanding) > 0
+  const settleWith = credits?.available ?? []
+  // a draft's number by those who edit drafts; an issued one's by those who may cancel invoices or edit the books — not a
+  // cancelled one, or one with an e-invoice made for its number (the server checks the same, and a locked period)
+  const realIrn = !!inv.irn && !/^mock/i.test(inv.irn)
+  const renumberable = inv.status !== 'CANCELLED' && !realIrn
+    && (inv.status === 'DRAFT' ? can('INVOICE_EDIT') : canAny('INVOICE_DELETE', 'FINANCE_EDIT'))
   const download = async () => {
     if (!documentsAllowed()) return                     // downloads come with a plan: the dialog says so
     try {
@@ -143,13 +165,19 @@ function InvoiceDetail() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <Link href="/invoicing" className="text-sm inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }}><ArrowLeft size={14} />Invoices</Link>
+          <Link href={listOf(inv.invoiceType).href} className="text-sm inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }} data-testid="back-to-list">
+            <ArrowLeft size={14} />{listOf(inv.invoiceType).title}</Link>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             <h1 className="page-title font-mono">{inv.invoiceNumber}</h1>
-            <StatusBadge status={inv.status} label={STATUS_LABEL[inv.status]} />
+            <StatusBadge status={inv.status} label={statusLabel(inv)} />
+            {renumberable && (
+              <button className="btn-ghost h-8 text-xs" onClick={() => setModal('number')} data-testid="invoice-change-number"
+                      title="Give this document another number — to keep the serial numbers in order">
+                <Hash size={13} />Change number</button>
+            )}
           </div>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            {DOC_LABEL[inv.invoiceType]} · {inv.customerName} · {formatDate(inv.invoiceDate)}{inv.dueDate ? ` · due ${formatDate(inv.dueDate)}` : ''}
+            {DOC_LABEL[inv.invoiceType]} · {inv.customerName} · {formatDate(inv.invoiceDate)}{inv.dueDate && !credit ? ` · due ${formatDate(inv.dueDate)}` : ''}
             {inv.customerId && <> · <Link href={`/statements/customer/${inv.customerId}`} style={{ color: 'var(--gold)' }}>customer statement</Link></>}
             {inv.sourceId && inv.sourceNumber && <> · made from {DOC_LABEL[inv.sourceType ?? 'QUOTATION']?.toLowerCase() ?? 'document'} <Link href={`/invoicing/${inv.sourceId}`} style={{ color: 'var(--gold)' }}>{inv.sourceNumber}</Link></>}
           </p>
@@ -188,6 +216,21 @@ function InvoiceDetail() {
           )}
           {payable && canAny('INVOICE_EDIT', 'FINANCE_CREATE') && (
             <button className="btn-primary h-9" onClick={() => setModal('pay')}><IndianRupee size={15} />Record payment</button>
+          )}
+          {payable && settleWith.length > 0 && canAny('INVOICE_EDIT', 'FINANCE_CREATE') && (
+            <button className="btn-secondary h-9" onClick={() => setModal('credit')} data-testid="invoice-use-credit"
+                    title="Settle with a credit note given to this customer — no money moves">
+              <ReceiptText size={15} />Use a credit note</button>
+          )}
+          {creditLeft && settleWith.length > 0 && canAny('INVOICE_EDIT', 'FINANCE_CREATE') && (
+            <button className="btn-primary h-9" onClick={() => setModal('credit')} data-testid="credit-use-on-invoice"
+                    title="Settle one of this customer's invoices with the credit left">
+              <ReceiptText size={15} />Use on an invoice</button>
+          )}
+          {creditLeft && canAny('INVOICE_EDIT', 'FINANCE_CREATE') && (
+            <button className="btn-secondary h-9" onClick={() => setModal('refund')} data-testid="credit-refund"
+                    title="The credit, or part of it, paid back to the customer">
+              <Undo2 size={15} />Record a refund</button>
           )}
           {inv.invoiceType === 'TAX_INVOICE' && inv.status !== 'DRAFT' && inv.status !== 'CANCELLED' && can('WARRANTY_CLAIMS') && (
             <Link className="btn-secondary h-9" href={`/warranty/new?invoice=${inv.id}`} data-testid="invoice-claim-warranty"><ShieldPlus size={15} />Warranty claim</Link>
@@ -238,15 +281,29 @@ function InvoiceDetail() {
         <div className="space-y-5">
           <div className="card space-y-2 text-sm">
             <Line label="Total" value={inr(inv.totalAmount)} strong />
-            {issued && <Line label="Received" value={inr(inv.paidAmount)} />}
-            {issued && <Line label="Balance due" value={inr(inv.outstanding)} strong color={Number(inv.outstanding) > 0 ? undefined : '#16a34a'} />}
+            {issued && credit && <>
+              <Line label="Used on invoices" value={inr(creditUsed)} testId="credit-used" />
+              {refunded > 0 && <Line label="Refunded" value={inr(refunded)} testId="credit-refunded" />}
+              {Number(inv.paidAmount) > creditUsed + refunded + 0.004 && <Line label="Refunded at the counter" value={inr(Number(inv.paidAmount) - creditUsed - refunded)} />}
+              <Line label="Credit left" value={inr(inv.outstanding)} strong testId="credit-left" />
+            </>}
+            {issued && !credit && <>
+              <Line label="Received" value={inr(Math.max(0, Number(inv.paidAmount) - creditUsed))} />
+              {creditUsed > 0 && <Line label="Credit notes used" value={inr(creditUsed)} testId="invoice-credit-used" />}
+              <Line label="Balance due" value={inr(inv.outstanding)} strong color={Number(inv.outstanding) > 0 ? undefined : '#16a34a'} />
+            </>}
             {opening ? (
               <p className="pt-2 mt-1 text-xs" style={{ borderTop: '1px solid var(--border)', color: 'var(--text-muted)' }}>Carried over as an opening balance — the GST on it was accounted for in your earlier books.</p>
             ) : <div className="pt-2 mt-1 space-y-1" style={{ borderTop: '1px solid var(--border)' }}>
               <Line label="Taxable value" value={inr(inv.taxableAmount)} />
               {inv.reverseCharge && <p className="text-xs pt-1" style={{ color: 'var(--text-muted)' }}>Reverse charge — your customer pays this GST to the government, so it isn't in the total:</p>}
-              {Number(inv.igstAmount) > 0 ? <Line label="IGST" value={inr(inv.igstAmount)} /> : <>
-                <Line label="CGST" value={inr(inv.cgstAmount)} /><Line label="SGST / UTGST" value={inr(inv.sgstAmount)} /></>}
+              {/* the GST by rate, as the PDF prints it */}
+              <div className="space-y-1" data-testid="invoice-gst-rows">
+                {gstByRate((inv.lineItems ?? []).map(l => ({ taxable: l.taxableAmount, gstRate: l.gstRate, cgst: l.cgstAmount, sgst: l.sgstAmount, igst: l.igstAmount })),
+                  { taxable: inv.taxableAmount, cgst: inv.cgstAmount, sgst: inv.sgstAmount, igst: inv.igstAmount },
+                  Number(inv.igstAmount) > 0 || !!inv.interState, sgstName(inv.placeOfSupply), inr)
+                  .map(r => <Line key={r.label} label={r.label} value={inr(r.amount)} strong={r.total} />)}
+              </div>
               <Line label="Place of supply" value={inv.placeOfSupplyName ? `${inv.placeOfSupplyName} (${inv.placeOfSupply})` : '—'} />
             </div>}
           </div>
@@ -267,10 +324,10 @@ function InvoiceDetail() {
 
           {issued && inv.payUrl && linksLocked && (
             <div className="card space-y-2" data-testid="pay-link-locked">
-              <h3 className="font-semibold text-sm">Customer's view-and-pay link</h3>
+              <h3 className="font-semibold text-sm">{credit ? 'Customer\'s view link' : 'Customer\'s view-and-pay link'}</h3>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Sending invoices and links to customers comes with a plan. Once you choose one, you can send this invoice's
-                link: your customer opens it to see the invoice and pay you by UPI or bank transfer.
+                Sending invoices and links to customers comes with a plan. Once you choose one, you can send this {credit ? 'credit note\'s' : 'invoice\'s'}
+                link: your customer opens it to see {credit ? 'the credit note' : 'the invoice and pay you by UPI or bank transfer'}.
               </p>
               <button type="button" className="btn-secondary h-8 text-xs" onClick={() => documentsAllowed()}>Why, and how to get it</button>
             </div>
@@ -278,8 +335,10 @@ function InvoiceDetail() {
           {issued && inv.payUrl && !linksLocked && (
             <div className="card space-y-3">
               <div>
-                <h3 className="font-semibold text-sm">Customer's view-and-pay link</h3>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>The customer sees this invoice and pays you by UPI or bank transfer. No login needed.</p>
+                <h3 className="font-semibold text-sm">{credit ? 'Customer\'s view link' : 'Customer\'s view-and-pay link'}</h3>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{credit
+                  ? 'The customer sees this credit note. No login needed.'
+                  : 'The customer sees this invoice and pays you by UPI or bank transfer. No login needed.'}</p>
               </div>
               <div className="flex gap-2">
                 <input className="input h-9 text-xs font-mono" readOnly value={inv.payUrl} onFocus={e => e.target.select()} aria-label="Pay link" />
@@ -299,11 +358,37 @@ function InvoiceDetail() {
             </div>
           )}
 
+          {issued && credit && (
+            <div className="card" data-testid="credit-note-uses">
+              <h3 className="font-semibold text-sm mb-2">Where the credit went</h3>
+              {uses.length === 0 && payments.length === 0 && <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                Not used yet. Use it on one of {inv.customerName}'s invoices{settleWith.length === 0 ? ' (none has a balance due now)' : ''}, or record a refund if the money was paid back.</p>}
+              <div className="space-y-2">
+                {uses.map(u => <CreditUseRow key={u.id} use={u} other={{ id: u.invoiceId, number: u.invoiceNumber, what: 'Used on' }}
+                                            canRemove={can('FINANCE_EDIT')} onRemove={() => setRemoving(u)} />)}
+                {payments.map(p => (
+                  <div key={p.id} className="rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--bg-surface)', opacity: p.voided ? 0.6 : 1 }} data-testid="credit-refund-row">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold" style={{ textDecoration: p.voided ? 'line-through' : 'none' }}>{inr(p.amount)}</span>
+                      <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{formatDate(p.paymentDate)} · {PAYMENT_MODES.find(m => m.value === p.mode)?.label ?? p.mode}</span>
+                    </div>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Refunded to the customer{p.reference ? ` · ref ${p.reference}` : ''}</p>
+                    {p.voided
+                      ? <p className="text-xs mt-1" style={{ color: '#dc2626' }}>Voided{p.voidReason ? ` — ${p.voidReason}` : ''}</p>
+                      : can('FINANCE_EDIT') && <button className="text-xs mt-1 underline" style={{ color: 'var(--text-muted)' }} onClick={() => setVoiding(p)}>Void</button>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {issued && PAYABLE.includes(inv.invoiceType) && (
             <div className="card">
               <h3 className="font-semibold text-sm mb-2">Payments</h3>
-              {payments.length === 0 && <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No payments recorded yet.</p>}
+              {payments.length === 0 && uses.length === 0 && <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No payments recorded yet.</p>}
               <div className="space-y-2">
+                {uses.map(u => <CreditUseRow key={u.id} use={u} other={{ id: u.creditNoteId, number: u.creditNoteNumber, what: 'Credit note' }}
+                                            canRemove={can('FINANCE_EDIT')} onRemove={() => setRemoving(u)} />)}
                 {payments.map(p => (
                   <div key={p.id} className="rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--bg-surface)', opacity: p.voided ? 0.6 : 1 }}>
                     <div className="flex items-center justify-between gap-2">
@@ -329,12 +414,12 @@ function InvoiceDetail() {
             {inv.sentAt && <p><Mail size={13} className="inline mr-1.5" />Sent {when(inv.sentAt)}</p>}
             {inv.viewedAt && <p>👁 Opened by the customer {when(inv.viewedAt)}</p>}
             {(inv.reminderCount ?? 0) > 0 && <p><Bell size={13} className="inline mr-1.5" />{inv.reminderCount} reminder{inv.reminderCount === 1 ? '' : 's'} sent{inv.lastReminderAt ? `, last ${when(inv.lastReminderAt)}` : ''}</p>}
-            {active.length > 0 && <p>₹ {active.length} payment{active.length === 1 ? '' : 's'} received</p>}
+            {active.length > 0 && <p>₹ {active.length} {credit ? 'refund' : 'payment'}{active.length === 1 ? '' : 's'} {credit ? 'paid' : 'received'}</p>}
             {!inv.sentAt && !inv.viewedAt && !inv.reminderCount && active.length === 0 && !stockNote && <p style={{ color: 'var(--text-muted)' }}>Nothing yet.</p>}
             {stockNote && <p><Package size={13} className="inline mr-1.5" aria-hidden /><Link href="/inventory/stock" className="underline">{stockNote}</Link></p>}
           </div>
 
-          {inv.status !== 'CANCELLED' && active.length === 0 && canAny('INVOICE_DELETE', 'FINANCE_EDIT') && (
+          {inv.status !== 'CANCELLED' && active.length === 0 && usesStanding.length === 0 && canAny('INVOICE_DELETE', 'FINANCE_EDIT') && (
             <button className="btn-ghost h-9 text-sm w-full" style={{ color: '#dc2626' }} onClick={() => setModal('cancel')}><Ban size={14} />Cancel this {inv.invoiceType === 'TAX_INVOICE' || opening ? 'invoice' : 'document'}</button>
           )}
         </div>
@@ -343,14 +428,18 @@ function InvoiceDetail() {
       {modal === 'send' && <SendModal inv={inv} onClose={() => { setModal(null); if (search.get('send')) router.replace(`/invoicing/${id}`) }} onDone={i => refresh(i)} />}
       {modal === 'pay' && <PaymentModal inv={inv} onClose={() => setModal(null)} onDone={() => refresh()} />}
       {modal === 'cancel' && <CancelModal inv={inv} onClose={() => setModal(null)} onDone={i => refresh(i)} />}
-      {voiding && <VoidModal payment={voiding} onClose={() => setVoiding(null)} onDone={() => refresh()} />}
+      {modal === 'number' && <ChangeNumberModal inv={inv} onClose={() => setModal(null)} onDone={i => refresh(i)} />}
+      {voiding && <VoidModal payment={voiding} refund={credit} onClose={() => setVoiding(null)} onDone={() => refresh()} />}
+      {modal === 'credit' && <UseCreditModal inv={inv} choices={settleWith} onClose={() => setModal(null)} onDone={() => refresh()} />}
+      {modal === 'refund' && <RefundModal inv={inv} onClose={() => setModal(null)} onDone={() => refresh()} />}
+      {removing && <RemoveCreditModal use={removing} onClose={() => setRemoving(null)} onDone={() => refresh()} />}
     </div>
   )
 }
 
-function Line({ label, value, strong, color }: { label: string; value: string; strong?: boolean; color?: string }) {
+function Line({ label, value, strong, color, testId }: { label: string; value: string; strong?: boolean; color?: string; testId?: string }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3" data-testid={testId}>
       <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
       <span className={strong ? 'font-mono font-semibold' : 'font-mono'} style={{ color }}>{value}</span>
     </div>
@@ -450,21 +539,143 @@ function PaymentModal({ inv, onClose, onDone }: { inv: Invoice; onClose: () => v
   )
 }
 
-function VoidModal({ payment, onClose, onDone }: { payment: InvoicePaymentRecord; onClose: () => void; onDone: () => void }) {
+function VoidModal({ payment, refund, onClose, onDone }: { payment: InvoicePaymentRecord; refund?: boolean; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState('')
   const go = useMutation({
     mutationFn: () => invoicingApi.voidPayment(payment.id, reason),
-    onSuccess: () => { onDone(); toast.success('Payment voided'); onClose() },
-    onError: (e: any) => toast.error(errText(e, 'The payment could not be voided')),
+    onSuccess: () => { onDone(); toast.success(refund ? 'Refund voided' : 'Payment voided'); onClose() },
+    onError: (e: any) => toast.error(errText(e, refund ? 'The refund could not be voided' : 'The payment could not be voided')),
   })
   return (
-    <Modal open onClose={onClose} title="Void this payment?" subtitle={`${inr(payment.amount)} on ${formatDate(payment.paymentDate)}`} size="sm">
+    <Modal open onClose={onClose} title={refund ? 'Void this refund?' : 'Void this payment?'} subtitle={`${inr(payment.amount)} on ${formatDate(payment.paymentDate)}`} size="sm">
       <div className="space-y-3">
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>The payment stays on record, marked void, and its entry in the books is reversed. The invoice's balance goes back up.</p>
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{refund
+          ? 'The refund stays on record, marked void, and its entry in the books is reversed. The credit is left to use again.'
+          : 'The payment stays on record, marked void, and its entry in the books is reversed. The invoice\'s balance goes back up.'}</p>
         <div><label className="label label-required">Reason</label><input className="input h-10" value={reason} maxLength={500} onChange={e => setReason(e.target.value)} placeholder="e.g. Recorded twice" /></div>
         <div className="flex justify-end gap-2">
           <button className="btn-secondary h-10" onClick={onClose}>Keep it</button>
-          <button className="btn-danger h-10" disabled={!reason.trim() || go.isPending} onClick={() => go.mutate()}>{go.isPending ? 'Voiding…' : 'Void payment'}</button>
+          <button className="btn-danger h-10" disabled={!reason.trim() || go.isPending} onClick={() => go.mutate()}>{go.isPending ? 'Voiding…' : refund ? 'Void refund' : 'Void payment'}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/** A credit note used on an invoice — shown on both: on the invoice, which credit note; on the credit note, which invoice. */
+function CreditUseRow({ use, other, canRemove, onRemove }: { use: CreditUse; other: { id: string; number: string; what: string }; canRemove: boolean; onRemove: () => void }) {
+  return (
+    <div className="rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--bg-surface)', opacity: use.voided ? 0.6 : 1 }} data-testid="credit-use" data-voided={use.voided}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono font-semibold" style={{ textDecoration: use.voided ? 'line-through' : 'none' }}>{inr(use.amount)}</span>
+        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{formatDate(use.date)}</span>
+      </div>
+      <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{other.what} <Link href={`/invoicing/${other.id}`} className="underline font-mono">{other.number}</Link> — no money moved</p>
+      {use.voided
+        ? <p className="text-xs mt-1" style={{ color: '#dc2626' }}>Removed{use.voidReason ? ` — ${use.voidReason}` : ''}</p>
+        : canRemove && <button className="text-xs mt-1 underline" style={{ color: 'var(--text-muted)' }} onClick={onRemove} data-testid="credit-remove">Remove</button>}
+    </div>
+  )
+}
+
+/**
+ * Settles an invoice with a credit note of the same customer — from the invoice (choose the credit note) or from the
+ * credit note (choose the invoice). By default all the credit left, at most the balance due.
+ */
+function UseCreditModal({ inv, choices, onClose, onDone }: { inv: Invoice; choices: CreditDoc[]; onClose: () => void; onDone: () => void }) {
+  const fromNote = inv.invoiceType === 'CREDIT_NOTE'
+  const [pick, setPick] = useState(choices[0]?.id ?? '')
+  const chosen = choices.find(c => c.id === pick)
+  const most = chosen ? Math.min(Number(chosen.left), Number(inv.outstanding)) : 0
+  const [amount, setAmount] = useState(String(most))
+  const [date, setDate] = useState(todayIST())
+  useEffect(() => { setAmount(String(most)) }, [pick]) // eslint-disable-line react-hooks/exhaustive-deps
+  const n = Number(amount || 0)
+  const save = useMutation({
+    mutationFn: () => fromNote
+      ? invoicingApi.useCredit(pick, { creditNoteId: inv.id, amount: n, date })
+      : invoicingApi.useCredit(inv.id, { creditNoteId: pick, amount: n, date }),
+    onSuccess: u => { onDone(); toast.success(`${u.creditNoteNumber} used on ${u.invoiceNumber}`); onClose() },
+    onError: (e: any) => toast.error(errText(e, 'The credit note could not be used')),
+  })
+  return (
+    <Modal open onClose={onClose} title={fromNote ? 'Use the credit on an invoice' : 'Use a credit note'}
+      subtitle={fromNote ? `${inv.invoiceNumber} · credit left ${inr(inv.outstanding)}` : `${inv.invoiceNumber} · balance due ${inr(inv.outstanding)}`}>
+      <div className="space-y-4">
+        <div>
+          <label className="label label-required">{fromNote ? `${inv.customerName}'s invoice` : `${inv.customerName}'s credit note`}</label>
+          <select className="input h-10" value={pick} onChange={e => setPick(e.target.value)} data-testid="credit-pick">
+            {choices.map(c => <option key={c.id} value={c.id}>{c.number} · {formatDate(c.date)} · {fromNote ? 'due' : 'left'} {inr(c.left)}</option>)}
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="label label-required">Amount (₹)</label>
+            <input className="input h-10 text-right" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} data-testid="credit-amount" /></div>
+          <div><label className="label label-required">Date</label>
+            <input className="input h-10" type="date" max={todayIST()} value={date} onChange={e => setDate(e.target.value)} data-testid="credit-date" /></div>
+        </div>
+        <p className="text-sm" style={{ color: n > most + 0.004 ? '#dc2626' : 'var(--text-secondary)' }}>
+          {n > most + 0.004 ? `At most ${inr(most)} — what is left on the credit note or due on the invoice, whichever is less.`
+            : 'No money moves and nothing is posted: the credit note already took the sale back in your books. The invoice\'s balance and reminders follow.'}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary h-10" onClick={onClose}>Cancel</button>
+          <button className="btn-primary h-10" disabled={save.isPending || !pick || n <= 0 || n > most + 0.004 || !date} onClick={() => save.mutate()} data-testid="credit-save">
+            {save.isPending ? 'Saving…' : 'Use credit note'}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/** Money paid back to the customer on a credit note: posted to the books (Dr Sundry Debtors, Cr Bank or Cash in Hand). */
+function RefundModal({ inv, onClose, onDone }: { inv: Invoice; onClose: () => void; onDone: () => void }) {
+  const [form, setForm] = useState<PaymentInput>({ amount: String(inv.outstanding), paymentDate: todayIST(), mode: 'NEFT', reference: '', notes: '' })
+  const amount = Number(form.amount || 0), left = Math.round((Number(inv.outstanding) - amount) * 100) / 100
+  const save = useMutation({
+    mutationFn: () => invoicingApi.refund(inv.id, form),
+    onSuccess: () => { onDone(); toast.success('Refund recorded'); onClose() },
+    onError: (e: any) => toast.error(errText(e, 'The refund could not be recorded')),
+  })
+  return (
+    <Modal open onClose={onClose} title="Record a refund" subtitle={`${inv.invoiceNumber} · credit left ${inr(inv.outstanding)}`}>
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="label label-required">Amount paid back (₹)</label><input className="input h-10 text-right" inputMode="decimal" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} data-testid="refund-amount" /></div>
+          <div><label className="label label-required">Date paid</label><input className="input h-10" type="date" max={todayIST()} value={form.paymentDate} onChange={e => setForm(f => ({ ...f, paymentDate: e.target.value }))} /></div>
+          <div><label className="label">How</label>
+            <select className="input h-10" value={form.mode} onChange={e => setForm(f => ({ ...f, mode: e.target.value }))} data-testid="refund-mode">
+              {PAYMENT_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select></div>
+          <div><label className="label">UTR / cheque / UPI ref.</label><input className="input h-10 font-mono" value={form.reference} maxLength={100} onChange={e => setForm(f => ({ ...f, reference: e.target.value }))} /></div>
+        </div>
+        <p className="text-sm" style={{ color: left < 0 ? '#dc2626' : 'var(--text-secondary)' }}>
+          {left < 0 ? `That is ${inr(-left)} more than the credit left.` : `Posted to your books: Sundry Debtors against ${form.mode === 'CASH' ? 'Cash in Hand' : 'Bank'}. ${left === 0 ? 'The credit note is then used in full.' : `${inr(left)} of credit stays to use.`}`}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary h-10" onClick={onClose}>Cancel</button>
+          <button className="btn-primary h-10" disabled={save.isPending || left < 0 || amount <= 0 || !form.paymentDate} onClick={() => save.mutate()} data-testid="refund-save">{save.isPending ? 'Saving…' : 'Record refund'}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function RemoveCreditModal({ use, onClose, onDone }: { use: CreditUse; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState('')
+  const go = useMutation({
+    mutationFn: () => invoicingApi.voidCreditUse(use.id, reason),
+    onSuccess: () => { onDone(); toast.success(`${use.creditNoteNumber} removed from ${use.invoiceNumber}`); onClose() },
+    onError: (e: any) => toast.error(errText(e, 'The credit note could not be removed')),
+  })
+  return (
+    <Modal open onClose={onClose} title="Remove the credit note from the invoice?" subtitle={`${use.creditNoteNumber} · ${inr(use.amount)} on ${use.invoiceNumber}`} size="sm">
+      <div className="space-y-3">
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>It stays on record, marked removed. The invoice's balance goes back up, and the credit is left to use again.</p>
+        <div><label className="label label-required">Reason</label><input className="input h-10" value={reason} maxLength={500} onChange={e => setReason(e.target.value)} placeholder="e.g. Used on the wrong invoice" data-testid="credit-remove-reason" /></div>
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary h-10" onClick={onClose}>Keep it</button>
+          <button className="btn-danger h-10" disabled={!reason.trim() || go.isPending} onClick={() => go.mutate()} data-testid="credit-remove-save">{go.isPending ? 'Removing…' : 'Remove'}</button>
         </div>
       </div>
     </Modal>
@@ -490,6 +701,53 @@ function CancelModal({ inv, onClose, onDone }: { inv: Invoice; onClose: () => vo
         <div className="flex justify-end gap-2">
           <button className="btn-secondary h-10" onClick={onClose}>Keep it</button>
           <button className="btn-danger h-10" disabled={!reason.trim() || go.isPending} onClick={() => go.mutate()}>{go.isPending ? 'Cancelling…' : 'Cancel invoice'}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/** Another number for the document, and why: the books and stock movements follow; the change is kept in the audit log. */
+function ChangeNumberModal({ inv, onClose, onDone }: { inv: Invoice; onClose: () => void; onDone: (i: Invoice) => void }) {
+  const [number, setNumber] = useState(inv.invoiceNumber)
+  const [reason, setReason] = useState('')
+  const typed = number.trim()
+  const opening = inv.invoiceType === 'OPENING_BALANCE'
+  const bad = typed === inv.invoiceNumber ? null : opening ? (typed ? null : 'Enter the invoice number.') : numberProblem(typed)
+  const otherYear = !opening && inv.financialYear ? otherYearIn(typed, inv.financialYear) : null
+  const go = useMutation({
+    mutationFn: () => invoicingApi.changeNumber(inv.id, typed, reason.trim()),
+    onSuccess: i => { onDone(i); toast.success(`Number changed to ${i.invoiceNumber}`); onClose() },
+    onError: (e: any) => toast.error(errText(e, 'The number could not be changed')),
+  })
+  const issued = inv.status !== 'DRAFT'
+  return (
+    <Modal open onClose={onClose} title={`Change the number of ${inv.invoiceNumber}`} size="sm">
+      <div className="space-y-3" data-testid="change-number">
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          {issued
+            ? 'For keeping your serial numbers in order. The entries in your books and the stock movements for it show the new number; the change and its reason go in the audit log.'
+            : 'The draft takes this number instead.'}
+        </p>
+        <div>
+          <label className="label label-required" htmlFor="change-number-value">New number</label>
+          <input id="change-number-value" className="input h-10 font-mono" maxLength={30} value={number} onChange={e => setNumber(e.target.value.replace(/\s/g, ''))} />
+          {bad && <p className="text-xs mt-1" role="alert" style={{ color: '#b45309' }}>{bad}</p>}
+          {!bad && otherYear && <p className="text-xs mt-1" style={{ color: '#b45309' }}>This number names {otherYear}, but the document is in {inv.financialYear}.</p>}
+        </div>
+        <div>
+          <label className="label label-required" htmlFor="change-number-reason">Why</label>
+          <input id="change-number-reason" className="input h-10" maxLength={300} value={reason} onChange={e => setReason(e.target.value)}
+            placeholder="e.g. Continuing our earlier bill book's numbers" />
+        </div>
+        {issued && inv.sentAt && (
+          <Notice tone="amber">It was sent on {when(inv.sentAt)}: send your customer the corrected copy. An e-way bill made for the old number stays with that number.</Notice>
+        )}
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary h-10" onClick={onClose}>Keep it</button>
+          <button className="btn-primary h-10" data-testid="change-number-save"
+            disabled={!typed || typed === inv.invoiceNumber || !!bad || reason.trim().length < 3 || go.isPending} onClick={() => go.mutate()}>
+            {go.isPending ? 'Changing…' : 'Change number'}</button>
         </div>
       </div>
     </Modal>

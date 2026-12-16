@@ -267,13 +267,18 @@ export default function TemplateEditorPage() {
               </div>
               <p className="text-xs font-medium mt-1">Columns to show</p>
               <div className="grid grid-cols-2 gap-1">
-                {lib.optionalColumns.map(col => (
+                {lib.optionalColumns.filter(col => !(col === 'HSN' && cfg.itemTaxLine !== false)).map(col => (
                   <Check key={col} id={`tpl-col-${col}`} label={COLUMN_LABELS[col] ?? col} checked={!cfg.hiddenColumns.includes(col)} data-column={col}
                     onChange={v => set('hiddenColumns', v ? cfg.hiddenColumns.filter(x => x !== col) : [...cfg.hiddenColumns, col])} />
                 ))}
               </div>
+              <Check id="tpl-item-tax-line" label="GST rate and HSN/SAC under each item" checked={cfg.itemTaxLine !== false}
+                onChange={v => set('itemTaxLine', v)} />
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Description, quantity, taxable value, tax and amount always print. HSN/SAC leaves the table only when the HSN summary prints it.
+                Item name, quantity, taxable value, tax and amount always print; an item's description prints in italics under its name.
+                {cfg.itemTaxLine !== false
+                  ? ' Each item shows its GST rate and HSN/SAC under it (“GST: 18% | HSN: 8302”), so there is no HSN/SAC column.'
+                  : ' HSN/SAC leaves the table only when the HSN summary prints it.'}
               </p>
               <p className="text-xs font-medium mt-2">Minimum column widths (mm, 0 = as wide as needed)</p>
               <div className="grid grid-cols-4 gap-2">

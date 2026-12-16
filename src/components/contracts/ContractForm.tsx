@@ -21,6 +21,7 @@ import { apiError } from '@/lib/apiError'
 import { todayIST } from '@/lib/money'
 import type { BillingFrequency, ContractDetail, ContractInput, ContractParty, ContractType, PartyType } from '@/types/contracts'
 import type { ProjectChoice } from '@/types/projects'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
 
 const GSTIN = /^[0-9]{2}[A-Z0-9]{13}$/
 
@@ -50,6 +51,7 @@ export function ContractForm({ contract, onClose, onSaved }: { contract?: Contra
   const [description, setDescription] = useState(contract?.description ?? '')
   const listed = partyType === 'CUSTOMER' || partyType === 'VENDOR'
   const [typed, setTyped] = useState(!!contract && !contract.partyId && listed)
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const fromList = listed && !typed
 
   const problems: string[] = []
@@ -64,6 +66,8 @@ export function ContractForm({ contract, onClose, onSaved }: { contract?: Contra
   if (remind.trim() === '' || Number.isNaN(r) || r < 0 || r > 365) problems.push('The reminder comes 0 to 365 days before the end')
   if (notice.trim() !== '' && (Number.isNaN(Number(notice)) || Number(notice) < 0)) problems.push('The notice period is a number of days')
   if (gstin.trim() && !GSTIN.test(gstin.trim().toUpperCase())) problems.push('A GSTIN is 15 letters and digits, starting with the state’s two digits')
+  const numBad = editing ? null : choiceProblem(num, 'CONTRACT')
+  if (numBad) problems.push(numBad)
 
   const save = useMutation({
     mutationFn: () => {
@@ -73,6 +77,7 @@ export function ContractForm({ contract, onClose, onSaved }: { contract?: Contra
         renewalReminderDays: Number(remind), autoRenew, noticePeriodDays: notice.trim() === '' ? null : Number(notice),
         contractValue: value.trim() === '' ? null : Number(value), currency: currency.trim().toUpperCase() || 'INR', billingFrequency: frequency || null,
         paymentTerms: paymentTerms.trim() || null, description: description.trim() || null, keyTerms: keyTerms.trim() || null, ownerId: owner?.id ?? null,
+        ...(!editing ? numberBody(num) : {}),
       }
       return editing ? contractsApi.update(contract!.id, body) : contractsApi.create(body)
     },
@@ -91,6 +96,7 @@ export function ContractForm({ contract, onClose, onSaved }: { contract?: Contra
           <div><label className="label" htmlFor="cf-type">Kind</label>
             <select id="cf-type" className="input h-10" value={type} onChange={e => setType(e.target.value as ContractType)}>
               {TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
+          {!editing && <DocumentNumberField id="cf-number" label="Contract number" type="CONTRACT" value={num} onChange={setNum} />}
         </div>
 
         <fieldset className="space-y-2">

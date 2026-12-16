@@ -28,7 +28,7 @@ import { SectorPicker } from '@/components/onboarding/SectorPicker'
 import { lastDay } from '@/lib/hooks/useSubscription'
 import { apiError } from '@/lib/utils'
 import { ServerNotice } from '@/components/auth/ServerNotice'
-import { FALLBACK_PLANS, TRIAL_DAYS, checkoutHref, cycleFrom, planFrom, priceLine, webPlans, type BillingCycle, type SelfServePlan, type WebPlan } from '@/lib/billing/plans'
+import { FALLBACK_PLANS, TRIAL_DAYS, checkoutHref, cycleFrom, planFrom, priceLine, webPlans, yearlySaving, type BillingCycle, type SelfServePlan, type WebPlan } from '@/lib/billing/plans'
 import { billingApi } from '@/lib/api/billing'
 import { useSignedInHere } from '@/lib/auth/signedIn'
 import { verifyStoredSession } from '@/lib/auth/sessionCheck'
@@ -517,7 +517,7 @@ export default function RegisterPage() {
                   {(['ANNUAL', 'MONTHLY'] as const).map(c => (
                     <button key={c} type="button" aria-pressed={cycle === c} onClick={() => setCycle(c)} data-cycle={c}
                             className={cycle === c ? 'btn-primary' : 'btn-secondary'} style={{ flex: 1, height: '34px', fontSize: '12.5px' }}>
-                      {c === 'ANNUAL' ? 'Yearly (save 20%)' : 'Monthly'}
+                      {c === 'ANNUAL' ? (chosenPlan && yearlySaving(chosenPlan) > 0 ? `Yearly (save ${yearlySaving(chosenPlan)}%)` : 'Yearly') : 'Monthly'}
                     </button>
                   ))}
                 </div>

@@ -13,7 +13,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { AuthResponse } from '@/types'
 
-interface UserInfo {
+export interface UserInfo {
   fullName:         string
   email:            string
   userId:           string
@@ -39,13 +39,38 @@ interface AuthState {
   /** The access token: in this tab's memory only — never written to the browser's storage. */
   accessToken:     string | null
   /**
+   * When the access token runs out, by this browser's clock (ms since 1970; null when it can't be told): its own
+   * lifetime counted from when this browser got it, so a computer whose clock is wrong still judges it right.
+   */
+  expiresAt:       number | null
+  /**
    * A session is believed to be open in this browser (its refresh token is in an HttpOnly cookie that scripts
    * can't read). Kept with the profile, so a reload knows to renew the session before showing the app.
    */
   isAuthenticated: boolean
   setAuth:  (auth: AuthResponse) => void
+  /** The session another tab of this browser holds (lib/auth/session.ts): its profile and access token, as it is. */
+  setShared: (user: UserInfo, accessToken: string, expiresAt: number | null) => void
   setAccessToken: (token: string | null) => void
   logout:   () => void
+}
+
+/**
+ * When an access token runs out, by this browser's clock: the token's own lifetime (its exp less its iat), counted
+ * from now — or the answer's expiresIn — or null when neither can be read (it is then judged by the server alone).
+ */
+export function expiryOf(token: string | null | undefined, expiresIn?: unknown, now: number = Date.now()): number | null {
+  if (!token) return null
+  const parts = token.split('.')
+  if (parts.length === 3) {
+    try {
+      const b = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+      const claims = JSON.parse(atob(b + '='.repeat((4 - (b.length % 4)) % 4)))
+      if (typeof claims?.exp === 'number' && typeof claims?.iat === 'number' && claims.exp > claims.iat)
+        return now + (claims.exp - claims.iat) * 1000
+    } catch { /* not a token this can read */ }
+  }
+  return typeof expiresIn === 'number' && expiresIn > 0 ? now + expiresIn * 1000 : null
 }
 
 /**
@@ -67,6 +92,7 @@ export const useAuthStore = create<AuthState>()(
     (set): AuthState => ({
       user:            null,
       accessToken:     null,
+      expiresAt:       null,
       isAuthenticated: false,
 
       setAuth: (auth: AuthResponse) => {
@@ -86,18 +112,22 @@ export const useAuthStore = create<AuthState>()(
             permissions:      auth.permissions ?? [],
           },
           accessToken:     auth.accessToken ?? null,
+          expiresAt:       expiryOf(auth.accessToken, (auth as any).expiresIn),
           isAuthenticated: true,
         })
       },
 
-      setAccessToken: (token: string | null) => set({ accessToken: token }),
+      setShared: (user: UserInfo, accessToken: string, expiresAt: number | null) =>
+        set({ user: { ...user }, accessToken, expiresAt, isAuthenticated: true }),
+
+      setAccessToken: (token: string | null) => set({ accessToken: token, expiresAt: expiryOf(token) }),
 
       logout: () => {
         // the assistant's conversation in this tab may hold the company's figures: it goes with the sign-in
         try {
           for (const k of Object.keys(sessionStorage)) if (k.startsWith('finvo-assistant:app') || k === 'finvo-assistant-open:app') sessionStorage.removeItem(k)
         } catch { /* no storage here */ }
-        set({ user: null, accessToken: null, isAuthenticated: false })
+        set({ user: null, accessToken: null, expiresAt: null, isAuthenticated: false })
       },
     }),
     {

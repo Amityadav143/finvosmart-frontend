@@ -17,9 +17,9 @@
  * billed monthly, and a month when billed yearly. A test keeps these the server's built-in plans (T507).
  */
 export const SELF_SERVE_PLANS = [
-  { code: 'ESSENTIALS', name: 'Essentials', monthly: 999, annualPerMonth: 799, users: 'Up to 3 users, one branch' },
-  { code: 'STARTER', name: 'Starter', monthly: 4999, annualPerMonth: 3999, users: 'Up to 10 users, one branch' },
-  { code: 'GROWTH', name: 'Growth', monthly: 12999, annualPerMonth: 10399, users: 'Up to 50 users, any branches' },
+  { code: 'ESSENTIALS', name: 'Essentials', monthly: 299, annualPerMonth: 249, users: 'Up to 3 users, one branch', maxUsers: 3 },
+  { code: 'STARTER', name: 'Starter', monthly: 899, annualPerMonth: 749, users: 'Up to 10 users, one branch', maxUsers: 10 },
+  { code: 'GROWTH', name: 'Growth', monthly: 2399, annualPerMonth: 1999, users: 'Up to 50 users, any branches', maxUsers: 50 },
 ] as const
 
 /** A plan bought online, as the sign-up shows it: paise a month before GST — for the company, or for each user on a per-user plan. */
@@ -64,14 +64,14 @@ export function cycleFrom(s: string | null | undefined): BillingCycle {
   return (s ?? '').trim().toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'ANNUAL'
 }
 
-/** "₹4,999", "₹499.50" — whole rupees without paise. */
+/** "₹1,999", "₹499.50" — whole rupees without paise. */
 export function inr(paise: number): string {
   const r = paise / 100
   return '₹' + (paise % 100 === 0 ? r.toLocaleString('en-IN') : r.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 }
 
 /**
- * "₹10,399 a month, billed yearly (₹1,24,788 a year) + 18% GST"; on a per-user plan "₹399 a user a month, billed yearly
+ * "₹1,999 a month, billed yearly (₹23,988 a year) + 18% GST"; on a per-user plan "₹399 a user a month, billed yearly
  * (₹4,788 a user a year — ₹23,940 for 5 users) + 18% GST".
  */
 export function priceLine(p: WebPlan, cycle: BillingCycle, users = 1): string {
@@ -81,6 +81,23 @@ export function priceLine(p: WebPlan, cycle: BillingCycle, users = 1): string {
   return cycle === 'ANNUAL'
     ? `${inr(p.annualPerMonthPaise)}${each} a month, billed yearly (${inr(year)}${each} a year${many}) + ${GST_PERCENT}% GST`
     : `${inr(p.monthlyPaise)}${each} a month, billed monthly${many} + ${GST_PERCENT}% GST`
+}
+
+/**
+ * What billing yearly saves on a plan, in whole per cent rounded down — 16 for ₹249 a month billed yearly against ₹299
+ * billed monthly; 0 when it saves nothing. The console sets each plan's two prices, so the saving is worked out, never assumed.
+ */
+export function yearlySaving(p: { monthlyPaise: number; annualPerMonthPaise: number }): number {
+  if (!(p.monthlyPaise > 0) || !(p.annualPerMonthPaise >= 0) || p.annualPerMonthPaise >= p.monthlyPaise) return 0
+  return Math.floor((1 - p.annualPerMonthPaise / p.monthlyPaise) * 100 + 1e-9)
+}
+
+/** For the "Yearly" choice over several plans: "save 16%", "save up to 20%" when the plans save differently, "" when none saves. */
+export function yearlySavingLabel(plans: { monthlyPaise: number; annualPerMonthPaise: number }[]): string {
+  const s = plans.map(yearlySaving).filter(x => x > 0)
+  if (!s.length) return ''
+  const lo = Math.min(...s), hi = Math.max(...s)
+  return lo === hi ? `save ${hi}%` : `save up to ${hi}%`
 }
 
 /**

@@ -41,6 +41,8 @@ export interface TemplateConfig {
   billToLabel: string; shipToLabel: string
   /** a line for the receiver to sign, beside the authorised signatory */
   receiverSignature: boolean
+  /** each item's GST rate and HSN/SAC on a line under its name ("GST: 18% | HSN: 8302"), in place of an HSN/SAC column */
+  itemTaxLine: boolean
   /** copies in a downloaded PDF: 1 the original, 2 with a duplicate, 3 with a duplicate and triplicate (Rule 48) */
   copies: number
 }

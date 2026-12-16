@@ -26,6 +26,7 @@ import { inr } from '@/lib/money'
 import { qty } from '@/lib/inventory'
 import { ORDER_TONE, STEP_LABEL } from '@/lib/storeHelpers'
 import type { OrderStatus } from '@/types/store'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 const at = (iso: string) => new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + '+05:30')
   .toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -182,6 +183,7 @@ function OrderView({ id, manage, onClose }: { id: string; manage: boolean; onClo
             )}
             {o.whatsapp && <a className="btn-ghost h-9" href={o.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4" aria-hidden />WhatsApp the customer</a>}
             <button className="btn-ghost h-9" onClick={() => copy(o.trackUrl, 'Order page link')}><Copy className="w-4 h-4" aria-hidden />Order page link</button>
+            <ChangeNumberButton type="SHOP_ORDER" id={o.id} number={o.number} status={o.status} className="btn-ghost h-9" />
           </div>
           {manage && o.next.length > 0 && (cancelling ? (
             <div className="rounded-xl p-3 space-y-2" style={{ border: '1px solid #fca5a5' }}>

@@ -37,7 +37,7 @@ export const transfersApi = {
   list: async (p: { godownId?: string; page?: number; size?: number } = {}) =>
     data(await api.get<ApiResponse<PageResponse<DocSummary>>>('/stock-transfers', { params: p })),
   get: async (id: string) => data(await api.get<ApiResponse<Transfer>>(`/stock-transfers/${id}`)),
-  create: async (body: { fromGodownId: string; toGodownId: string; date?: string; vehicleNo?: string; notes?: string; lines: LineInput[] }) =>
+  create: async (body: { fromGodownId: string; toGodownId: string; date?: string; vehicleNo?: string; notes?: string; lines: LineInput[]; documentNumber?: string; seriesId?: string }) =>
     data(await api.post<ApiResponse<Transfer>>('/stock-transfers', body)),
   cancel: async (id: string, reason: string) => data(await api.post<ApiResponse<Transfer>>(`/stock-transfers/${id}/cancel`, { reason })),
 }
@@ -46,7 +46,7 @@ export const materialApi = {
   requests: async (p: { status?: string; mine?: boolean; page?: number; size?: number } = {}) =>
     data(await api.get<ApiResponse<PageResponse<DocSummary>>>('/material-requests', { params: p })),
   request: async (id: string) => data(await api.get<ApiResponse<MaterialRequest>>(`/material-requests/${id}`)),
-  ask: async (body: { neededBy?: string | null; departmentId?: string | null; godownId?: string | null; purpose?: string; lines: LineInput[] }) =>
+  ask: async (body: { neededBy?: string | null; departmentId?: string | null; godownId?: string | null; purpose?: string; lines: LineInput[]; documentNumber?: string; seriesId?: string }) =>
     data(await api.post<ApiResponse<MaterialRequest>>('/material-requests', body)),
   approve: async (id: string, note?: string) => data(await api.post<ApiResponse<MaterialRequest>>(`/material-requests/${id}/approve`, { note })),
   reject: async (id: string, note: string) => data(await api.post<ApiResponse<MaterialRequest>>(`/material-requests/${id}/reject`, { note })),
@@ -56,14 +56,14 @@ export const materialApi = {
     data(await api.get<ApiResponse<PageResponse<DocSummary>>>('/material-issues', { params: p })),
   issue: async (id: string) => data(await api.get<ApiResponse<MaterialIssue>>(`/material-issues/${id}`)),
   give: async (body: { kind: 'ISSUE' | 'RETURN'; godownId: string; requestId?: string | null; departmentId?: string | null; issuedTo?: string;
-                purpose?: string; date?: string; lines: LineInput[] }) => data(await api.post<ApiResponse<MaterialIssue>>('/material-issues', body)),
+                purpose?: string; date?: string; lines: LineInput[]; documentNumber?: string; seriesId?: string }) => data(await api.post<ApiResponse<MaterialIssue>>('/material-issues', body)),
   cancelIssue: async (id: string, reason: string) => data(await api.post<ApiResponse<MaterialIssue>>(`/material-issues/${id}/cancel`, { reason })),
 }
 
 export const countsApi = {
   list: async (p: { page?: number; size?: number } = {}) => data(await api.get<ApiResponse<PageResponse<DocSummary>>>('/stock-counts', { params: p })),
   get: async (id: string) => data(await api.get<ApiResponse<StockCount>>(`/stock-counts/${id}`)),
-  start: async (body: { godownId: string; category?: string | null; date?: string; notes?: string }) =>
+  start: async (body: { godownId: string; category?: string | null; date?: string; notes?: string; documentNumber?: string; seriesId?: string }) =>
     data(await api.post<ApiResponse<StockCount>>('/stock-counts', body)),
   record: async (id: string, counted: { lineId: string; counted: number | null }[]) =>
     data(await api.put<ApiResponse<StockCount>>(`/stock-counts/${id}/lines`, counted)),

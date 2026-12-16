@@ -28,11 +28,12 @@ import { inr, todayIST } from '@/lib/money'
 import { purchaseOrderTotals } from '@/lib/invoiceMath'
 import { errText } from '@/lib/purchases'
 import { usePermissions } from '@/lib/hooks/usePermissions'
-import type { PurchaseOrder, PurchaseOrderStatus } from '@/types'
+import type { InventoryItem, PurchaseOrder, PurchaseOrderStatus } from '@/types'
 import { ItemPicker } from '@/components/inventory/ItemPicker'
+import { SaveAsItem, savable } from '@/components/inventory/SaveAsItem'
 import { inventoryApi } from '@/lib/api/inventory'
 import { reorderQty } from '@/lib/inventory'
-import { numberingApi } from '@/lib/api/numbering'
+import { DocumentNumberField } from '@/components/numbering/DocumentNumberField'
 import { numberProblem, PURCHASE_ORDER } from '@/lib/numbering'
 import { Plus, ShoppingCart, CheckCircle, Clock, FileText, Trash2, Hash } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -142,10 +143,7 @@ export default function PurchaseOrdersPage(){
 
   // the number the new order gets — the next of the purchase order series, for its date (nothing is used up until it is
   // saved) — or one typed for it, checked as the server checks it
-  const { data: nextNo } = useQuery({
-    queryKey: ['next-number', PURCHASE_ORDER, po.poDate], queryFn: () => numberingApi.next(PURCHASE_ORDER, po.poDate),
-    enabled: showCreate && !!po.poDate, staleTime: 15_000, retry: false,
-  })
+  const [seriesId, setSeriesId] = useState<string | null>(null)
   const typedNumber = po.poNumber.trim()
   const numberBad = typedNumber ? numberProblem(typedNumber, PURCHASE_ORDER) : null
   const [renumbering, setRenumbering] = useState<PurchaseOrder | null>(null)
@@ -159,7 +157,7 @@ export default function PurchaseOrdersPage(){
     mutationFn: () => procurementApi.purchaseOrders.create({
       vendorId: po.vendorId,
       vendorName: po.vendorName,
-      ...(typedNumber ? { poNumber: typedNumber } : {}),
+      ...(typedNumber ? { poNumber: typedNumber } : seriesId ? { seriesId } : {}),
       poDate: po.poDate,
       expectedDeliveryDate: po.expectedDeliveryDate || undefined,
       paymentTerms: po.paymentTerms,
@@ -174,6 +172,7 @@ export default function PurchaseOrdersPage(){
       refresh()
       setShowCreate(false)
       setPo(blankPo())
+      setSeriesId(null)
       setLines([{ ...BLANK_LINE }])
       setReordering(0)
       toast.success(`${created?.poNumber ?? 'Purchase order'} saved as a draft`)
@@ -216,6 +215,11 @@ export default function PurchaseOrdersPage(){
 
   const addLine = () => setLines(ls => [...ls, { ...BLANK_LINE }])
   const removeLine = (i: number) => setLines(ls => ls.filter((_, idx) => idx !== i))
+  const canAddItems = canAny('INVENTORY_CREATE', 'INVENTORY_ADMIN')
+  /** An item from the list on a line (picked, or just saved from it): its name, HSN/SAC, unit, purchase price and GST. */
+  const pickItem = (i: number, it: InventoryItem) => setLines(ls => ls.map((x, idx) => idx === i ? { ...x, itemId: it.id, description: it.itemName,
+    hsnSacCode: it.hsnSacCode ?? '', unit: it.unit || x.unit, unitPrice: it.purchasePrice != null ? String(it.purchasePrice) : x.unitPrice,
+    gstRate: String(it.gstRate ?? x.gstRate) } : x))
   const updateLine = (i: number, k: keyof POLine, v: string) =>
     setLines(ls => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l))
 
@@ -489,16 +493,10 @@ export default function PurchaseOrdersPage(){
                   {vendors.map((v:any)=><option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="label" htmlFor="po-number">PO number</label>
-                <input id="po-number" className="input h-10 font-mono" maxLength={30} value={po.poNumber}
-                  placeholder={nextNo?.number ? `${nextNo.number} (next)` : 'The next in the series'} aria-describedby="po-number-hint"
-                  onChange={e=>setPo(p=>({...p, poNumber:e.target.value.replace(/\s/g, '')}))}/>
-                <p id="po-number-hint" className="text-[11px] mt-1" style={{ color: numberBad ? '#b45309' : 'var(--text-muted)' }}>
-                  {numberBad ?? (typedNumber ? 'Your own number.' : <>Left empty, the next in the series{can('SETTINGS_VIEW')
-                    ? <> (<Link href="/settings/numbering" className="underline">numbering</Link>)</> : null}.</>)}
-                </p>
-              </div>
+              {showCreate && (
+                <DocumentNumberField id="po-number" label="PO number" type={PURCHASE_ORDER} date={po.poDate} value={{ seriesId, number: po.poNumber }}
+                  onChange={v => { setSeriesId(v.seriesId); setPo(p => ({ ...p, poNumber: v.number })) }} />
+              )}
               <div>
                 <label className="label" htmlFor="po-date">PO Date</label>
                 <input id="po-date" type="date" className="input h-10" value={po.poDate}
@@ -519,12 +517,14 @@ export default function PurchaseOrdersPage(){
             <label className="label">Line Items</label>
             <div className="space-y-2 mb-3">
               {lines.map((l,i)=>(
-                <div key={i} className="flex gap-2 items-center">
+                <div key={i} className="flex gap-2 items-start">
                   <div className="flex-1 min-w-0">
                     <ItemPicker value={l.description} price="purchase" placeholder="Item or description" label={`Line ${i+1} description`} inputClassName="input h-9"
-                      onChange={v=>updateLine(i,'description',v)}
-                      onPick={it=>setLines(ls=>ls.map((x,idx)=>idx===i ? { ...x, itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '',
-                        unit: it.unit || x.unit, unitPrice: it.purchasePrice != null ? String(it.purchasePrice) : x.unitPrice, gstRate: String(it.gstRate ?? x.gstRate) } : x))}/>
+                      onChange={v=>updateLine(i,'description',v)} onPick={it=>pickItem(i, it)}/>
+                    {!l.itemId && canAddItems && savable(l.description) && (
+                      <SaveAsItem n={i+1} side="purchase" onSaved={it=>pickItem(i, it)}
+                        draft={{ name: l.description, hsnSacCode: l.hsnSacCode, unit: l.unit, gstRate: l.gstRate, price: l.unitPrice }} />
+                    )}
                   </div>
                   <input className="input h-9 w-16" placeholder="Qty" aria-label={`Line ${i+1} quantity`} type="number" min="0" step="any" value={l.quantity}
                     onChange={e=>updateLine(i,'quantity',e.target.value)}/>

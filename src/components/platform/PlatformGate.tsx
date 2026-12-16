@@ -89,7 +89,8 @@ function ConsoleClosed() {
 
   const checkAgain = async () => {
     setChecking(true); setAnswer('')
-    const r = await renewSession()
+    // the server's own answer (another tab's copy of the session would say what it said before)
+    const r = await renewSession({ server: true })
     setChecking(false)
     // given access: the renewed session says so, and this page becomes the console by itself
     if (r.ok) { if (r.auth?.platformAdmin !== true) setAnswer('still') }

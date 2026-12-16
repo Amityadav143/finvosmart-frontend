@@ -50,7 +50,8 @@ function fromInvoice(inv: Invoice): RecurringStart {
     frequency: 'MONTHLY', every: 1, startDate: next > today ? next : today,
     invoice: {
       customerId: inv.customerId, placeOfSupply: inv.placeOfSupply ?? null, reverseCharge: !!inv.reverseCharge,
-      lineItems: (inv.lineItems ?? []).map(l => ({ itemId: l.itemId ?? null, description: l.description, hsnSacCode: l.hsnSacCode ?? null, quantity: l.quantity,
+      lineItems: (inv.lineItems ?? []).map(l => ({ itemId: l.itemId ?? null, description: l.description, longDescription: l.longDescription ?? null,
+        hsnSacCode: l.hsnSacCode ?? null, quantity: l.quantity,
         unit: l.unit ?? null, unitPrice: l.unitPrice, discountPct: l.discountPct ?? 0, gstRate: l.gstRate ?? 0 })),
       paymentTerms: inv.paymentTerms ?? null, notes: inv.notes ?? null, terms: inv.terms ?? null,
       discountAmount: inv.discountAmount && Number(inv.discountAmount) > 0 && !inv.lineItems?.some(l => Number(l.discountPct) > 0) ? inv.discountAmount : null,

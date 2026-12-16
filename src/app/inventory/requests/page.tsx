@@ -29,6 +29,8 @@ import { printHtml } from '@/lib/storeHelpers'
 import { DocLinesTable, DocStatus, DraftLines, draftKey, fmtDate, linesOut, type DraftLine } from '@/components/godown/GodownParts'
 import { issueHtml, seller } from '@/components/godown/print'
 import type { MaterialRequest } from '@/types/store'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 const REQUEST_LABEL: Record<string, string> = {
   SUBMITTED: 'Waiting for approval', APPROVED: 'Approved', REJECTED: 'Rejected', PARTLY_ISSUED: 'Partly issued', ISSUED: 'Issued',
@@ -135,9 +137,11 @@ function AskForm({ onClose, onMade }: { onClose: () => void; onMade: (id: string
   const { data: godowns = [] } = useQuery({ queryKey: ['godowns'], queryFn: godownsApi.list, retry: false })
   const [f, setF] = useState({ neededBy: '', departmentId: '', godownId: '', purpose: '' })
   const [lines, setLines] = useState<DraftLine[]>([])
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const out = linesOut(lines)
+  const askProblem = out.problem ?? choiceProblem(num, 'MATERIAL_REQUEST')
   const save = useMutation({
-    mutationFn: () => materialApi.ask({ neededBy: f.neededBy || null, departmentId: f.departmentId || null, godownId: f.godownId || null, purpose: f.purpose.trim() || undefined, lines: out.lines.map(l => ({ itemId: l.itemId, quantity: l.quantity })) }),
+    mutationFn: () => materialApi.ask({ neededBy: f.neededBy || null, departmentId: f.departmentId || null, godownId: f.godownId || null, purpose: f.purpose.trim() || undefined, lines: out.lines.map(l => ({ itemId: l.itemId, quantity: l.quantity })), ...numberBody(num) }),
     onSuccess: r => { toast.success(`Request ${r.number} sent for approval`); qc.invalidateQueries({ queryKey: ['material-requests'] }); onMade(r.id) },
     onError: (e: any) => toast.error(apiError(e, 'The request could not be sent')),
   })
@@ -153,12 +157,15 @@ function AskForm({ onClose, onMade }: { onClose: () => void; onMade: (id: string
             <select className="input h-10" value={f.godownId} onChange={e => setF({ ...f, godownId: e.target.value })} aria-label="Godown">
               <option value="">Whichever the stores choose</option>{godowns.filter(g => g.active).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
         </div>
-        <div><label className="label">What it is for</label><input className="input h-10" maxLength={500} value={f.purpose} onChange={e => setF({ ...f, purpose: e.target.value })} placeholder="Site B slab work, line 2 maintenance…" /></div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-2"><label className="label">What it is for</label><input className="input h-10" maxLength={500} value={f.purpose} onChange={e => setF({ ...f, purpose: e.target.value })} placeholder="Site B slab work, line 2 maintenance…" /></div>
+          <DocumentNumberField id="mrq-number" label="Request number" type="MATERIAL_REQUEST" value={num} onChange={setNum} />
+        </div>
         <DraftLines lines={lines} onChange={setLines} godownId={f.godownId || null} batches={false} />
         <div className="flex items-center justify-between gap-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-          <p className="text-sm" style={{ color: out.problem ? '#b91c1c' : 'var(--text-muted)' }}>{out.problem ?? `${lines.length} item${lines.length === 1 ? '' : 's'}`}</p>
+          <p className="text-sm" style={{ color: askProblem ? '#b91c1c' : 'var(--text-muted)' }}>{askProblem ?? `${lines.length} item${lines.length === 1 ? '' : 's'}`}</p>
           <div className="flex gap-2"><button className="btn-secondary h-10" onClick={onClose}>Cancel</button>
-            <button className="btn-primary h-10" disabled={!!out.problem || save.isPending} onClick={() => save.mutate()} data-testid="request-save">{save.isPending ? 'Sending…' : 'Send for approval'}</button></div>
+            <button className="btn-primary h-10" disabled={!!askProblem || save.isPending} onClick={() => save.mutate()} data-testid="request-save">{save.isPending ? 'Sending…' : 'Send for approval'}</button></div>
         </div>
       </div>
     </Modal>
@@ -218,6 +225,7 @@ function RequestView({ id, stores, onClose, onIssue }: { id: string; stores: boo
           )}
           <div className="flex justify-between gap-2 flex-wrap">
             <div className="flex gap-2">
+              <ChangeNumberButton type="MATERIAL_REQUEST" id={r.id} number={r.number} className="btn-ghost h-10" />
               {['SUBMITTED', 'APPROVED'].includes(r.status) && (mineReq || approver) && <button className="btn-ghost h-10" disabled={act.isPending} onClick={() => act.mutate('cancel')}>Cancel request</button>}
               {['APPROVED', 'PARTLY_ISSUED'].includes(r.status) && (mineReq || approver || stores) && <button className="btn-ghost h-10" disabled={act.isPending} onClick={() => act.mutate('close')}>Close — the rest isn&apos;t needed</button>}
             </div>
@@ -239,11 +247,13 @@ function IssueForm({ kind, request, onClose, onMade }: { kind: 'ISSUE' | 'RETURN
   const [lines, setLines] = useState<DraftLine[]>(() => (request?.lines ?? []).filter(l => Number(l.left) > 0).map(l => ({
     key: draftKey(), itemId: l.itemId, itemCode: l.itemCode, itemName: l.itemName, unit: l.unit, batches: false, batchId: '', quantity: String(l.left), requestLineId: l.id, inSource: null,
   })))
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
+  const numKind = kind === 'ISSUE' ? 'MATERIAL_ISSUE' : 'MATERIAL_RETURN'
   const out = linesOut(lines)
-  const problem = !godownId ? 'Choose the godown.' : out.problem
+  const problem = !godownId ? 'Choose the godown.' : out.problem ?? choiceProblem(num, numKind)
   const save = useMutation({
     mutationFn: () => materialApi.give({ kind, godownId, requestId: request?.id ?? null, departmentId: f.departmentId || null, issuedTo: f.issuedTo.trim() || undefined,
-      purpose: f.purpose.trim() || undefined, date: f.date, lines: out.lines }),
+      purpose: f.purpose.trim() || undefined, date: f.date, lines: out.lines, ...numberBody(num) }),
     onSuccess: m => {
       toast.success(`${kind === 'ISSUE' ? 'Issue' : 'Return'} ${m.number} done`)
       qc.invalidateQueries({ queryKey: ['material-issues'] }); qc.invalidateQueries({ queryKey: ['material-requests'] }); qc.invalidateQueries({ queryKey: ['godown-stock'] })
@@ -266,7 +276,10 @@ function IssueForm({ kind, request, onClose, onMade }: { kind: 'ISSUE' | 'RETURN
               <option value="">—</option>{departments.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
           <div><label className="label">Date</label><input className="input h-10" type="date" max={todayIST()} value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></div>
         </div>
-        <div><label className="label">For</label><input className="input h-10" maxLength={500} value={f.purpose} onChange={e => setF({ ...f, purpose: e.target.value })} /></div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-2"><label className="label">For</label><input className="input h-10" maxLength={500} value={f.purpose} onChange={e => setF({ ...f, purpose: e.target.value })} /></div>
+          <DocumentNumberField id="mis-number" label={kind === 'ISSUE' ? 'Issue number' : 'Return number'} type={numKind} date={f.date} value={num} onChange={setNum} />
+        </div>
         <DraftLines lines={lines} onChange={setLines} godownId={godownId} batches={kind === 'ISSUE'} showStock={kind === 'ISSUE'} />
         <div className="flex items-center justify-between gap-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
           <p className="text-sm" style={{ color: problem ? '#b91c1c' : 'var(--text-muted)' }}>{problem ?? `${lines.length} item${lines.length === 1 ? '' : 's'}`}</p>
@@ -310,7 +323,10 @@ function IssueView({ id, stores, onClose }: { id: string; stores: boolean; onClo
           ) : (
             <div className="flex justify-between gap-2">
               {stores && m.status === 'DONE' ? <button className="btn-ghost h-10" onClick={() => setCancelling(true)}>Cancel</button> : <span />}
-              <button className="btn-primary h-10" onClick={async () => printHtml(issueHtml(m, await seller()))}><Printer className="w-4 h-4" aria-hidden />Print slip</button>
+              <div className="flex gap-2">
+                <ChangeNumberButton type={m.kind === 'RETURN' ? 'MATERIAL_RETURN' : 'MATERIAL_ISSUE'} id={m.id} number={m.number} status={m.status} className="btn-ghost h-10" />
+                <button className="btn-primary h-10" onClick={async () => printHtml(issueHtml(m, await seller()))}><Printer className="w-4 h-4" aria-hidden />Print slip</button>
+              </div>
             </div>
           )}
         </div>

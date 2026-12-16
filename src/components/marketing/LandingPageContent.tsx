@@ -385,18 +385,18 @@ export default function LandingPageContent() {
             <p style={{ ...S.sub(), margin: '0 auto 28px' }}>From ₹{inr(starter.annual)} a month for billing, GST, stock and accounts. No surprises — and we import your data for you, free.</p>
             <div className="billing-toggle" role="group" aria-label="Show prices billed">
               <label htmlFor="billing-monthly">Monthly</label>
-              <label htmlFor="billing-annual">Annual <span style={{ fontSize: '11px', opacity: 0.85 }}>−20%</span></label>
+              <label htmlFor="billing-annual">Annual <span style={{ fontSize: '11px', opacity: 0.85 }}>2 months free</span></label>
             </div>
           </div>
           <div className="pricing-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '18px', alignItems: 'stretch' }}>
             {[
-              { code:'ESSENTIALS', name:'Essentials', monthly:'999', annual:'799', users:'Up to 3 users · 1 branch', featured: false,
+              { code:'ESSENTIALS', name:'Essentials', monthly:'299', annual:'249', users:'Up to 3 users · 1 branch', featured: false,
                 feats:['Invoicing + GST returns','Accounts + Fixed assets','Purchases + Inventory','Counter billing (POS)','CRM','13-week cash-flow forecast','AI assistant (Ask Finvosmart)'] },
-              { code:'STARTER', name:'Starter', monthly:'4,999', annual:'3,999', users:'Up to 10 users · 1 branch', featured: false,
+              { code:'STARTER', name:'Starter', monthly:'899', annual:'749', users:'Up to 10 users · 1 branch', featured: false,
                 feats:['Everything in Essentials','Payroll + HR','Expense claims','Projects + Contracts','Online store','Warranty claims'] },
-              { code:'GROWTH', name:'Growth', monthly:'12,999', annual:'10,399', users:'Up to 50 users · Multi-branch', featured: true,
+              { code:'GROWTH', name:'Growth', monthly:'2,399', annual:'1,999', users:'Up to 50 users · Multi-branch', featured: true,
                 feats:['Everything in Starter','WhatsApp invoices & reminders','GST credit check (GSTR-2B)','Bank payment matching','TDS register','Priority support'] },
-              { code:'ENTERPRISE', name:'Enterprise', monthly:'29,999', annual:'23,999', users:'Unlimited users & branches', featured: false,
+              { code:'ENTERPRISE', name:'Enterprise', monthly:'5,999', annual:'4,999', users:'Unlimited users & branches', featured: false,
                 feats:['Everything in Growth','All modules, unlimited users','White-labelling','Dedicated SLA support','On-premise option'] },
             ].map(({ code, name, monthly, annual, users, featured, feats }) => (
               <LiveShown key={code} code={code}>

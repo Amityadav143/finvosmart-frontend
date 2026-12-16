@@ -75,7 +75,7 @@ export function AppAssistant({ open, onClose, ask }: { open: boolean; onClose: (
         storageKey={`finvo-assistant:app:${userId}`}
         subtitle={data ? 'The guide, and your company’s figures' : 'How to do things in Finvosmart'}
         intro={<p>Hi! Ask me how to do something in Finvosmart — I’ll give you the steps and take you to the page.{data
-          ? ' I can also look up your figures: overdue invoices, bills to pay, cash for the next 13 weeks, or a record by name or number.'
+          ? ' I can also look up your figures: overdue invoices, bills to pay, cash for the next 13 weeks, sales, stock, the next document number, or a record by name or number.'
           : ''}</p>}
         starters={appStarters(pathname || '/', status.starters, data)}
         banner={!data ? (

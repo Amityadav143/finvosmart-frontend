@@ -20,7 +20,8 @@ import { api } from '@/lib/api/client'
 import { crmApi } from '@/lib/api/crm'
 import { recurringApi } from '@/lib/api/recurring'
 import { ItemPicker } from '@/components/inventory/ItemPicker'
-import { CustomerPicker, Notice } from '@/components/invoicing/InvoiceForm'
+import { SaveAsItem, savable, useCanAddItems } from '@/components/inventory/SaveAsItem'
+import { CustomerPicker, LineDescription, Notice } from '@/components/invoicing/InvoiceForm'
 import { WorkLinkFields, type WorkLink } from '@/components/projects/WorkLinkFields'
 import { computeInvoice, roundRupee } from '@/lib/invoiceMath'
 import { checkGstin } from '@/lib/gstin'
@@ -29,14 +30,17 @@ import { FREQUENCIES, MODES, TOKENS, dayLabel, everyLabel, fill, firstDays, perM
 import { useSubscription } from '@/lib/hooks/useSubscription'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { apiError } from '@/lib/utils'
-import type { Customer } from '@/types'
+import type { Customer, InventoryItem } from '@/types'
 import type { RecurringDetail, RecurringFrequency, RecurringInput, RecurringInvoice, RecurringMode } from '@/types/recurring'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
 
 interface CompanyInfo { gstin?: string; state?: string }
 
 interface Line {
   key: string; itemId?: string | null; description: string; hsnSacCode: string; quantity: string; unit: string
   unitPrice: string; discountPct: string; gstRate: string
+  /** the description apart from the item's name (undefined: none, the box closed) */
+  longDescription?: string
 }
 
 const TERMS = [
@@ -53,7 +57,8 @@ const REFS: { key: 'customerPoNumber' | 'workOrderNumber' | 'contractNumber' | '
 let seq = 0
 const newLine = (): Line => ({ key: `r${++seq}`, description: '', hsnSacCode: '', quantity: '1', unit: '', unitPrice: '', discountPct: '', gstRate: '18' })
 const toLine = (l: RecurringInvoice['lineItems'][number]): Line => ({
-  key: `r${++seq}`, itemId: l.itemId ?? undefined, description: l.description ?? '', hsnSacCode: l.hsnSacCode ?? '', quantity: String(l.quantity ?? 1),
+  key: `r${++seq}`, itemId: l.itemId ?? undefined, description: l.description ?? '', longDescription: l.longDescription || undefined,
+  hsnSacCode: l.hsnSacCode ?? '', quantity: String(l.quantity ?? 1),
   unit: l.unit ?? '', unitPrice: l.unitPrice == null ? '' : String(l.unitPrice), discountPct: l.discountPct && Number(l.discountPct) > 0 ? String(l.discountPct) : '',
   gstRate: String(l.gstRate ?? 18),
 })
@@ -106,6 +111,9 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
   const [discount, setDiscount] = useState(inv.discountAmount && Number(inv.discountAmount) > 0 ? String(inv.discountAmount) : '')
   const [roundOff, setRoundOff] = useState(inv.roundOff !== false)
   const [refs, setRefs] = useState<Record<string, string>>(() => Object.fromEntries(REFS.map(r => [r.key, inv[r.key] ?? ''])))
+  // the schedule's own number (a new one), and the series its invoices are numbered from
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
+  const [invoiceSeries, setInvoiceSeries] = useState<string | null>(inv.seriesId ?? null)
   const [showRefs, setShowRefs] = useState(REFS.some(r => !!inv[r.key]))
   const [work, setWork] = useState<WorkLink>({ projectId: inv.projectId ?? null, milestoneId: null, contractId: inv.contractId ?? null })
   const [showWords, setShowWords] = useState(false)
@@ -139,13 +147,18 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
   const first = editing && schedule?.nextDate ? schedule.nextDate : days[0]
   const firstIndex = editing ? schedule!.nextIndex : 0
   const firstEnd = startDate ? periodEnd(startDate, frequency, n, firstIndex) : ''
-  const tokened = lines.some(l => l.description.includes('{')) || notes.includes('{')
+  const tokened = lines.some(l => l.description.includes('{') || !!l.longDescription?.includes('{')) || notes.includes('{')
   // a first day past the 28th: the months it falls short in, on their last day
   const short = frequency !== 'WEEKLY' && Number(startDate.slice(8, 10)) > 28
     ? firstDays(startDate, frequency, n, 12, end, max).find(d => d.slice(8) !== startDate.slice(8)) : undefined
   const startChanged = !editing || startDate !== schedule!.startDate
 
   const setLine = (key: string, patch: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...patch } : l)))
+  const canAddItems = useCanAddItems()
+  /** An item from the list on a line (picked, or just saved from it; one saved without a price keeps the line's rate). */
+  const pickItem = (l: Line, it: InventoryItem, saved = false) => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '',
+    unit: it.unit ?? '', unitPrice: it.sellingPrice != null ? String(it.sellingPrice) : saved ? l.unitPrice : '', gstRate: String(it.gstRate ?? 18),
+    ...(!l.longDescription?.trim() && it.description?.trim() ? { longDescription: it.description.trim() } : {}) })
 
   const problems: string[] = []
   if (!title.trim()) problems.push('Name the schedule')
@@ -160,6 +173,8 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
   if (totals.error) problems.push(totals.error)
   if (mode === 'SEND' && !emailTo.trim() && customer?.id && full && !full.email) problems.push(`${customer.name} has no email address — enter one to email the invoices to`)
   if (mode === 'SEND' && emailTo.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTo.trim())) problems.push('Enter a valid email address')
+  const numBad = !editing ? choiceProblem(num, 'RECURRING_INVOICE') : null
+  if (numBad) problems.push(numBad)
 
   const save = useMutation({
     mutationFn: async () => {
@@ -169,14 +184,16 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
           invoiceType: 'TAX_INVOICE', customerId: customer!.id!, placeOfSupply: pos || null, reverseCharge,
           lineItems: lines.filter(l => l.description.trim()).map(l => ({
             itemId: l.itemId || null, description: l.description.trim(), hsnSacCode: l.hsnSacCode || null, quantity: l.quantity,
+            longDescription: l.longDescription?.trim() ? l.longDescription.replace(/\s+$/, '') : null,
             unit: l.unit || null, unitPrice: l.unitPrice === '' ? 0 : l.unitPrice, discountPct: l.discountPct || 0, gstRate: l.gstRate,
           })),
           // empty notes or terms: the company's usual ones on each invoice
           paymentTerms: terms || null, notes: notes.trim() ? notes : null, terms: termsText.trim() ? termsText : null,
           discountAmount: discount || null, roundOff,
           ...Object.fromEntries(REFS.map(r => [r.key, refs[r.key]?.trim() || null])),
-          projectId: work.projectId, contractId: work.contractId,
+          projectId: work.projectId, contractId: work.contractId, seriesId: invoiceSeries,
         },
+        ...(!editing ? numberBody(num) : {}),
       }
       return editing ? recurringApi.update(schedule!.id, body) : recurringApi.create(body)
     },
@@ -203,6 +220,11 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
             <label className="label label-required" htmlFor="ri-title">Name</label>
             <input id="ri-title" className="input h-10" value={title} maxLength={200} placeholder="Monthly retainer — Nimbus Labs"
               onChange={e => setTitle(e.target.value)} data-testid="ri-title" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+              {!editing && <DocumentNumberField id="ri-number" label="Schedule number" type="RECURRING_INVOICE" value={num} onChange={setNum} />}
+              <DocumentNumberField id="ri-invoice-series" label="Number its invoices from" type="TAX_INVOICE" pickOnly
+                value={{ seriesId: invoiceSeries, number: '' }} onChange={v => setInvoiceSeries(v.seriesId)} />
+            </div>
           </div>
           <div>
             {fixed ? (
@@ -333,11 +355,13 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
             return (
               <div key={l.key} data-testid="ri-line" className="grid grid-cols-12 gap-2 items-start pb-3 xl:grid-cols-[minmax(12rem,1fr)_6.5rem_5.5rem_5rem_7.5rem_5rem_6rem_minmax(8rem,auto)_2.5rem]" style={{ borderBottom: '1px solid var(--border)' }}>
                 <div className="col-span-12 xl:col-span-1 min-w-0">
-                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Description</label>
-                  <ItemPicker value={l.description} price="selling" placeholder="Retainer for {month}" label={`Line ${i + 1} description`}
-                    onChange={v => setLine(l.key, { description: v })}
-                    onPick={it => setLine(l.key, { itemId: it.id, description: it.itemName, hsnSacCode: it.hsnSacCode ?? '', unit: it.unit ?? '',
-                      unitPrice: it.sellingPrice != null ? String(it.sellingPrice) : '', gstRate: String(it.gstRate ?? 18) })} />
+                  <label className={i === 0 ? 'label' : 'label xl:hidden'}>Item name</label>
+                  <ItemPicker value={l.description} price="selling" placeholder="Retainer for {month}" label={`Line ${i + 1} item name`}
+                    onChange={v => setLine(l.key, { description: v })} onPick={it => pickItem(l, it)} />
+                  {!l.itemId && canAddItems && savable(l.description) && (
+                    <SaveAsItem n={i + 1} side="sale" onSaved={it => pickItem(l, it, true)}
+                      draft={{ name: l.description, description: l.longDescription, hsnSacCode: l.hsnSacCode, unit: l.unit, gstRate: l.gstRate, price: l.unitPrice }} />
+                  )}
                   {first && l.description.includes('{') && (
                     <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }} data-testid="ri-line-preview">On {dayLabel(first)}: “{fill(l.description, first, firstEnd)}”</p>
                   )}
@@ -377,6 +401,13 @@ export function RecurringForm({ schedule, start }: { schedule?: RecurringDetail;
                   <label className={i === 0 ? 'label' : 'label xl:hidden'} aria-hidden>&nbsp;</label>
                   <button type="button" className="btn-icon w-9 h-10" aria-label="Remove line" disabled={lines.length === 1}
                     onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={14} /></button>
+                </div>
+                {/* the description apart from the name: the whole width of the line, under it */}
+                <div className="col-span-12 xl:col-span-full -mt-1 min-w-0">
+                  <LineDescription id={`ri-about-${l.key}`} n={i + 1} value={l.longDescription} onChange={v => setLine(l.key, { longDescription: v })} />
+                  {first && l.longDescription?.includes('{') && (
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }} data-testid="ri-about-preview">On {dayLabel(first)}: “{fill(l.longDescription, first, firstEnd)}”</p>
+                  )}
                 </div>
               </div>
             )

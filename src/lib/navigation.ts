@@ -16,6 +16,7 @@ import {
   PenLine, Percent, Plug, Receipt, Repeat, Scale, ScanLine, Settings, ShieldAlert, ShieldCheck, ShieldPlus, ShoppingCart, Sparkles,
   Timer, TrendingUp, Truck, UserCheck, Users, Wallet, Webhook, Zap, Activity, Camera, Bell, Lock, Wrench, UserCircle,
   Monitor, ShoppingBag, Store, Warehouse, ListChecks, ClipboardCheck, Settings2, DoorOpen, RotateCcw, CalendarClock, LifeBuoy, Hash,
+  FileClock, ReceiptText,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -91,8 +92,11 @@ export const NAV_SECTIONS: NavSection[] = [
     id: 'sales', label: 'Sales', icon: IndianRupee,
     items: [
       { href: '/crm/customers',         label: 'Customers',            icon: Users,          perm: 'CRM_VIEW', keywords: 'clients debtors statement of account' },
-      { href: '/quotations',            label: 'Quotations',           icon: ClipboardList,  perm: 'INVOICE_VIEW', keywords: 'estimates proforma' },
-      { href: '/invoicing',             label: 'Invoices',             icon: FileText,       perm: 'INVOICE_VIEW', keywords: 'sales bills credit notes delivery challans receipts' },
+      { href: '/quotations',            label: 'Quotations',           icon: ClipboardList,  perm: 'INVOICE_VIEW', keywords: 'estimates quotes' },
+      { href: '/proforma-invoices',     label: 'Proforma invoices',    icon: FileClock,      perm: 'INVOICE_VIEW', module: '/invoicing', keywords: 'pro forma advance order confirmation PI' },
+      { href: '/invoicing',             label: 'Invoices',             icon: FileText,       perm: 'INVOICE_VIEW', keywords: 'sales bills tax invoice GST receipts' },
+      { href: '/delivery-challans',     label: 'Delivery challans',    icon: Truck,          perm: 'INVOICE_VIEW', module: '/invoicing', keywords: 'DC challan dispatch goods sent job work approval' },
+      { href: '/credit-notes',          label: 'Credit & debit notes', icon: ReceiptText,    perm: 'INVOICE_VIEW', module: '/invoicing', title: 'Credit and debit notes', keywords: 'credit note debit note sales return refund discount correction' },
       { href: '/invoicing/h1-register', label: 'Schedule H1 register', icon: ClipboardList,  perm: 'INVOICE_VIEW', when: 'drugRegister' },
       { href: '/warranty',              label: 'Warranty claims',      icon: ShieldPlus,         perm: 'WARRANTY_CLAIMS', keywords: 'warranty guarantee claim RMA faulty defective repair replacement service complaint after-sales supplier recovery' },
       { href: '/subscriptions',         label: 'Recurring invoices',   icon: Repeat,         perm: 'SUBSCRIPTIONS_VIEW', title: 'Recurring invoices' },
@@ -242,6 +246,10 @@ export const MORE_PAGES: (NavItem & { section: string })[] = [
 const PAGE_TITLES: Record<string, string> = {
   '/invoicing/new':         'New invoice',
   '/invoicing/new?type=QUOTATION':          'New quotation',
+  '/invoicing/new?type=PROFORMA':           'New proforma invoice',
+  '/invoicing/new?type=DELIVERY_CHALLAN':   'New delivery challan',
+  '/invoicing/new?type=CREDIT_NOTE':        'New credit note',
+  '/invoicing/new?type=DEBIT_NOTE':         'New debit note',
   '/warranty/new':          'New warranty claim',
   '/warranty/new?kind=SUPPLIER':            'New claim on a supplier',
   '/purchases/bills':       'Bills',

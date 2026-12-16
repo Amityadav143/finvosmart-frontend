@@ -24,6 +24,7 @@ import { expensesApi } from '@/lib/api/expenses'
 import { inr, todayIST } from '@/lib/money'
 import { apiError, formatDate } from '@/lib/utils'
 import type { ExpenseClaimAction, ExpenseClaimDetail } from '@/types/expenses'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 type Ask = 'approve' | 'sendBack' | 'reject' | 'pay' | 'cancel' | 'delete' | null
 
@@ -106,6 +107,7 @@ function Claim() {
           <p className="page-subtitle"><span className="font-mono">{c.claimNumber}</span> · {c.mine ? 'your claim' : c.person}{c.submittedAt ? ` · submitted ${formatDate(c.submittedAt)}` : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2" data-testid="claim-actions">
+          <ChangeNumberButton type="EXPENSE_CLAIM" id={c.id} number={c.claimNumber} status={c.status} className="btn-ghost h-9" />
           {has('SUBMIT') && <button className="btn-primary h-9 text-sm" disabled={busy} onClick={() => act.mutate('submit')} data-testid="act-submit"><Send className="w-4 h-4" aria-hidden />Submit for approval</button>}
           {has('APPROVE') && <button className="btn-primary h-9 text-sm" disabled={busy} onClick={() => { setApproved({}); setAsk('approve') }} data-testid="act-approve"><Check className="w-4 h-4" aria-hidden />Approve</button>}
           {has('SEND_BACK') && <button className="btn-secondary h-9 text-sm" disabled={busy} onClick={() => setAsk('sendBack')} data-testid="act-send-back"><Undo2 className="w-4 h-4" aria-hidden />Send back</button>}

@@ -25,6 +25,7 @@ import { SupportEmail } from '@/components/marketing/PlatformContact'
 import { useAuthStore } from '@/lib/store/slices/authStore'
 import { otherCompany } from '@/lib/auth/links'
 import { signOut } from '@/lib/auth/session'
+import { yearlySavingLabel } from '@/lib/billing/plans'
 
 const CHECKOUT_JS = process.env.NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL || 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -347,7 +348,7 @@ function Subscription() {
               {(['ANNUAL', 'MONTHLY'] as const).map(c => (
                 <button key={c} type="button" className="px-3 h-8 text-sm" aria-pressed={cycle === c} data-cycle={c}
                   style={{ background: cycle === c ? 'var(--gold)' : 'transparent', color: cycle === c ? '#1a1208' : 'var(--text-secondary)' }}
-                  onClick={() => setCycle(c)}>{CYCLE_LABEL[c]}{c === 'ANNUAL' ? ' (save 20%)' : ''}</button>
+                  onClick={() => setCycle(c)}>{CYCLE_LABEL[c]}{c === 'ANNUAL' && yearlySavingLabel(sellable) ? ` (${yearlySavingLabel(sellable)})` : ''}</button>
               ))}
             </div>
           </div>

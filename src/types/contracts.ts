@@ -70,6 +70,8 @@ export interface ContractInput {
   partyGstin?: string | null; startDate?: string | null; endDate?: string | null; renewalReminderDays?: number | null; autoRenew?: boolean | null
   noticePeriodDays?: number | null; contractValue?: number | null; currency?: string | null; billingFrequency?: BillingFrequency | null
   paymentTerms?: string | null; description?: string | null; keyTerms?: string | null; ownerId?: string | null
+  /** a number typed for a new contract (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
 }
 
 export interface ContractActivate { signedDate?: string | null }

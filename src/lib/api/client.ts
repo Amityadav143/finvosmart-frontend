@@ -129,10 +129,13 @@ export function createApiClient(): AxiosInstance {
         if (!useAuthStore.getState().isAuthenticated) { signInAgain(reason); return Promise.reject(err) }
 
         original._retry = true
-        // One renewal for every refused request (and every tab): the access token had run out, or the session
-        // was renewed elsewhere. Refused by the server: the session is over. No answer at all (offline, a restart):
-        // stay signed in, so the next request can try again.
-        const r = await renewSession()
+        // One renewal for every refused request (and every tab): the access token had run out (another tab's newer
+        // one will do), or the session was renewed or replaced elsewhere (the server is asked). Refused by the server:
+        // the session is over. No proper answer (offline, a restart, too busy): stay signed in, so the next request
+        // can try again.
+        const header = original?.headers?.Authorization ?? original?.headers?.get?.('Authorization')
+        const stale = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : null
+        const r = await renewSession({ stale, reason: typeof said === 'string' ? said : undefined })
         if (r.ok) {
           original.headers.Authorization = `Bearer ${r.auth.accessToken}`
           return client(original)

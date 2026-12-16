@@ -63,6 +63,8 @@ export interface BillInput {
   discountAmount?: Amount | null; roundToRupee: boolean; adjustment?: Amount | null
   tdsNature?: string; tdsRate?: Amount | null; tdsAmount?: Amount | null
   notes?: string; draft: boolean
+  /** our own reference typed for a new one (else the next of its series), or the series picked for it */
+  documentNumber?: string; seriesId?: string
   paidNow?: { mode: string; reference?: string; date?: string } | null
   /** The purchase order it is for */
   poId?: string | null

@@ -75,4 +75,6 @@ export interface NewClaimInput {
   unit?: string | null; serialNo?: string | null; batchNo?: string | null; unitRate?: number | null; sourceDoc?: string | null
   sourceDate?: string | null; claimDate?: string | null; warrantyFrom?: string | null; warrantyMonths?: number | null; complaint: string
   receivedWith?: string | null; unitReceived?: boolean | null; fromStock?: boolean | null; godownId?: string | null; batchId?: string | null
+  /** a number typed for the claim (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
 }

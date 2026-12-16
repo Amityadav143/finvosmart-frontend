@@ -28,6 +28,8 @@ import { seller } from '@/components/godown/print'
 import { grnHtml } from '@/components/purchaseStore/print'
 import { Chip, qty } from '@/components/purchaseStore/StoreParts'
 import type { GoodsReceipt } from '@/types/purchaseStore'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 const ANY = ['PROCUREMENT_VIEW', 'PROCUREMENT_RECEIVE', 'QUALITY_INSPECT', 'INVENTORY_VIEW']
 
@@ -65,6 +67,7 @@ export default function ReceiptPage() {
             {g.gateEntryNumber && g.gateEntryId && <> · gate entry <Link href={`/procurement/gate?open=${g.gateEntryId}`} className="underline" style={{ color: 'var(--gold)' }}>{g.gateEntryNumber}</Link></>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ChangeNumberButton type="GOODS_RECEIPT" id={g.id} number={g.number} status={g.status} className="btn-ghost h-9" />
           <button className="btn-secondary h-9" onClick={print} data-testid="grn-print"><Printer className="w-4 h-4" aria-hidden />Print GRN</button>
           {g.status === 'DRAFT' && receiver && <>
             <button className="btn-secondary h-9" onClick={() => router.push(`/procurement/grn/new?id=${g.id}`)}><Pencil className="w-4 h-4" aria-hidden />Edit</button>
@@ -206,14 +209,16 @@ function ReturnForm({ g, onClose, onDone }: { g: GoodsReceipt; onClose: () => vo
   const left = g.lines.filter(l => Number(l.rejected) - Number(l.returned) > 0)
   const [qtys, setQtys] = useState<Record<string, string>>(() => Object.fromEntries(left.map(l => [l.id, String(Number(l.rejected) - Number(l.returned))])))
   const [f, setF] = useState({ date: todayIST(), vehicleNo: g.vehicleNo ?? '', transporter: g.transporter ?? '', lrNumber: '', ewayBillNo: '', notes: '' })
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const make = useMutation({
     mutationFn: () => returnsApi.create({ grnId: g.id, date: f.date, vehicleNo: f.vehicleNo.trim() || null, transporter: f.transporter.trim() || null,
-      lrNumber: f.lrNumber.trim() || null, ewayBillNo: f.ewayBillNo.trim() || null, notes: f.notes.trim() || null,
+      lrNumber: f.lrNumber.trim() || null, ewayBillNo: f.ewayBillNo.trim() || null, notes: f.notes.trim() || null, ...numberBody(num),
       lines: left.filter(l => Number(qtys[l.id]) > 0).map(l => ({ grnLineId: l.id, quantity: Number(qtys[l.id]) })) }),
     onSuccess: r => { onDone(); toast.success(`Return ${r.number} recorded — print its challan`); router.push(`/procurement/returns?open=${r.id}`) },
     onError: (e: unknown) => toast.error(apiError(e, 'The return could not be recorded.')),
   })
   const none = !left.some(l => Number(qtys[l.id]) > 0)
+  const numBad = choiceProblem(num, 'PURCHASE_RETURN')
   return (
     <Modal open onClose={onClose} size="lg" title={`Return rejected goods — ${g.vendorName}`} subtitle={`Rejected on ${g.number}. They never went into stock, so nothing moves.`}>
       <div className="space-y-3" data-testid="return-form">
@@ -232,9 +237,10 @@ function ReturnForm({ g, onClose, onDone }: { g: GoodsReceipt; onClose: () => vo
           <div><label className="label" htmlFor="rt-l">LR / docket</label><input id="rt-l" className="input h-10" value={f.lrNumber} onChange={e => setF(p => ({ ...p, lrNumber: e.target.value }))} /></div>
           <div><label className="label" htmlFor="rt-e">E-way bill</label><input id="rt-e" className="input h-10 font-mono" value={f.ewayBillNo} onChange={e => setF(p => ({ ...p, ewayBillNo: e.target.value }))} /></div>
           <div><label className="label" htmlFor="rt-n">Notes</label><input id="rt-n" className="input h-10" value={f.notes} onChange={e => setF(p => ({ ...p, notes: e.target.value }))} /></div>
+          <DocumentNumberField id="rt-number" label="Return number" type="PURCHASE_RETURN" date={f.date} value={num} onChange={setNum} />
         </div>
         <div className="flex justify-end gap-2"><button className="btn-secondary h-10" onClick={onClose}>Cancel</button>
-          <button className="btn-primary h-10" disabled={none || make.isPending} onClick={() => make.mutate()} data-testid="return-save">{make.isPending ? 'Recording…' : 'Record the return'}</button></div>
+          <button className="btn-primary h-10" disabled={none || !!numBad || make.isPending} onClick={() => make.mutate()} data-testid="return-save">{make.isPending ? 'Recording…' : 'Record the return'}</button></div>
       </div>
     </Modal>
   )

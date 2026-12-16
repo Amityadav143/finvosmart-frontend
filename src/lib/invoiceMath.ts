@@ -218,3 +218,54 @@ export function purchaseOrderTotals(lines: { quantity: string | number; unitPric
   const subtotal = money(sub)
   return { subtotal: str(subtotal), tax: str(tax), total: str(add(subtotal, tax)) }
 }
+
+/** Union territories without a legislature charge UTGST in place of SGST (an intra-state supply is in the seller's state). */
+export const UTGST_STATES = ['04', '26', '31', '35', '38']
+export const sgstName = (stateCode?: string | null) => (stateCode && UTGST_STATES.includes(stateCode) ? 'UTGST' : 'SGST')
+
+/** A row of the GST in a document's totals; the total GST is marked. */
+export interface GstRow { label: string; amount: string; total?: boolean }
+
+/** One line's tax, as computeInvoice gives it or as a saved document keeps it. */
+export interface TaxedLine { taxable: string | number; gstRate: string | number; cgst: string | number; sgst: string | number; igst: string | number }
+
+const rateText = (r: number) => String(Math.round(r * 1000) / 1000)
+
+/**
+ * The GST of a document by rate, as its PDF prints it (InvoicePdf.taxRows on the server): for each rate, highest first,
+ * "CGST @ 9%" and "SGST @ 9%" — or "IGST @ 18%" — with the value it is charged on ("on ₹1,000.00") when that isn't the
+ * whole taxable value; then "Total GST" when there is more than one row. Nil-rated lines add no row. Lines that don't add
+ * up to the document's totals (one saved before the tax was kept per line) give the totals alone.
+ */
+export function gstByRate(lines: TaxedLine[], totals: { taxable: string | number; cgst: string | number; sgst: string | number; igst: string | number },
+                          interState: boolean, sgst = 'SGST', money: (v: string) => string = v => v): GstRow[] {
+  const groups = new Map<number, { taxable: string; cgst: string; sgst: string; igst: string }>()
+  let cg = '0.00', sg = '0.00', ig = '0.00'
+  for (const l of lines) {
+    const rate = Number(l.gstRate) || 0
+    const g = groups.get(rate) ?? { taxable: '0.00', cgst: '0.00', sgst: '0.00', igst: '0.00' }
+    groups.set(rate, { taxable: addMoney(g.taxable, l.taxable), cgst: addMoney(g.cgst, l.cgst), sgst: addMoney(g.sgst, l.sgst), igst: addMoney(g.igst, l.igst) })
+    cg = addMoney(cg, l.cgst); sg = addMoney(sg, l.sgst); ig = addMoney(ig, l.igst)
+  }
+  const rows: GstRow[] = []
+  const adds = cg === addMoney(totals.cgst) && sg === addMoney(totals.sgst) && ig === addMoney(totals.igst)
+  if (adds) {
+    const whole = addMoney(totals.taxable)
+    for (const rate of Array.from(groups.keys()).sort((a, b) => b - a)) {
+      if (rate === 0) continue
+      const g = groups.get(rate)!
+      const on = g.taxable === whole ? '' : ` on ${money(g.taxable)}`
+      if (interState) rows.push({ label: `IGST @ ${rateText(rate)}%${on}`, amount: g.igst })
+      else {
+        rows.push({ label: `CGST @ ${rateText(rate / 2)}%${on}`, amount: g.cgst })
+        rows.push({ label: `${sgst} @ ${rateText(rate / 2)}%${on}`, amount: g.sgst })
+      }
+    }
+  }
+  if (rows.length === 0) {
+    if (interState) rows.push({ label: 'IGST', amount: addMoney(totals.igst) })
+    else rows.push({ label: 'CGST', amount: addMoney(totals.cgst) }, { label: sgst, amount: addMoney(totals.sgst) })
+  }
+  if (rows.length > 1) rows.push({ label: 'Total GST', amount: addMoney(totals.cgst, totals.sgst, totals.igst), total: true })
+  return rows
+}

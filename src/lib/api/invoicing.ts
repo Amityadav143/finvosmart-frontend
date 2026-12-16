@@ -11,10 +11,12 @@
 
 import { api } from './client'
 import type { AddressParts, ShipToParts } from '@/lib/address'
-import type { ApiResponse, PageResponse, Invoice, InvoiceStats, InvoicePaymentRecord, InvoiceType, Prescription, ScheduleCheck, DrugRegister } from '@/types'
+import type { ApiResponse, PageResponse, Invoice, InvoiceStats, InvoicePaymentRecord, InvoiceType, Prescription, ScheduleCheck, DrugRegister, CreditUse, Credits } from '@/types'
 
 export interface InvoiceLineInput {
   itemId?: string; description: string; hsnSacCode?: string; quantity: string | number; unit?: string
+  /** the description apart from the item's name (up to 2,000 characters, lines kept), printed in italics under it */
+  longDescription?: string | null
   unitPrice: string | number; discountPct?: string | number; gstRate: string | number
   /** Tax invoices and credit notes, for an item kept by batch: the batch billed (or taken back); none on a sale: the first to expire */
   batchId?: string | null
@@ -22,6 +24,10 @@ export interface InvoiceLineInput {
 
 export interface InvoiceInput {
   invoiceType: InvoiceType; invoiceDate: string; dueDate?: string | null; customerId: string
+  /** a number of the user's own (GST rules: up to 16 characters); left out, the next of the series (Settings → Document numbering) */
+  invoiceNumber?: string
+  /** the numbering series it is numbered from when no number is typed (left out: the kind's default) */
+  seriesId?: string | null
   customerName?: string; customerGstin?: string; billingAddress?: string; shippingAddress?: string
   /** the billing address in parts; whether the goods go there; where they go when not */
   billing?: AddressParts; shipSameAsBilling?: boolean; shipping?: ShipToParts | null
@@ -46,8 +52,10 @@ export interface SendResult { invoice: Invoice; emailed: boolean; emailedTo?: st
 export interface PaymentInput { amount: string | number; tdsAmount?: string | number; paymentDate: string; mode: string; reference?: string; notes?: string }
 
 export const invoicingApi = {
-  list: async (p: { page?: number; size?: number; status?: string; query?: string; customerId?: string; invoiceType?: string; branchId?: string } = {}) =>
-    (await api.get<ApiResponse<PageResponse<Invoice>>>('/invoices', { params: p })).data.data!,
+  /** A page of documents: of one kind (invoiceType), or of any of several (invoiceTypes, e.g. ['CREDIT_NOTE', 'DEBIT_NOTE']). */
+  list: async ({ invoiceTypes, ...p }: { page?: number; size?: number; status?: string; query?: string; customerId?: string; invoiceType?: string;
+                 invoiceTypes?: string[]; branchId?: string; notInvoiced?: boolean } = {}) =>
+    (await api.get<ApiResponse<PageResponse<Invoice>>>('/invoices', { params: { ...p, ...(invoiceTypes?.length ? { invoiceTypes: invoiceTypes.join(',') } : {}) } })).data.data!,
   get: async (id: string) => (await api.get<ApiResponse<Invoice>>(`/invoices/${id}`)).data.data!,
   create: async (d: InvoiceInput) => (await api.post<ApiResponse<Invoice>>('/invoices', d)).data.data!,
   update: async (id: string, d: InvoiceInput) => (await api.put<ApiResponse<Invoice>>(`/invoices/${id}`, d)).data.data!,
@@ -57,10 +65,15 @@ export const invoicingApi = {
   send: async (id: string, d: SendInput) => (await api.post<ApiResponse<SendResult>>(`/invoices/${id}/send`, d)).data.data!,
   remind: async (id: string) => (await api.post<ApiResponse<Record<string, string>>>(`/invoices/${id}/remind`)).data.data!,
   cancel: async (id: string, reason: string) => (await api.post<ApiResponse<Invoice>>(`/invoices/${id}/cancel`, { reason })).data.data!,
+  /** Another number for a document, and why (kept in the audit log): issued ones need the right to cancel invoices or edit the books. */
+  changeNumber: async (id: string, number: string, reason: string) =>
+    (await api.post<ApiResponse<Invoice>>(`/invoices/${id}/number`, { number, reason })).data.data!,
   /** Older flow: SENT issues, PAID records a payment for the balance, CANCELLED cancels. */
   updateStatus: async (id: string, status: string) =>
     (await api.patch<ApiResponse<Invoice>>(`/invoices/${id}/status`, null, { params: { status } })).data.data!,
-  stats: async (): Promise<InvoiceStats> => (await api.get<ApiResponse<InvoiceStats>>('/invoices/dashboard/stats')).data.data!,
+  /** The figures over a list: these kinds' counts by status (none: the invoices), what customers owe, the last six months. */
+  stats: async (types?: string[]): Promise<InvoiceStats> =>
+    (await api.get<ApiResponse<InvoiceStats>>('/invoices/dashboard/stats', { params: types?.length ? { types: types.join(',') } : {} })).data.data!,
   pdf: async (id: string, download = false) =>
     (await api.get(`/invoices/${id}/pdf`, { params: download ? { download: true } : {}, responseType: 'blob' })).data as Blob,
   /** Kept for older callers. */
@@ -70,6 +83,16 @@ export const invoicingApi = {
     (await api.post<ApiResponse<InvoicePaymentRecord>>(`/invoices/${id}/payments`, d)).data.data!,
   voidPayment: async (paymentId: string, reason: string) =>
     (await api.post<ApiResponse<InvoicePaymentRecord>>(`/invoices/payments/${paymentId}/void`, { reason })).data.data!,
+  /** For an invoice: credit notes used on it and the customer's with credit left; for a credit note: where it was used. */
+  credits: async (id: string) => (await api.get<ApiResponse<Credits>>(`/invoices/${id}/credits`)).data.data!,
+  /** Uses a credit note of the same customer on the invoice (default: all its credit left, at most the balance; today). */
+  useCredit: async (invoiceId: string, d: { creditNoteId: string; amount?: number; date?: string }) =>
+    (await api.post<ApiResponse<CreditUse>>(`/invoices/${invoiceId}/credits`, d)).data.data!,
+  voidCreditUse: async (useId: string, reason: string) =>
+    (await api.post<ApiResponse<CreditUse>>(`/invoices/credits/${useId}/void`, { reason })).data.data!,
+  /** Money paid back to the customer on a credit note (posted to the books). */
+  refund: async (creditNoteId: string, d: PaymentInput) =>
+    (await api.post<ApiResponse<InvoicePaymentRecord>>(`/invoices/${creditNoteId}/refunds`, d)).data.data!,
   paymentLink: async (id: string) => (await api.post<ApiResponse<{ url: string }>>(`/invoices/${id}/payment-link`)).data.data!.url,
   sendWhatsApp: async (invoiceId: string, phone: string) =>
     (await api.post('/whatsapp/invoices/send', { invoiceId, recipientPhone: phone, includePaymentLink: true })).data,
@@ -92,7 +115,11 @@ export interface CompanyPaymentSettings {
   upiId?: string; upiPayeeName?: string; bankName?: string; bankAccountName?: string; bankAccountNumber?: string
   bankIfsc?: string; bankBranch?: string; udyamNumber?: string; msmeCategory?: string; msmeActivity?: string
   defaultPaymentTerms?: string; invoiceTerms?: string; invoiceNotes?: string; remindersEnabled?: boolean
+  /** the MSME notice's standard wording (micro and small enterprises with a Udyam number) */
   msmeNotePreview?: string
+  /** the payment notice under the totals: the standard one, the company's own words, or none — and what prints with that */
+  paymentNoticeMode?: 'STANDARD' | 'CUSTOM' | 'OFF'; paymentNoticeText?: string | null; paymentNoticePreview?: string | null
+  paymentNoticeMax?: number
   razorpay?: { connected: boolean; keyId?: string; webhookSecretSet: boolean; webhookUrl: string; webhookEvents: string; encryptionReady: boolean }
 }
 

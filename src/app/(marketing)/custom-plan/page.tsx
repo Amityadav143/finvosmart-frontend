@@ -18,7 +18,7 @@ import {
   TrendingUp, FolderOpen, BarChart3, Brain, MessageCircle,
   Camera, Heart, RefreshCw, Mic, Building2, CreditCard,
   Globe, Package2, PenLine, Activity, Shield, Store } from 'lucide-react'
-import { STATIC_MODULES, CATEGORY_LABELS } from '@/lib/api/planModules'
+import { STATIC_MODULES, CATEGORY_LABELS, MIN_CUSTOM_MONTHLY, customPrice, planCovering } from '@/lib/api/planModules'
 import { SoonBadge } from '@/components/marketing/SoonBadge'
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -74,10 +74,14 @@ export default function CustomPlanPage() {
     ...m,
     lineTotal: m.base_price_month + m.price_per_user * users,
   }))
-  const monthlyTotal  = breakdown.reduce((s, b) => s + b.lineTotal, 0)
-  const annualMonthly = Math.round(monthlyTotal * 0.80)
+  // at least where the plans start; billed yearly, two months free (as the plans)
+  const price         = customPrice(selectedModules, users)
+  const monthlyTotal  = price.monthly
+  const annualMonthly = price.annualPerMonth
   const displayTotal  = annual ? annualMonthly : monthlyTotal
-  const savings       = Math.round(monthlyTotal * 12 - annualMonthly * 12)
+  const savings       = monthlyTotal * 12 - annualMonthly * 12
+  // a plan that has all of these for no more: said, so nobody builds a dearer one
+  const covering      = selectedModules.length ? planCovering(selectedModules.map(m => m.module_key), users, monthlyTotal) : null
 
   const byCategory = (cat: string) => modules.filter(m => m.category === cat)
 
@@ -277,7 +281,7 @@ export default function CustomPlanPage() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', padding: '10px 12px', background: 'var(--bg-surface)', borderRadius: '10px', border: '1px solid var(--border)' }}>
                   <div>
                     <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>Annual billing</div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Save 20% vs monthly</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Two months free</div>
                   </div>
                   <button type="button" role="switch" aria-checked={annual} aria-label="Annual billing" data-testid="cp-annual" onClick={() => setAnnual(v => !v)}
                     style={{ width: '44px', height: '24px', padding: 0, borderRadius: '12px', background: annual ? 'var(--gold)' : 'var(--bg-card)', border: '1px solid var(--border-strong)', cursor: 'pointer', position: 'relative', transition: 'background 0.3s', flexShrink: 0 }}>
@@ -313,6 +317,18 @@ export default function CustomPlanPage() {
                     <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: '20px', color: 'var(--gold)' }}>{formatINR(displayTotal)}</span>
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right', marginTop: '2px' }}>+ 18% GST</div>
+                  {price.floor && breakdown.length > 0 && (
+                    <p data-testid="cp-floor" style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                      Custom plans start at ₹{MIN_CUSTOM_MONTHLY} a month (₹{Math.round(MIN_CUSTOM_MONTHLY * 10 / 12)} billed yearly), as the plans do.
+                    </p>
+                  )}
+                  {covering && (
+                    <div data-testid="cp-covering" style={{ marginTop: '10px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                      <b style={{ color: 'var(--text-primary)' }}>{covering.name}</b> has all of these and more, for up to {covering.maxUsers} users:
+                      {' '}₹{covering.annualPerMonth.toLocaleString('en-IN')} a month billed yearly (₹{covering.monthly.toLocaleString('en-IN')} monthly).{' '}
+                      <Link href="/pricing" style={{ color: 'var(--gold)', fontWeight: 600 }}>See the plans</Link>
+                    </div>
+                  )}
                 </div>
 
                 {/* CTA */}

@@ -29,6 +29,7 @@ import { PAYMENT_MODES, inr, todayIST } from '@/lib/money'
 import { expiryText } from '@/lib/inventory'
 import { BILL_TYPE_LABEL, ITC_STATUS, billBadge, billStatusLabel, errText } from '@/lib/purchases'
 import type { Bill, BillPaymentRecord } from '@/types/purchases'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 import { DocumentReview } from '@/components/ca/DocumentReview'
 import { BillAttachments } from '@/components/purchases/BillAttachments'
 import { LoadError } from '@/components/ui/LoadError'
@@ -84,6 +85,10 @@ export default function BillDetailPage() {
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             <h1 className="page-title font-mono">{bill.referenceNumber}</h1>
             <StatusBadge status={billBadge(bill)} label={billStatusLabel(bill)} />
+            {({ BILL: 'SUPPLIER_BILL', EXPENSE: 'EXPENSE', CREDIT_NOTE: 'SUPPLIER_CREDIT_NOTE' } as Record<string, string>)[bill.billType] && (
+              <ChangeNumberButton type={({ BILL: 'SUPPLIER_BILL', EXPENSE: 'EXPENSE', CREDIT_NOTE: 'SUPPLIER_CREDIT_NOTE' } as Record<string, string>)[bill.billType]}
+                id={bill.id} number={bill.referenceNumber} status={bill.status} />
+            )}
             {bill.msmeCovered && <span className="badge s-amber">MSME supplier</span>}
           </div>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>

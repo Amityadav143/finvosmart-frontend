@@ -23,8 +23,11 @@ import { godownsApi } from '@/lib/api/store'
 import { apiError } from '@/lib/apiError'
 import { inr, todayIST } from '@/lib/money'
 import { ItemPicker } from '@/components/inventory/ItemPicker'
+import { SaveItemDialog, savable } from '@/components/inventory/SaveAsItem'
+import type { InventoryItem } from '@/types'
 import { OrderSelect, SupplierPicker, qty } from '@/components/purchaseStore/StoreParts'
 import type { GoodsReceipt, OrderToReceive, ReceiptInput } from '@/types/purchaseStore'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
 
 /** A line as typed: an order line, an item, or words. Quantities as text until saved. */
 interface Draft {
@@ -57,7 +60,10 @@ function ReceiptForm() {
   const [h, setH] = useState({ receivedDate: todayIST(), godownId: '', invoiceNumber: '', invoiceDate: '', challanNumber: '', challanDate: '',
     vehicleNo: '', lrNumber: '', transporter: '', ewayBillNo: '', remarks: '', inspect: false })
   const [lines, setLines] = useState<Draft[]>([])
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const [itemText, setItemText] = useState('')
+  // an item that came but isn't in the item list: saved to it first (who may add items), then received as stock
+  const [newItem, setNewItem] = useState(false)
   const filled = useRef<string | null>(null)
   const setHead = (k: keyof typeof h, v: string | boolean) => setH(p => ({ ...p, [k]: v }))
 
@@ -102,6 +108,7 @@ function ReceiptForm() {
         godownId: h.godownId || null, invoiceNumber: h.invoiceNumber.trim() || null, invoiceDate: h.invoiceDate || null, challanNumber: h.challanNumber.trim() || null,
         challanDate: h.challanDate || null, vehicleNo: h.vehicleNo.trim() || null, lrNumber: h.lrNumber.trim() || null, transporter: h.transporter.trim() || null,
         ewayBillNo: h.ewayBillNo.trim() || null, remarks: h.remarks.trim() || null, sendForInspection: h.inspect,
+        ...(!editing ? numberBody(num) : {}),
         lines: lines.filter(l => Number(l.received) > 0).map(l => ({
           poLineId: l.poLineId ?? null, itemId: l.poLineId ? null : l.itemId ?? null, description: l.itemId || l.poLineId ? null : l.name, unit: l.unit || null,
           challanQty: n(l.challan), received: Number(l.received), rejected: n(l.rejected) ?? 0, rejectReason: l.reason.trim() || null,
@@ -133,10 +140,18 @@ function ReceiptForm() {
   const over = counted.find(l => l.poLineId && l.pending != null && extra(l) > 0.0005)
   const overText = over ? `${over.name}: ${qty(extra(over))} ${over.unit} more than the order still expects` : ''
   const problem = !vendor ? 'Choose the supplier.' : counted.length === 0 ? 'Enter what was received.'
-    : bad ? `${bad.name}: what is rejected can't be more than what came.` : noReason ? `Say why ${noReason.name} was rejected.` : null
+    : bad ? `${bad.name}: what is rejected can't be more than what came.` : noReason ? `Say why ${noReason.name} was rejected.`
+    : !editing ? choiceProblem(num, 'GOODS_RECEIPT') : null
   // (a draft can still be saved, for someone who approves purchase orders to submit)
   const overBlock = !!over && !approver
   const set = (k: string, f: keyof Draft, v: string) => setLines(ls => ls.map(l => (l.key === k ? { ...l, [f]: v } : l)))
+  /** An item from the list (picked, or just saved) received on a line of its own. */
+  const addItem = (it: InventoryItem) => {
+    setLines(ls => [...ls, { key: key(), itemId: it.id, name: it.itemName, unit: it.unit, rate: it.purchasePrice != null ? String(it.purchasePrice) : '',
+      gstRate: it.gstRate, batches: !!it.trackBatchNumbers, inspect: !!it.needsInspection, keepsStock: it.trackStock !== false, challan: '', received: '', rejected: '', reason: '',
+      batchNo: '', expiry: '', mrp: '' }])
+    setItemText('')
+  }
   return (
     <div className="space-y-4">
       <div>
@@ -151,6 +166,7 @@ function ReceiptForm() {
             <OrderSelect vendorId={vendor?.id} value={poId} testId="grn-po" onChange={(id, o) => { setPoId(id); if (!id) setLines([]); if (o && !vendor) setVendor({ id: o.vendorId, name: o.vendorName }) }} />
             {order && !order.receivable && <p className="text-xs mt-1" style={{ color: 'var(--danger-text)' }}>{order.notReceivableReason}</p>}
           </div>
+          {!editId && <DocumentNumberField id="r-number" label="Receipt number" type="GOODS_RECEIPT" date={h.receivedDate} value={num} onChange={setNum} />}
           <div><label className="label" htmlFor="r-date">Received on</label><input id="r-date" type="date" className="input h-10" max={todayIST()} value={h.receivedDate} onChange={e => setHead('receivedDate', e.target.value)} /></div>
           <div><label className="label" htmlFor="r-gd">Into godown</label>
             <select id="r-gd" className="input h-10" value={h.godownId} onChange={e => setHead('godownId', e.target.value)} data-testid="grn-godown">
@@ -200,13 +216,17 @@ function ReceiptForm() {
         {!poId && vendor && (
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-80"><ItemPicker value={itemText} onChange={setItemText} price="purchase" placeholder="Add an item that came (name or code)" label="Add an item"
-              onPick={it => { setLines(ls => [...ls, { key: key(), itemId: it.id, name: it.itemName, unit: it.unit, rate: it.purchasePrice != null ? String(it.purchasePrice) : '',
-                gstRate: it.gstRate, batches: !!it.trackBatchNumbers, inspect: !!it.needsInspection, keepsStock: it.trackStock !== false, challan: '', received: '', rejected: '', reason: '',
-                batchNo: '', expiry: '', mrp: '' }]); setItemText('') }} /></div>
+              onPick={addItem} /></div>
+            {canAny('INVENTORY_CREATE', 'INVENTORY_ADMIN') && (
+              <button type="button" className="btn-secondary h-10" disabled={!savable(itemText)} onClick={() => setNewItem(true)} data-testid="grn-new-item">
+                <Plus className="w-4 h-4" aria-hidden />Save as a new item</button>
+            )}
             <button type="button" className="btn-secondary h-10" disabled={!itemText.trim()} onClick={() => { setLines(ls => [...ls, { key: key(), name: itemText.trim(), unit: '', rate: '', batches: false, inspect: false,
               keepsStock: false, challan: '', received: '', rejected: '', reason: '', batchNo: '', expiry: '', mrp: '' }]); setItemText('') }}><Plus className="w-4 h-4" aria-hidden />Add as words (not stock)</button>
           </div>
         )}
+        {newItem && <SaveItemDialog draft={{ name: itemText }} side="purchase" onClose={() => setNewItem(false)}
+          onSaved={it => { setNewItem(false); addItem(it) }} />}
         <div className="card grid sm:grid-cols-2 gap-3">
           <div><label className="label" htmlFor="r-tr">Transporter</label><input id="r-tr" className="input h-10" value={h.transporter} onChange={e => setHead('transporter', e.target.value)} /></div>
           <div><label className="label" htmlFor="r-ew">E-way bill</label><input id="r-ew" className="input h-10 font-mono" value={h.ewayBillNo} onChange={e => setHead('ewayBillNo', e.target.value)} /></div>

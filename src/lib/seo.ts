@@ -71,8 +71,8 @@ export const PAGES: Record<PageKey, PageSeo> = {
   features: { path: "/features", label: "Features", title: "Features — GST Billing, Accounting & Payroll", absoluteTitle: false,
     description: "Every Finvosmart module: GST invoicing and returns, purchases, accounting, a 13-week cash-flow forecast, TDS, payroll, HRMS, CRM and inventory.",
     priority: 0.9, changeFrequency: "monthly" },
-  pricing: { path: "/pricing", label: "Pricing", title: "Pricing — GST Billing & Accounting from ₹799/mo", absoluteTitle: false,
-    description: "Plans from ₹799 a month billed yearly: GST billing, accounts, stock and POS. We import your data free, with a setup call. 14-day free trial, no card.",
+  pricing: { path: "/pricing", label: "Pricing", title: "Pricing — GST Billing & Accounting from ₹249/mo", absoluteTitle: false,
+    description: "Plans from ₹249 a month billed yearly: GST billing, accounts, stock and POS. We import your data free, with a setup call. 14-day free trial, no card.",
     priority: 0.9, changeFrequency: "weekly" },
   customPlan: { path: "/custom-plan", label: "Custom Plan", title: "Custom Plan — Pay Only for the Modules You Use", absoluteTitle: false,
     description: "Pick only the Finvosmart modules your business needs — GST billing, accounting, HRMS, CRM or inventory — and pay for nothing else.",
@@ -165,35 +165,35 @@ export const PAGES: Record<PageKey, PageSeo> = {
  * when the content does — not on every deploy. Privacy and terms must equal LEGAL_VERSION.
  */
 export const CONTENT_UPDATED: Record<PageKey, string> = {
-  home: '2026-12-08', features: '2026-12-08', pricing: '2026-12-08', customPlan: '2026-12-08',
-  about: '2026-11-21', contact: '2026-12-08', login: '2026-10-21', register: '2026-12-08',
+  home: '2026-12-15', features: '2026-12-15', pricing: '2026-12-14', customPlan: '2026-12-14',
+  about: '2026-11-21', contact: '2026-12-14', login: '2026-10-21', register: '2026-12-14',
   privacy: '2026-12-08', terms: '2026-12-08',   // must equal LEGAL_VERSION (validated)
-  gstBilling: '2026-12-09', eInvoicing: '2026-12-08', gstCalculator: '2026-10-21',
-  switchToCloud: '2026-12-08', developers: '2026-10-22', gstinChecker: '2026-10-21',
-  gstInvoiceFormat: '2026-10-21', accountingSoftware: '2026-12-08', payrollSoftware: '2026-12-08',
-  hrmsSoftware: '2026-12-08', freeTools: '2026-12-08', gstDueDates: '2026-10-21', hindiHome: '2026-12-08',
-  posBilling: '2026-12-08', onlineStore: '2026-12-08', inventorySoftware: '2026-12-08', purchaseSoftware: '2026-12-09', warrantySoftware: '2026-12-08', erpSoftware: '2026-12-08',
+  gstBilling: '2026-12-14', eInvoicing: '2026-12-08', gstCalculator: '2026-10-21',
+  switchToCloud: '2026-12-14', developers: '2026-12-14', gstinChecker: '2026-10-21',
+  gstInvoiceFormat: '2026-10-21', accountingSoftware: '2026-12-14', payrollSoftware: '2026-12-14',
+  hrmsSoftware: '2026-12-14', freeTools: '2026-12-08', gstDueDates: '2026-10-21', hindiHome: '2026-12-14',
+  posBilling: '2026-12-14', onlineStore: '2026-12-14', inventorySoftware: '2026-12-14', purchaseSoftware: '2026-12-14', warrantySoftware: '2026-12-14', erpSoftware: '2026-12-14',
   msmeCalculator: '2026-12-08',
 }
 
 /** Plan prices (₹ per month). Must match the pricing page — a test checks this. The first is the lowest ("from"). */
 export const PLANS = [
-  { name: 'Essentials', monthly: 999,   annual: 799,   users: 'Up to 3 users · 1 branch' },
-  { name: 'Starter',    monthly: 4999,  annual: 3999,  users: 'Up to 10 users · 1 branch' },
-  { name: 'Growth',     monthly: 12999, annual: 10399, users: 'Up to 50 users · Multi-branch' },
-  { name: 'Enterprise', monthly: 29999, annual: 23999, users: 'Unlimited users & branches' },
+  { name: 'Essentials', monthly: 299,   annual: 249,   users: 'Up to 3 users · 1 branch' },
+  { name: 'Starter',    monthly: 899,   annual: 749,   users: 'Up to 10 users · 1 branch' },
+  { name: 'Growth',     monthly: 2399,  annual: 1999,  users: 'Up to 50 users · Multi-branch' },
+  { name: 'Enterprise', monthly: 5999,  annual: 4999,  users: 'Unlimited users & branches' },
 ] as const
 
 /** Landing-page FAQ. Rendered by the page AND used for FAQPage schema, so they always match. */
 export const HOME_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   // first, the one-sentence answer search engines and AI assistants quote when asked what Finvosmart is
-  { q: "What is Finvosmart?", a: "Finvosmart is cloud ERP software for Indian small and medium businesses: GST billing and returns, accounting, purchasing with gate entry and goods receipts, warranty claims, stock kept by godown, counter billing, an online store, payroll and HR in one web app. Plans start at ₹799 a month billed annually, with a 14-day free trial and no credit card." },
+  { q: "What is Finvosmart?", a: "Finvosmart is cloud ERP software for Indian small and medium businesses: GST billing and returns, accounting, purchasing with gate entry and goods receipts, warranty claims, stock kept by godown, counter billing, an online store, payroll and HR in one web app. Plans start at ₹249 a month billed annually, with a 14-day free trial and no credit card." },
   { q: "How is Finvosmart different from desktop accounting software?", a: "Desktop accounting software keeps your books on one computer. Finvosmart is a cloud business platform — accounting plus GST returns, purchases, payroll, HRMS, CRM, inventory and projects — all connected and open from anywhere, on any device, for everyone you allow." },
   { q: "Is my data secure and GST-compliant?", a: "Invoices carry every detail GST law requires, and GSTR-1 and GSTR-3B are prepared from your own books. Data travels over HTTPS, payment-gateway keys are stored encrypted, access is controlled by roles, and every change to the books is kept in an append-only audit trail. Direct e-invoice (IRN) and e-way bill generation is coming soon." },
   { q: "Can I migrate from my existing software?", a: "Yes, and our team does it for you, free, on every plan: send us your customers, suppliers, items, employees, opening balances and unpaid invoices and bills — as Excel sheets or what your current software exports — and we import them. Or import them yourself from Excel: every file is checked and previewed before anything is saved." },
   { q: "Do you support multiple branches and GSTINs?", a: "Branches, yes — Growth and Enterprise plans support as many branches and departments as you need. Each company in FINVOSMART files under one GSTIN, so a business registered in several states sets up each GSTIN as its own company." },
   { q: "What kind of support do I get?", a: "Every plan, the free trial too, includes support on WhatsApp and email in working hours, in English and Hindi; a free setup call with our team, booked for the day and time that suit you (the earliest is the next working day); and the free import of your data. Growth gets priority support; Enterprise gets a dedicated account manager with an SLA." },
-  { q: "Does Finvosmart have an AI assistant?", a: "Yes — “Ask Finvosmart”, on every plan. In the app it explains how to do things, step by step with a link to the page, in English, Hindi or Hinglish. Once a company admin allows it, it also answers from the company's own figures — overdue invoices, bills to pay, cash for the next 13 weeks — and never shows anyone more than their role allows. It only reads, and Finvosmart keeps no conversation unless you email one to support. Most answers are worked out on Finvosmart's own servers, without sending your question anywhere." },
+  { q: "Does Finvosmart have an AI assistant?", a: "Yes — “Ask Finvosmart”, on every plan. In the app it explains how to do things, step by step with a link to the page, in English, Hindi or Hinglish. Once a company admin allows it, it also answers from the company's own figures — overdue invoices, bills to pay, cash for the next 13 weeks, sales for a period, an item's stock, the next document number — and never shows anyone more than their role allows. It only reads, and Finvosmart keeps no conversation unless you email one to support. Most answers are worked out on Finvosmart's own servers, without sending your question anywhere." },
 ]
 
 /** What Finvosmart does, in a line each: the software's schema.org featureList, and the facts given to AI assistants (llms-full.txt). */

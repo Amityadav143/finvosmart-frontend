@@ -12,6 +12,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
+import { gstByRate, sgstName } from '@/lib/invoiceMath'
 
 // Built from <div role="main"> / role="region" rather than <main>/<section>: the site's mobile
 // rules for marketing pages restyle every "main section" and "main h2", which this page must not get.
@@ -30,7 +31,9 @@ interface View {
   seller: { name: string; legalName?: string; gstin?: string; address?: string; phone?: string; email?: string; logoUrl?: string }
   customerName: string; currency?: string; taxable: number; cgst: number; sgst: number; igst: number
   total: number; paid: number; due: number; overdue: boolean
-  lines: { description: string; hsn?: string; quantity: number; unit?: string; rate: number; amount: number }[]
+  /** each line: the item's name, its description apart from the name, its GST rate and HSN/SAC, and its tax (older servers: without) */
+  lines: { description: string; longDescription?: string | null; hsn?: string; quantity: number; unit?: string; rate: number; amount: number
+           gstRate?: number; taxable?: number; cgst?: number; sgst?: number; igst?: number }[]
   pay?: { upiId?: string; upiUri?: string; payeeName?: string; bankName?: string; accountName?: string; accountNumber?: string
           ifsc?: string; branch?: string; onlineAvailable: boolean }
   /** the seller's payment notice (the MSME notice, its own words, or none) */
@@ -265,7 +268,11 @@ function PayPage() {
               <tbody>
                 {view.lines.map((l, i) => (
                   <tr key={i} style={{ borderTop: `1px solid ${C.line}` }}>
-                    <td style={{ padding: '8px 0' }}>{l.description}{l.hsn ? <span style={{ color: C.muted, fontSize: 12 }}> · HSN {l.hsn}</span> : null}</td>
+                    <td style={{ padding: '8px 0' }}>
+                      <div>{l.description}</div>
+                      {l.longDescription && <div style={{ fontStyle: 'italic', fontSize: 13, whiteSpace: 'pre-line', marginTop: 2 }} data-testid="pay-line-about">{l.longDescription}</div>}
+                      {taxLine(l, !!view.seller.gstin) && <div style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{taxLine(l, !!view.seller.gstin)}</div>}
+                    </td>
                     <td style={{ padding: '8px', textAlign: 'right', whiteSpace: 'nowrap' }}>{Number(l.quantity)}{l.unit ? ` ${l.unit}` : ''}</td>
                     <td style={{ padding: '8px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>{inr(l.amount)}</td>
                   </tr>
@@ -275,7 +282,11 @@ function PayPage() {
           </div>
           <div style={{ marginTop: 10, fontSize: 14, display: 'grid', gap: 4 }}>
             <Row k="Taxable value" v={inr(view.taxable)} />
-            {Number(view.igst) > 0 ? <Row k="IGST" v={inr(view.igst)} /> : <><Row k="CGST" v={inr(view.cgst)} /><Row k="SGST / UTGST" v={inr(view.sgst)} /></>}
+            {/* the GST by rate, as the PDF prints it (an older server sends no tax per line: the totals alone) */}
+            {gstByRate(view.lines.every(l => l.taxable !== undefined)
+                ? view.lines.map(l => ({ taxable: l.taxable ?? 0, gstRate: l.gstRate ?? 0, cgst: l.cgst ?? 0, sgst: l.sgst ?? 0, igst: l.igst ?? 0 })) : [],
+              { taxable: view.taxable, cgst: view.cgst, sgst: view.sgst, igst: view.igst }, Number(view.igst) > 0, sgstName(view.seller.gstin?.slice(0, 2)), v => inr(v))
+              .map(r => <Row key={r.label} k={r.label} v={inr(r.amount)} bold={r.total} />)}
             <Row k="Total" v={inr(view.total)} bold />
           </div>
           {view.msmeNote && <p style={{ fontSize: 12, color: C.muted, margin: '12px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }} data-testid="pay-notice">{view.msmeNote}</p>}
@@ -288,6 +299,17 @@ function PayPage() {
       </div>
     </div>
   )
+}
+
+/**
+ * What prints under an item, as on the PDF: "GST: 18% | HSN: 19059010" ("SAC" for a services code); a seller without a
+ * GSTIN charges no GST, so the code alone. Nothing when there is neither.
+ */
+function taxLine(l: { hsn?: string; gstRate?: number }, registered: boolean): string {
+  const code = (l.hsn ?? '').trim()
+  const codeText = code ? `${code.startsWith('99') ? 'SAC' : 'HSN'}: ${code}` : ''
+  const rate = registered && l.gstRate !== undefined && l.gstRate !== null ? `GST: ${Number(l.gstRate)}%` : ''
+  return [rate, codeText].filter(Boolean).join(' | ')
 }
 
 function Row({ k, v, bold }: { k: string; v: string; bold?: boolean }) {

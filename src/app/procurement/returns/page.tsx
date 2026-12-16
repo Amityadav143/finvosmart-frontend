@@ -27,6 +27,7 @@ import { fmtDate } from '@/components/godown/GodownParts'
 import { seller } from '@/components/godown/print'
 import { returnHtml } from '@/components/purchaseStore/print'
 import { Chip, qty } from '@/components/purchaseStore/StoreParts'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 const ANY = ['PROCUREMENT_VIEW', 'PROCUREMENT_RECEIVE']
 
@@ -116,6 +117,7 @@ function ReturnView({ id, onClose }: { id: string; onClose: () => void }) {
             </div>
           )}
           <div className="flex flex-wrap justify-end gap-2">
+            <ChangeNumberButton type="PURCHASE_RETURN" id={r.id} number={r.number} status={r.status} className="btn-ghost h-9" />
             <Link href={`/procurement/grn/${r.grnId}`} className="btn-ghost h-9">Open {r.grnNumber}</Link>
             <button className="btn-secondary h-9" onClick={print} data-testid="return-print"><Printer className="w-4 h-4" aria-hidden />Print challan</button>
             {r.status === 'DONE' && !r.creditNote && canAny('PROCUREMENT_CREATE', 'FINANCE_CREATE') &&

@@ -24,6 +24,8 @@ import { inr, todayIST } from '@/lib/money'
 import { printHtml } from '@/lib/storeHelpers'
 import { DocLinesTable, DocStatus, DraftLines, fmtDate, linesOut, type DraftLine } from '@/components/godown/GodownParts'
 import { seller, transferHtml } from '@/components/godown/print'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 /** Stock moved from one godown to another, with a delivery challan to go with the goods. */
 export default function TransfersPage() {
@@ -95,10 +97,11 @@ function NewTransfer({ onClose, onMade }: { onClose: () => void; onMade: (id: st
   const [vehicleNo, setVehicleNo] = useState('')
   const [notes, setNotes] = useState('')
   const [lines, setLines] = useState<DraftLine[]>([])
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
   const out = linesOut(lines)
-  const problem = !from || !to ? 'Choose both godowns.' : from === to ? 'Choose two different godowns.' : out.problem
+  const problem = !from || !to ? 'Choose both godowns.' : from === to ? 'Choose two different godowns.' : out.problem ?? choiceProblem(num, 'STOCK_TRANSFER')
   const save = useMutation({
-    mutationFn: () => transfersApi.create({ fromGodownId: from, toGodownId: to, date, vehicleNo: vehicleNo.trim().toUpperCase() || undefined, notes: notes.trim() || undefined, lines: out.lines }),
+    mutationFn: () => transfersApi.create({ fromGodownId: from, toGodownId: to, date, vehicleNo: vehicleNo.trim().toUpperCase() || undefined, notes: notes.trim() || undefined, lines: out.lines, ...numberBody(num) }),
     onSuccess: t => { toast.success(`Transfer ${t.number} done`); qc.invalidateQueries({ queryKey: ['transfers'] }); qc.invalidateQueries({ queryKey: ['godown-stock'] }); qc.invalidateQueries({ queryKey: ['godowns'] }); onMade(t.id) },
     onError: (e: any) => toast.error(apiError(e, 'The transfer could not be made')),
   })
@@ -114,7 +117,8 @@ function NewTransfer({ onClose, onMade }: { onClose: () => void; onMade: (id: st
             <select className="input h-10" value={to} onChange={e => setTo(e.target.value)} aria-label="To godown">
               <option value="">Choose…</option>{active.filter(g => g.id !== from).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <DocumentNumberField id="trf-number" label="Transfer number" type="STOCK_TRANSFER" date={date} value={num} onChange={setNum} />
           <div><label className="label">Date</label><input className="input h-10" type="date" max={todayIST()} value={date} onChange={e => setDate(e.target.value)} /></div>
           <div><label className="label">Vehicle number</label><input className="input h-10 font-mono uppercase" maxLength={20} value={vehicleNo} onChange={e => setVehicleNo(e.target.value)} placeholder="WB 02 AB 1234" /></div>
           <div><label className="label">Notes</label><input className="input h-10" maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} /></div>
@@ -164,7 +168,10 @@ function TransferView({ id, mover, onClose }: { id: string; mover: boolean; onCl
           ) : (
             <div className="flex justify-between gap-2">
               {mover && t.status === 'DONE' ? <button className="btn-ghost h-10" onClick={() => setCancelling(true)}>Cancel transfer</button> : <span />}
-              <button className="btn-primary h-10" onClick={print} data-testid="transfer-print"><Printer className="w-4 h-4" aria-hidden />Print challan</button>
+              <div className="flex gap-2">
+                <ChangeNumberButton type="STOCK_TRANSFER" id={t.id} number={t.number} status={t.status} className="btn-ghost h-10" />
+                <button className="btn-primary h-10" onClick={print} data-testid="transfer-print"><Printer className="w-4 h-4" aria-hidden />Print challan</button>
+              </div>
             </div>
           )}
         </div>

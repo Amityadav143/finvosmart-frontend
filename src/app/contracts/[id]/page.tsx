@@ -28,6 +28,7 @@ import { apiError } from '@/lib/apiError'
 import { todayIST } from '@/lib/money'
 import { formatDate } from '@/lib/utils'
 import type { ContractDetail } from '@/types/contracts'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 import type { ProjectDoc, ProjectStatus } from '@/types/projects'
 
 type Step = 'activate' | 'renew' | 'terminate' | 'delete' | null
@@ -83,6 +84,7 @@ function Contract() {
           <p className="page-subtitle"><span className="font-mono">{c.contractNumber ?? '—'}</span> · {c.typeLabel}{c.createdBy ? ` · made by ${c.createdBy}` : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2" data-testid="contract-actions">
+          {c.contractNumber && <ChangeNumberButton type="CONTRACT" id={c.id} number={c.contractNumber} className="btn-ghost h-9" />}
           {a('ACTIVATE') && <button className="btn-primary h-9 text-sm" onClick={() => setStep('activate')} data-testid="contract-activate"><CheckCircle2 size={15} aria-hidden />Signed — make active</button>}
           {a('REVIEW') && <button className="btn-secondary h-9 text-sm" disabled={simple.isPending} onClick={() => simple.mutate('review')} data-testid="contract-review"><Send size={15} aria-hidden />Send for review</button>}
           {a('DRAFT') && <button className="btn-secondary h-9 text-sm" disabled={simple.isPending} onClick={() => simple.mutate('draft')}><Undo2 size={15} aria-hidden />Back to draft</button>}

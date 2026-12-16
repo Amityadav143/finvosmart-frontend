@@ -20,7 +20,11 @@ export interface ExpenseClaimLineInput {
   spentOn: string; category: ExpenseClaimCategory; description: string; amount: string | number
   gstAmount?: string | number | null; supplierGstin?: string | null; claimCredit?: boolean
 }
-export interface ExpenseClaimInput { title: string; employeeId?: string | null; lines: ExpenseClaimLineInput[] }
+export interface ExpenseClaimInput {
+  title: string; employeeId?: string | null; lines: ExpenseClaimLineInput[]
+  /** a number typed for a new claim (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
+}
 
 export interface ExpenseClaimRow {
   id: string; claimNumber: string; title: string; status: ExpenseClaimStatus; statusLabel: string; employeeId: string; person: string

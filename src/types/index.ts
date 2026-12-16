@@ -119,7 +119,10 @@ export interface TrialBalance { accountId: string; accountCode: string; accountN
 
 // ── Invoicing ─────────────────────────────────────────────────────────────────
 export interface InvoiceLineItem {
+  /** The item's name, as it prints first on the line */
   id?: string; itemId?: string; description: string; hsnSacCode?: string
+  /** Its description apart from the name (several lines allowed), printed in italics under the name */
+  longDescription?: string | null
   quantity: number; unit?: string; unitPrice: number; discountPct?: number
   taxableAmount: number; gstRate: number; cgstAmount: number; sgstAmount: number; igstAmount: number; totalAmount: number
   /** For an item kept by batch: the batch sold (or taken back), with its number and expiry as printed */
@@ -199,9 +202,20 @@ export interface InvoicePaymentRecord {
   mode: string; reference?: string; source: 'MANUAL'|'BANK'|'RAZORPAY'|'LEGACY'|'POS'; notes?: string
   voided: boolean; voidedAt?: string; voidReason?: string; createdAt?: string
 }
+/** A credit note used on an invoice of the same customer (CreditNoteService): no money moves. */
+export interface CreditUse {
+  id: string; creditNoteId: string; creditNoteNumber: string; invoiceId: string; invoiceNumber: string
+  amount: number; date: string; voided: boolean; voidReason?: string | null; createdAt?: string
+}
+/** A credit note with credit left, or an invoice with a balance due, of the same customer. */
+export interface CreditDoc { id: string; number: string; type: string; date: string; total: number; left: number }
+/** For an invoice: credit notes used on it and those left to use; for a credit note: where it was used and what it can settle. */
+export interface Credits { documentId: string; documentType: string; left: number; used: number; uses: CreditUse[]; available: CreditDoc[] }
 export interface InvoiceStats {
   draft: number; sent: number; viewed?: number; paid: number; overdue: number; partial: number
   outstanding: number; totalRevenue: number; monthly?: { month: string; amount: number }[]
+  /** the kinds counted; how many of them are cancelled, how many in all; issued quotations, proformas or challans not invoiced yet */
+  types?: string[]; cancelled?: number; total?: number; notInvoiced?: number
 }
 
 // ── Procurement ───────────────────────────────────────────────────────────────
@@ -363,5 +377,7 @@ export interface PlanModule {
 export interface CustomQuote {
   monthlyTotal: number; annualTotal: number; annualMonthly: number
   users: number; savingsIfAnnual: number
+  /** the modules came to less than where the plans start (₹299 a month): priced at that (server quote, 14 Dec 2026) */
+  minimumApplied?: boolean
   breakdown: { moduleKey: string; displayName: string; basePrice: number; perUserPrice: number; lineTotal: number }[]
 }

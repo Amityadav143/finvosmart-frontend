@@ -116,7 +116,7 @@ export async function streamChat(audience: Audience, messages: Pick<ChatMessage,
   try {
     res = await send(token)
     if (res.status === 401 && audience === 'app') {
-      const r = await renewSession()
+      const r = await renewSession({ stale: token })
       if (!r.ok) throw new ChatError('Your sign-in has ended. Sign in again to use the assistant.')
       res = await send(r.auth.accessToken)
     }

@@ -42,7 +42,7 @@ export function GET() {
     'attendance register, leave, hiring and performance',
     'reviews), with customer and supplier statements of account, in-app notifications, signed webhooks and one',
     'search box across records. E-invoice (IRN) and e-way bill generation is not built yet. The app is in English;',
-    'support is in English and Hindi, on WhatsApp and email. Prices are in Indian rupees, from ₹799 a month (Essentials:',
+    'support is in English and Hindi, on WhatsApp and email. Prices are in Indian rupees, from ₹249 a month (Essentials:',
     'billing, GST, stock and accounts for up to 3 users), with a 14-day free trial. Every plan includes a free setup call',
     'and the free import of a business\'s data by the Finvosmart team.',
     '',

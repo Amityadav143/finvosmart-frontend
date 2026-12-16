@@ -20,6 +20,8 @@ export interface GateEntryInput {
   docType: 'INVOICE' | 'CHALLAN' | 'NONE'; docNumber?: string | null; docDate?: string | null
   vehicleNo?: string | null; driverName?: string | null; driverPhone?: string | null; transporter?: string | null
   lrNumber?: string | null; ewayBillNo?: string | null; packages?: number | null; weightKg?: number | null; remarks?: string | null
+  /** a number typed for a new entry (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
 }
 export interface GateEntry {
   id: string; number: string; date: string; arrivedAt: string; vendorId?: string | null; partyName: string
@@ -40,6 +42,8 @@ export interface ReceiptInput {
   invoiceNumber?: string | null; invoiceDate?: string | null; challanNumber?: string | null; challanDate?: string | null
   vehicleNo?: string | null; lrNumber?: string | null; transporter?: string | null; ewayBillNo?: string | null; remarks?: string | null
   sendForInspection?: boolean; lines: ReceiptLineInput[]
+  /** a number typed for a new receipt (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
 }
 export interface ReceiptLine {
   id: string; lineNo: number; poLineId?: string | null; itemId?: string | null; itemCode?: string | null; description: string
@@ -81,6 +85,8 @@ export interface PendingLine {
 export interface ReturnInput {
   grnId: string; date?: string | null; vehicleNo?: string | null; transporter?: string | null; lrNumber?: string | null
   ewayBillNo?: string | null; notes?: string | null; lines: { grnLineId: string; quantity: number }[]
+  /** a number typed for the return (else the next of its series), or the series picked */
+  documentNumber?: string; seriesId?: string
 }
 export interface ReturnLine {
   grnLineId: string; itemId?: string | null; itemCode?: string | null; itemName: string; unit?: string | null; hsn?: string | null

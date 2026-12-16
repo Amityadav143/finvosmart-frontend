@@ -23,6 +23,8 @@ import { useDebounce } from '@/lib/hooks'
 import { inr, todayIST } from '@/lib/money'
 import { apiError, formatDate } from '@/lib/utils'
 import type { AssetRun, AssetRunLine, AssetStatus } from '@/types/assets'
+import { DocumentNumberField, choiceProblem, emptyChoice, numberBody, type NumberChoice } from '@/components/numbering/DocumentNumberField'
+import { ChangeNumberButton } from '@/components/numbering/ChangeNumber'
 
 export function AssetChip({ status, label }: { status: AssetStatus; label: string }) {
   const tone = status === 'ACTIVE' ? { bg: 'rgba(21,128,61,0.10)', fg: '#15803d' } : { bg: 'var(--bg-surface)', fg: 'var(--text-muted)' }
@@ -70,12 +72,14 @@ export function RunModal({ suggested, lastUpTo, onClose }: { suggested?: string 
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(day)
   const preview = useQuery({ queryKey: ['asset-run-preview', day], queryFn: () => assetsApi.preview(day), enabled: valid })
   const p = preview.data
+  const [num, setNum] = useState<NumberChoice>(emptyChoice())
+  const numBad = choiceProblem(num, 'DEPRECIATION_RUN')
   const post = useMutation({
-    mutationFn: () => assetsApi.post(upTo),
+    mutationFn: () => assetsApi.post(upTo, numberBody(num)),
     onSuccess: r => { refresh(qc); toast.success(`${r.number} posted — ${inr(r.total)} of depreciation on ${r.assets} ${r.assets === 1 ? 'asset' : 'assets'}`); onClose() },
     onError: e => toast.error(apiError(e, 'Depreciation could not be posted')),
   })
-  const ready = valid && upTo === day && p && !p.problem && Number(p.total) > 0
+  const ready = valid && upTo === day && p && !p.problem && Number(p.total) > 0 && !numBad
   return (
     <Modal open onClose={onClose} title="Post depreciation" size="lg" footer={
       <><button className="btn-secondary h-9" onClick={onClose}>Cancel</button>
@@ -87,6 +91,7 @@ export function RunModal({ suggested, lastUpTo, onClose }: { suggested?: string 
             <label className="label" htmlFor="run-up-to">Up to</label>
             <input id="run-up-to" className="input h-10" type="date" max={todayIST()} value={upTo} onChange={e => setUpTo(e.target.value)} data-testid="run-up-to" />
           </div>
+          <DocumentNumberField id="run-number" label="Run number" type="DEPRECIATION_RUN" date={upTo} value={num} onChange={setNum} className="w-56" />
           <p className="text-xs pb-2" style={{ color: 'var(--text-muted)' }}>
             {lastUpTo ? `Posted up to ${formatDate(lastUpTo)} so far.` : 'Nothing posted yet.'} Each asset in use is depreciated from where it stands to this day, a financial year at a time.</p>
         </div>
@@ -144,7 +149,9 @@ export function RunsTable() {
                   <td className="table-cell text-right">{r.assets}</td>
                   <td className="table-cell text-right font-mono whitespace-nowrap" style={{ textDecoration: r.status === 'UNDONE' ? 'line-through' : undefined }}>{inr(r.total)}</td>
                   <td className="table-cell text-xs whitespace-nowrap">{r.at ? formatDate(r.at) : ''}{r.byName ? ` · ${r.byName}` : ''}</td>
-                  <td className="table-cell text-right">{r.canUndo && (
+                  <td className="table-cell text-right whitespace-nowrap">
+                    <span onClick={e => e.stopPropagation()}><ChangeNumberButton type="DEPRECIATION_RUN" id={r.id} number={r.number} status={r.status} className="btn-ghost h-8 text-sm" /></span>
+                    {r.canUndo && (
                     <button type="button" className="btn-ghost h-8 text-sm" onClick={e => { e.stopPropagation(); setUndoing(r) }} data-testid="run-undo">
                       <Undo2 size={14} aria-hidden />Undo</button>)}</td>
                 </tr>

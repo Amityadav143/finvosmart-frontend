@@ -20,7 +20,7 @@ const SOON = 'SOON:'
 
 const PLANS = [
   {
-    code: 'ESSENTIALS', name: 'Essentials', monthly: '999', annual: '799',
+    code: 'ESSENTIALS', name: 'Essentials', monthly: '299', annual: '249',
     users: 'Up to 3 users', branches: '1 branch', featured: false,
     blurb: 'For one person or a small team: billing, GST, stock and accounts.',
     cta: 'Start Free Trial', ctaHref: '/register?plan=essentials',
@@ -43,7 +43,7 @@ const PLANS = [
     ],
   },
   {
-    code: 'STARTER', name: 'Starter', monthly: '4,999', annual: '3,999',
+    code: 'STARTER', name: 'Starter', monthly: '899', annual: '749',
     users: 'Up to 10 users', branches: '1 branch', featured: false,
     blurb: 'For a shop, a trader or a small office with staff to pay.',
     cta: 'Start Free Trial', ctaHref: '/register?plan=starter',
@@ -60,7 +60,7 @@ const PLANS = [
     ],
   },
   {
-    code: 'GROWTH', name: 'Growth', monthly: '12,999', annual: '10,399',
+    code: 'GROWTH', name: 'Growth', monthly: '2,399', annual: '1,999',
     users: 'Up to 50 users', branches: 'Multi-branch', featured: true,
     blurb: 'For a growing business with several branches.',
     cta: 'Start Free Trial', ctaHref: '/register?plan=growth',
@@ -80,7 +80,7 @@ const PLANS = [
     ],
   },
   {
-    code: 'ENTERPRISE', name: 'Enterprise', monthly: '29,999', annual: '23,999',
+    code: 'ENTERPRISE', name: 'Enterprise', monthly: '5,999', annual: '4,999',
     users: 'Unlimited users', branches: 'Unlimited branches', featured: false,
     blurb: 'For larger teams, own branding or your own servers.',
     cta: 'Contact Sales', ctaHref: '/contact',
@@ -194,7 +194,7 @@ export default function PricingPage() {
               <label htmlFor="billing-monthly">Monthly</label>
               <label htmlFor="billing-annual">Annual</label>
             </div>
-            <span style={{ padding: '3px 10px', borderRadius: '20px', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', fontSize: '12px', color: 'var(--ok-text)', fontWeight: 600 }}>Save 20% with annual billing</span>
+            <span style={{ padding: '3px 10px', borderRadius: '20px', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', fontSize: '12px', color: 'var(--ok-text)', fontWeight: 600 }} data-testid="pricing-saving">Two months free with annual billing</span>
           </div>
         </div>
       </section>
@@ -278,7 +278,7 @@ export default function PricingPage() {
           <div style={{ marginTop: '56px', padding: '28px 32px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '16px' }}>
             <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '20px' }}>Add-ons — Available on All Plans</div>
             <div className="auto-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '20px' }}>
-              {[['Extra Branch','₹1,500/mo','Additional GST branch registration and data isolation'],['Custom Integration','₹5,000/mo','API integration with third-party tools or legacy systems'],['Team Training','₹15,000 one-time','Video training for up to 20 users, and your workflows set up with you (the data import is free on every plan)']].map(([n,p,d]) => (
+              {[['Extra Branch','₹499/mo','Additional GST branch registration and data isolation'],['Custom Integration','₹5,000/mo','API integration with third-party tools or legacy systems'],['Team Training','₹15,000 one-time','Video training for up to 20 users, and your workflows set up with you (the data import is free on every plan)']].map(([n,p,d]) => (
                 <div key={n} style={{ padding: '16px', background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '12px' }}>
                   <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>{n}</div>
                   <div style={{ fontFamily: "'Instrument Serif', serif", fontSize: '18px', color: 'var(--gold)', marginBottom: '6px' }}>{p}</div>
