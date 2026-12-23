@@ -10,7 +10,7 @@
  */
 
 /** Import from Excel/CSV — mirrors com.finvosmart.imports.ImportDto. */
-export type ImportKind = 'customers' | 'suppliers' | 'items' | 'employees' | 'opening-balances' | 'customer-dues' | 'supplier-dues'
+export type ImportKind = 'customers' | 'suppliers' | 'items' | 'employees' | 'opening-balances' | 'customer-dues' | 'supplier-dues' | 'leads'
 
 export interface ImportColumn { key: string; label: string; required: boolean; hint: string; example: string }
 

@@ -196,6 +196,22 @@ export interface Invoice {
   contractId?: string | null; linkedContractNumber?: string | null; linkedContractTitle?: string | null
   /** The recurring schedule that raised it: its number and name (none: made by hand) */
   recurringInvoiceId?: string | null; recurringNumber?: string | null; recurringTitle?: string | null
+  /** How many times it was changed after being issued (0: never) */
+  revision?: number
+  /** One document read on its own: null when the signed-in person may change it now, else why not */
+  editBlocked?: string | null
+  /** After a change to an issued document: what followed from it */
+  editNotes?: string[] | null
+}
+/** A change made to a document after it was issued (document_revisions). */
+export interface DocumentRevision {
+  id: string; revision: number; editedAt: string; editedBy?: string | null; via: 'PAGE' | 'COPILOT'
+  reason?: string | null; summary: string
+  changes: {
+    fields?: { label: string; before: string; after: string }[]
+    lines?: { kind: 'ADDED' | 'REMOVED' | 'CHANGED'; label: string; changes?: { label: string; before: string; after: string }[] }[]
+    totals?: { label: string; before: string; after: string }[]
+  }
 }
 export interface InvoicePaymentRecord {
   id: string; invoiceId: string; paymentDate: string; amount: number; tdsAmount: number
@@ -237,6 +253,13 @@ export interface PurchaseOrder {
   lineItems?: PurchaseOrderLineItem[]
   /** On a single order: the bills entered for it */
   bills?: PurchaseOrderBill[] | null
+  departmentId?: string | null; projectId?: string | null; deliveryAddress?: string | null
+  /** How many times it was changed after being issued (0: never) */
+  revision?: number
+  /** One order read on its own: null when the signed-in person may change it now, else why not */
+  editBlocked?: string | null
+  /** After a change to an issued order: what followed from it */
+  editNotes?: string[] | null
 }
 export interface Vendor {
   id: string; vendorCode?: string; name: string; gstin?: string; pan?: string
@@ -341,6 +364,8 @@ export interface Lead {
 export interface LeadUpdate {
   name?: string; email?: string; phone?: string; companyName?: string; source?: string; industry?: string
   estimatedValue?: number | null; expectedCloseDate?: string | null; nextFollowUp?: string | null; clearFollowUp?: boolean; notes?: string
+  /** Gives the lead to someone else in the company (told to them). */
+  assignedTo?: string
 }
 export interface LeadConversion { lead: Lead; customer: Customer; created: boolean }
 
@@ -362,7 +387,6 @@ export interface TdsSection { section: string; description: string; rateIndividu
 export interface SigningRequest { id: string; docType: string; documentName: string; documentId: string; signers: any[]; status: string; createdAt: string; completedAt?: string }
 
 // ── Automation ────────────────────────────────────────────────────────────────
-export interface AutomationRule { id: string; name: string; trigger: string; conditions: any[]; action: string; actionConfig?: string; active: boolean; executionsToday: number; lastRun?: string }
 
 
 // ── Custom Plan / Module Pricing ──────────────────────────────────────────────

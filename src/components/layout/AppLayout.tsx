@@ -56,7 +56,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthStore()
   const router = useRouter()
   // a page of a module the plan leaves out (Essentials: payroll and HR, projects, the online store, warranty claims)
-  const needs = featureForRoute(usePathname())
+  const pathname = usePathname()
+  const needs = featureForRoute(pathname)
+  // the AI Copilot's own page is the assistant: no panel beside it
+  const onCopilot = pathname === '/assistant' || !!pathname?.startsWith('/assistant/')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   // the menu folded to a rail of icons on a wide screen — remembered in this browser
   const [rail, setRail] = useState(false)
@@ -70,8 +73,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { data: assistant } = useAssistantStatus()
   useEffect(() => { try { setAsstOpen(sessionStorage.getItem('finvo-assistant-open:app') === '1') } catch { /* storage blocked */ } }, [])
   useEffect(() => { try { sessionStorage.setItem('finvo-assistant-open:app', asstOpen ? '1' : '0') } catch { /* storage blocked */ } }, [asstOpen])
+  const copilotOpen = useRef(onCopilot)
+  copilotOpen.current = onCopilot
   useEffect(() => {
     const on = (e: Event) => {
+      if (copilotOpen.current) return                       // the Copilot page asks it itself
       const q = String((e as CustomEvent).detail?.question ?? '').trim()
       setAsstOpen(true)
       if (q) setAsk({ text: q, at: Date.now() })
@@ -220,9 +226,9 @@ function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main content (on a wide screen it makes room for the assistant beside it, rather than going under it) */}
-      <div className={`flex-1 flex flex-col min-w-0 overflow-hidden${asstOpen && assistant?.available ? ' asst-push' : ''}`}>
+      <div className={`flex-1 flex flex-col min-w-0 overflow-hidden${asstOpen && assistant?.available && !onCopilot ? ' asst-push' : ''}`}>
         <Topbar onSearchOpen={() => setCmdOpen(true)} onShortcuts={() => setHelpOpen(true)}
-          assistant={assistant?.available ? { open: asstOpen, toggle: () => setAsstOpen(v => !v) } : undefined} />
+          assistant={assistant?.available && !onCopilot ? { open: asstOpen, toggle: () => setAsstOpen(v => !v) } : undefined} />
         <TrialBanner />
         <DocumentsGate />
         <DocumentsDialog />

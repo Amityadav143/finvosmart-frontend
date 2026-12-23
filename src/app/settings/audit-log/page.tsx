@@ -38,6 +38,22 @@ const ACTIONS: { value: string; label: string; color: string }[] = [
   { value: 'EXPORT',        label: 'Exported',         color: '#7c3aed' },
   { value: 'DOCUMENT_NUMBER_CHANGED', label: 'Number changed',    color: '#b45309' },
   { value: 'DOCUMENT_SERIES_CHANGED', label: 'Numbering changed', color: '#2563eb' },
+  // changed after issue (from the page or the AI Copilot), and who may do it (22 December 2026)
+  { value: 'DOCUMENT_EDITED_AFTER_ISSUE', label: 'Changed after issue', color: '#b45309' },
+  { value: 'DOCUMENT_EDITING_CHANGED',    label: 'Who may change issued documents', color: '#2563eb' },
+  { value: 'AI_ACTION_CONFIRMED',         label: 'Confirmed in the AI Copilot', color: '#7c3aed' },
+  { value: 'AUTOMATION_CREATED',  label: 'Automation set up',   color: '#16a34a' },
+  { value: 'AUTOMATION_CHANGED',  label: 'Automation changed',  color: '#2563eb' },
+  { value: 'AUTOMATION_PAUSED',   label: 'Automation paused',   color: '#d97706' },
+  { value: 'AUTOMATION_RESUMED',  label: 'Automation switched on', color: '#16a34a' },
+  { value: 'AUTOMATION_DELETED',  label: 'Automation deleted',  color: '#dc2626' },
+  // the pipeline's own stages and where leads come in from
+  { value: 'PIPELINE_STAGES_CHANGED', label: 'Pipeline stages changed', color: '#2563eb' },
+  { value: 'LEAD_SOURCE_ADDED',       label: 'Lead source added',       color: '#16a34a' },
+  { value: 'LEAD_SOURCE_CHANGED',     label: 'Lead source changed',     color: '#2563eb' },
+  { value: 'LEAD_SOURCE_KEY_CHANGED', label: 'Lead source key changed', color: '#d97706' },
+  { value: 'LEAD_SOURCE_REMOVED',     label: 'Lead source removed',     color: '#dc2626' },
+  { value: 'LEAD_ROTATION_CHANGED',   label: 'Who shares new leads',    color: '#2563eb' },
 ]
 const actionMeta = (a: string) => ACTIONS.find(x => x.value === a) ?? { value: a, label: a, color: '#64748b' }
 
@@ -63,6 +79,9 @@ function summary(e: AuditEntry): string {
   // a document's number changed: why; a kind of document's numbering: how it numbers now
   if (e.action === 'DOCUMENT_NUMBER_CHANGED') return show((e.after ?? {})['reason'] ?? '')
   if (e.action === 'DOCUMENT_SERIES_CHANGED') return show((e.after ?? {})['series'] ?? '')
+  if (e.action === 'DOCUMENT_EDITED_AFTER_ISSUE') return show((e.after ?? {})['reason'] ?? (e.after ?? {})['summary'] ?? '')
+  if (e.action === 'DOCUMENT_EDITING_CHANGED') return show((e.after ?? {})['to'] ?? '')
+  if (e.action.startsWith('AUTOMATION_')) return show((e.after ?? {})['schedule'] ?? (e.after ?? {})['why'] ?? '')
   return f.length ? `${f.length} details` : ''
 }
 

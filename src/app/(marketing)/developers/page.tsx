@@ -84,16 +84,27 @@ const EVENTS: [string, string][] = [
   ['invoice.paid', 'An invoice was paid in full'],
   ['invoice.overdue', 'An invoice passed its due date unpaid'],
   ['invoice.cancelled', 'An invoice was cancelled'],
+  ['invoice.edited', 'An issued sales document was changed (its revision)'],
   ['quotation.accepted', 'A customer accepted a quotation from its link'],
   ['payment.received', 'A customer payment was recorded'],
   ['customer.created', 'A customer was added'],
+  ['lead.created', 'A lead was added — by hand, or from a lead source'],
+  ['lead.stage_changed', 'A lead moved to another stage of the pipeline'],
   ['bill.recorded', 'A supplier bill or expense was recorded'],
   ['bill.paid', 'A supplier bill was paid in full'],
   ['purchase_order.approved', 'A purchase order was approved'],
+  ['purchase_order.edited', 'An issued purchase order was changed (its revision)'],
   ['leave.approved', 'A leave request was approved'],
   ['leave.rejected', 'A leave request was rejected'],
   ['payroll.paid', 'A payroll run was marked paid (totals only — never anyone\'s salary)'],
 ]
+
+const LEAD_API = `curl -X POST https://finvosmart.com/api/v1/public/lead-capture/api \\
+  -H 'X-Api-Key: fsl_…' -H 'Content-Type: application/json' \\
+  -d '{"name": "Asha Rao", "phone": "9876543210", "requirement": "Rooftop solar",
+       "source": "Facebook", "campaign": "diwali", "external_id": "fb-1029"}'
+
+{"success": true, "data": {"outcome": "CREATED", "leadId": "…"}}`
 
 const code: CSSProperties = {
   background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '14px 16px',
@@ -184,6 +195,27 @@ export default function DevelopersPage() {
               <>After 15 failed deliveries in a row the endpoint is switched off; Settings → Webhooks shows the last error and switches it back on.</>,
               <>The <strong style={{ color: 'var(--text-primary)' }}>Send test</strong> button there (or <code>POST /webhooks/{'{id}'}/test</code>) sends a <code>ping</code> event, signed the same way.</>,
               <>Only public HTTPS addresses are accepted: no IP addresses in private ranges, no <code>localhost</code> or internal names.</>,
+            ].map((item, i) => <li key={i} style={{ ...pStyle, marginBottom: '8px' }}>{item}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section style={{ padding: '8px 0 24px' }}>
+        <div style={narrow}>
+          <h2 style={h2Style} id="leads">Sending leads in</h2>
+          <p style={pStyle}>
+            To send enquiries from your own website code, Pabbly, Zapier, Make or any other tool, a company admin adds an{' '}
+            <strong style={{ color: 'var(--text-primary)' }}>API</strong> source under <strong style={{ color: 'var(--text-primary)' }}>Sales → Lead sources</strong>.
+            Its key is shown once, when it is made (Finvosmart keeps only a hash of it); send it as <code>X-Api-Key</code> (or{' '}
+            <code>Authorization: Bearer</code>) with JSON or form fields:
+          </p>
+          <pre style={code} tabIndex={0}>{LEAD_API}</pre>
+          <ul style={{ listStyle: 'disc', paddingLeft: '22px', margin: '0 0 12px' }}>
+            {[
+              <>A name and a phone number or an email address are needed. Other fields: <code>company</code>, <code>city</code>, <code>requirement</code>, <code>message</code>, <code>source</code>, <code>campaign</code>, and your own <code>external_id</code> — the same one again is not added twice.</>,
+              <>Someone with an open lead (the same last ten digits of a phone, or the same email) is added to it, not made a second lead. The answer says which: <code>CREATED</code> or <code>REPEAT</code>.</>,
+              <><code>{'"test": true'}</code> checks the connection without adding a lead. Every enquiry received, and what became of it, shows under the source&apos;s <strong style={{ color: 'var(--text-primary)' }}>What came in</strong> for 90 days.</>,
+              <>A new lead fires the <code>lead.created</code> webhook; a lead moved on the pipeline, <code>lead.stage_changed</code>.</>,
             ].map((item, i) => <li key={i} style={{ ...pStyle, marginBottom: '8px' }}>{item}</li>)}
           </ul>
         </div>

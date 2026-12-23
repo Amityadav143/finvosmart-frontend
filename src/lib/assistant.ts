@@ -14,9 +14,11 @@ import { getAccessToken, useAuthStore } from '@/lib/store/slices/authStore'
 import { renewSession } from '@/lib/auth/session'
 
 /**
- * "Ask Finvosmart": talking to the assistant. The conversation lives in this tab (the server keeps none); each answer
- * is streamed as server-sent events — status (what is being looked up), delta (text as it is written), done or error —
- * read here from a POST (EventSource can only GET, and can't carry the sign-in).
+ * "Ask Finvosmart" and the AI Copilot: talking to the assistant. The conversation lives in this tab — and on the server
+ * too only when the company keeps conversations (Settings → AI assistant, 90 days); each answer is streamed as
+ * server-sent events — status (what is being looked up), delta (text as it is written), card (figures from the books),
+ * action (a change prepared for the person to confirm), conversation (the one it is kept in), done or error — read here
+ * from a POST (EventSource can only GET, and can't carry the sign-in).
  */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'
@@ -33,16 +35,94 @@ export interface ChatMessage {
   refused?: boolean
   /** the person's rating of an answer (once) */
   rated?: 'up' | 'down'
-  /** who wrote an answer: Finvosmart's own server (in-house) or Claude */
-  by?: 'finvosmart' | 'claude'
+  /** who wrote an answer: Finvosmart's own server (in-house), or the AI model's provider (claude, openai, gemini, compatible) */
+  by?: string
   /** questions to ask next, offered under the latest answer */
   suggest?: string[]
+  /** the AI model couldn't answer and Finvosmart's own reply stood in: "Ask again" is offered, as for an error */
+  retry?: boolean
+  /** figures from the books shown beside an answer, and changes prepared for the person to confirm */
+  cards?: FigureCard[]
+  actions?: ActionCard[]
+  /** a question's attached files, by name (22 December 2026) */
+  files?: string[]
 }
+
+/** Figures from the company's records, as a look-up found them: a title, key figures, bars, a small table, the page to open. */
+export interface FigureCard {
+  type: 'figures'
+  key: string
+  title: string
+  asOf?: string
+  link?: { label: string; href: string }
+  stats: { label: string; value: string; tone?: 'good' | 'warn' | 'bad' }[]
+  bars?: { label: string; items: { label: string; value: number; display: string }[] }
+  table?: { columns: string[]; rows: { cells: string[]; href?: string }[] }
+}
+
+/** A change the assistant prepared: exactly what will be saved, saved only when the person presses Confirm. */
+export interface ActionCard {
+  id: string
+  kind: string
+  agent: string
+  heading: string
+  title: string
+  status: 'PROPOSED' | 'EXECUTING' | 'DONE' | 'FAILED' | 'CANCELLED' | 'EXPIRED'
+  statusText: string
+  expiresAt?: string
+  fields: { label: string; value: string }[]
+  columns?: string[]
+  rows?: string[][]
+  totals?: { label: string; value: string }[]
+  notes?: string[]
+  warnings?: string[]
+  link?: string
+  error?: string
+}
+
+/** What a person can ask of each agent: each look-up or change, and whether their role and the plan allow it. */
+export interface CopilotAgent {
+  agent: 'FINANCE' | 'GST' | 'HR' | 'SALES' | 'PROCUREMENT' | 'PROJECTS' | 'GENERAL'
+  label: string
+  tools: { name: string; category: 'READ' | 'PREPARE'; allowed: boolean; why?: 'role' | 'plan' | 'data'; feature?: string }[]
+}
+
+export interface CopilotStatus {
+  /** whether changes may be prepared here now (the server, the company, and its figures allowed) */
+  actions: boolean
+  actionsAllowedByCompany: boolean
+  actionsOnServer: boolean
+  /** whether the company keeps conversations (90 days) */
+  history: boolean
+  historyDays: number
+  optionsChangedAt?: string
+  optionsChangedBy?: string
+  agents: CopilotAgent[]
+  /** the AI model's provider, when one answers (null: only Finvosmart's own answers) */
+  provider?: string | null
+  /** whether this person can attach a supplier's bill (a photo or a PDF) for the AI model to read (22 December 2026) */
+  files?: boolean
+}
+
+export interface Briefing {
+  date: string
+  dateText: string
+  asOf: string
+  sections: { agent: string; title: string; lines: { tone?: 'good' | 'warn' | 'bad'; text: string; href?: string }[] }[]
+  covers: string[]
+  leavesOut: string[]
+  source: string
+}
+
+export interface KeptConversation { id: string; title: string; createdAt: string; updatedAt: string; messages: number }
 
 export type ChatEvent =
   | { type: 'status'; text: string }
   | { type: 'delta'; text: string }
-  | { type: 'done'; cutShort: boolean; refused: boolean; by?: 'finvosmart' | 'claude'; suggest: string[] }
+  | { type: 'card'; card: FigureCard }
+  | { type: 'action'; action: ActionCard }
+  | { type: 'conversation'; id: string; title: string }
+  | { type: 'done'; cutShort: boolean; refused: boolean; by?: string; suggest: string[]; retry?: boolean }
   | { type: 'error'; code: string; message: string }
 
 export interface AppStatus {
@@ -56,6 +136,8 @@ export interface AppStatus {
   starters: string[]
   /** whether Claude may be asked (a key, and a mode that uses it); the day's limit counts only its answers */
   claude?: boolean
+  /** the AI Copilot (17 December 2026): agents, changes to confirm, conversations kept */
+  copilot?: CopilotStatus
 }
 
 export interface WebsiteStatus { available: boolean; starters: string[] }
@@ -96,10 +178,13 @@ export async function readEvents(body: ReadableStream<Uint8Array>, on: (event: s
  * resolves when the answer has ended (done or error), rejects with ChatError when it couldn't start, and with an
  * AbortError when the person stopped it.
  */
-export async function streamChat(audience: Audience, messages: Pick<ChatMessage, 'role' | 'text'>[], where: { page?: string; pageTitle?: string },
+export async function streamChat(audience: Audience, messages: Pick<ChatMessage, 'role' | 'text'>[],
+                                 where: { page?: string; pageTitle?: string; conversationId?: string | null; uploadIds?: string[] },
                                  signal: AbortSignal, onEvent: (e: ChatEvent) => void): Promise<void> {
   const url = `${API_URL}/${audience === 'website' ? 'public/assistant' : 'assistant'}/chat`
-  const body = JSON.stringify({ messages: messages.map(m => ({ role: m.role, text: m.text })), page: where.page, pageTitle: where.pageTitle })
+  const body = JSON.stringify({ messages: messages.map(m => ({ role: m.role, text: m.text })), page: where.page, pageTitle: where.pageTitle,
+    ...(audience === 'app' && where.conversationId ? { conversationId: where.conversationId } : {}),
+    ...(audience === 'app' && where.uploadIds && where.uploadIds.length ? { uploadIds: where.uploadIds.slice(-3) } : {}) })
   const send = (token: string | null) => fetch(url, {
     method: 'POST', signal, credentials: audience === 'app' ? 'include' : 'omit', body,
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -134,11 +219,14 @@ export async function streamChat(audience: Audience, messages: Pick<ChatMessage,
     try { d = JSON.parse(raw) } catch { return }
     if (event === 'status') onEvent({ type: 'status', text: String(d.text ?? '') })
     else if (event === 'delta') onEvent({ type: 'delta', text: String(d.text ?? '') })
+    else if (event === 'card' && audience === 'app' && d && d.type === 'figures' && typeof d.title === 'string') onEvent({ type: 'card', card: d as FigureCard })
+    else if (event === 'action' && audience === 'app' && d && typeof d.id === 'string' && Array.isArray(d.fields)) onEvent({ type: 'action', action: d as ActionCard })
+    else if (event === 'conversation' && audience === 'app' && d && typeof d.id === 'string') onEvent({ type: 'conversation', id: d.id, title: String(d.title ?? '') })
     else if (event === 'done') {
       ended = true
-      const by = d.by === 'finvosmart' || d.by === 'claude' ? d.by : undefined
+      const by = typeof d.by === 'string' && /^[a-z]{2,20}$/.test(d.by) ? d.by : undefined
       const suggest = Array.isArray(d.suggest) ? d.suggest.filter((x: unknown) => typeof x === 'string' && x.trim()).slice(0, 3).map((x: string) => x.slice(0, 160)) : []
-      onEvent({ type: 'done', cutShort: !!d.cutShort, refused: !!d.refused, by, suggest })
+      onEvent({ type: 'done', cutShort: !!d.cutShort, refused: !!d.refused, by, suggest, retry: d.retry === true })
     }
     else if (event === 'error') { ended = true; onEvent({ type: 'error', code: String(d.code ?? 'FAILED'), message: String(d.message ?? '') }) }
   })
@@ -154,6 +242,29 @@ export const assistantApi = {
     return d.data
   },
   setDataAccess: async (on: boolean): Promise<AppStatus> => (await api.put('/assistant/data-access', { on })).data.data,
+  /** a supplier's bill for the AI model to read: the file, its pages as pictures and a PDF's own text (kept 24 hours) */
+  upload: async (file: File, pages: Blob[], text: string | null): Promise<{ id: string; fileName: string; pages: number; sizeBytes: number; keptUntil: string }> => {
+    const form = new FormData()
+    form.append('file', file)
+    pages.forEach((p, i) => form.append('pages', p, `page-${i + 1}.jpg`))
+    if (text) form.append('text', text)
+    return (await api.post('/assistant/uploads', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120_000 })).data.data
+  },
+  /** a company admin's choices: changes prepared for people to confirm, conversations kept for 90 days */
+  setOptions: async (o: { actions?: boolean; history?: boolean }): Promise<AppStatus> => (await api.put('/assistant/options', o)).data.data,
+  /** confirm a change prepared: checked again on the server, made once; the card as it now stands */
+  confirmAction: async (id: string): Promise<{ card: ActionCard; done: boolean; message: string }> =>
+    (await api.post(`/assistant/actions/${encodeURIComponent(id)}/confirm`)).data.data,
+  cancelAction: async (id: string): Promise<ActionCard> => (await api.post(`/assistant/actions/${encodeURIComponent(id)}/cancel`)).data.data,
+  action: async (id: string): Promise<ActionCard> => (await api.get(`/assistant/actions/${encodeURIComponent(id)}`)).data.data,
+  actions: async (): Promise<{ id: string; kind: string; heading: string; agent: string; title: string; status: string; statusText: string;
+    link?: string; error?: string; createdAt: string; finishedAt?: string; expiresAt?: string }[]> => (await api.get('/assistant/actions')).data.data,
+  briefing: async (): Promise<Briefing> => (await api.get('/assistant/briefing')).data.data,
+  conversations: async (): Promise<KeptConversation[]> => (await api.get('/assistant/conversations')).data.data,
+  conversation: async (id: string): Promise<{ id: string; title: string; messages: { role: 'user' | 'assistant'; text: string; extras?: any; by?: string; at: string }[] }> =>
+    (await api.get(`/assistant/conversations/${encodeURIComponent(id)}`)).data.data,
+  deleteConversation: async (id: string): Promise<void> => { await api.delete(`/assistant/conversations/${encodeURIComponent(id)}`) },
+  deleteConversations: async (): Promise<number> => (await api.delete('/assistant/conversations')).data.data?.deleted ?? 0,
   handoff: async (messages: Pick<ChatMessage, 'role' | 'text'>[], note: string): Promise<{ sentTo: string; message?: string }> => {
     const r = await api.post('/assistant/handoff', { messages: messages.map(m => ({ role: m.role, text: m.text })), note })
     return { ...r.data.data, message: r.data.message }
@@ -203,6 +314,34 @@ export function loadConversation(key: string): ChatMessage[] {
 
 export function saveConversation(key: string, messages: ChatMessage[]) {
   try { sessionStorage.setItem(key, JSON.stringify(messages.slice(-MAX_KEPT))) } catch { /* private window: kept in memory only */ }
+}
+
+/** The kept conversation this tab's chat continues (when the company keeps conversations). */
+export function loadConversationId(key: string): string | null {
+  try { return sessionStorage.getItem(key + ':id') } catch { return null }
+}
+
+export function saveConversationId(key: string, id: string | null) {
+  try { if (id) sessionStorage.setItem(key + ':id', id); else sessionStorage.removeItem(key + ':id') } catch { /* kept in memory only */ }
+}
+
+/** Who wrote an answer, in words. */
+export function answeredBy(by?: string): { label: string; title: string } | null {
+  if (!by) return null
+  if (by === 'finvosmart') return { label: 'Finvosmart', title: 'Answered on Finvosmart’s own server — nothing was sent outside' }
+  const names: Record<string, string> = { claude: 'Claude (AI)', openai: 'OpenAI (AI)', gemini: 'Gemini (AI)', compatible: 'AI model' }
+  const who: Record<string, string> = { claude: 'Claude, an AI from Anthropic', openai: 'an OpenAI model', gemini: 'a Google Gemini model',
+    compatible: 'the AI model this server uses' }
+  return { label: names[by] ?? 'AI model', title: `Written by ${who[by] ?? 'an AI model'}` }
+}
+
+/** A conversation kept on the server, as the chat shows it (the cards and changes it showed with each answer). */
+export function fromKept(messages: { role: 'user' | 'assistant'; text: string; extras?: any; by?: string }[]): ChatMessage[] {
+  return messages.map(m => m.role === 'user' ? { role: 'user' as const, text: m.text } : {
+    role: 'assistant' as const, text: m.text, state: 'done' as const, by: m.by,
+    cards: Array.isArray(m.extras?.cards) ? m.extras.cards.filter((c: any) => c?.type === 'figures') : undefined,
+    actions: Array.isArray(m.extras?.actions) ? m.extras.actions.filter((a: any) => typeof a?.id === 'string') : undefined,
+  })
 }
 
 /** How much of a long conversation is sent: the server reads at most the last 16 messages, so more would only cost. */

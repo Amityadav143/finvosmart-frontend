@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Mail, X } from 'lucide-react'
+import { CheckCircle2, Mail, Maximize2, X } from 'lucide-react'
 import { ChatPanel } from './ChatPanel'
 import { assistantApi, forServer, type AppStatus, type ChatMessage } from '@/lib/assistant'
 import { useAuthStore } from '@/lib/store/slices/authStore'
@@ -64,8 +64,10 @@ export function AppAssistant({ open, onClose, ask }: { open: boolean; onClose: (
     wasOpen.current = open
   }, [open])
 
-  if (!open || !status?.available) return null
+  // on the Copilot page, the page itself is the assistant
+  if (!open || !status?.available || pathname === '/assistant' || pathname?.startsWith('/assistant/')) return null
   const data = status.dataAccess
+  const actions = !!status.copilot?.actions
   const near = !!status.claude && status.dailyLimit > 0 && status.usedToday >= status.dailyLimit * 0.8
 
   return (
@@ -75,8 +77,15 @@ export function AppAssistant({ open, onClose, ask }: { open: boolean; onClose: (
         storageKey={`finvo-assistant:app:${userId}`}
         subtitle={data ? 'The guide, and your company’s figures' : 'How to do things in Finvosmart'}
         intro={<p>Hi! Ask me how to do something in Finvosmart — I’ll give you the steps and take you to the page.{data
-          ? ' I can also look up your figures: overdue invoices, bills to pay, cash for the next 13 weeks, sales, stock, the next document number, or a record by name or number.'
-          : ''}</p>}
+          ? ' I can also look up your figures — what customers owe, bills to pay, cash, sales, profit and loss, GST, stock, attendance and leave, leads, deliveries and projects — or a record by name or number.'
+          : ''}{actions ? ' And I can prepare a customer, lead, draft quotation or invoice, purchase order, milestone, your leave, payment reminders, a change to an existing document or an automation for you to confirm.' : ''}{status.copilot?.files ? ' Attach a supplier’s bill (📎) and I’ll read it into a draft bill.' : ''}</p>}
+        voice
+        attach={!!status.copilot?.files}
+        headExtra={
+          <Link href="/assistant" className="btn-icon" aria-label="Open the full AI Copilot" title="Open the full AI Copilot" data-testid="asst-full" onClick={onClose}>
+            <Maximize2 size={15} />
+          </Link>
+        }
         starters={appStarters(pathname || '/', status.starters, data)}
         banner={!data ? (
           <p data-testid="asst-data-off">I don’t read your company’s figures yet.{' '}
@@ -84,7 +93,7 @@ export function AppAssistant({ open, onClose, ask }: { open: boolean; onClose: (
               ? <Link href="/settings/assistant" className="asst-link">Let me answer from them</Link>
               : 'A company admin can let me answer from them.'}
           </p>
-        ) : near ? <p>{status.usedToday} of today’s {status.dailyLimit} questions for Claude are used by your company — Finvosmart’s own answers don’t count.</p> : undefined}
+        ) : near ? <p>{status.usedToday} of today’s {status.dailyLimit} questions for the AI model are used by your company — Finvosmart’s own answers don’t count.</p> : undefined}
         where={() => {
           const search = typeof window === 'undefined' ? '' : window.location.search
           const place = placeOf(pathname || '/', search)
@@ -103,7 +112,7 @@ export function AppAssistant({ open, onClose, ask }: { open: boolean; onClose: (
 }
 
 /** "Email this chat to support": the conversation, with the person's name and email to reply to. */
-function EmailSupport({ conversation, busy }: { conversation: ChatMessage[]; busy: boolean }) {
+export function EmailSupport({ conversation, busy }: { conversation: ChatMessage[]; busy: boolean }) {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'sent'; text: string } | { kind: 'error'; message: string }>({ kind: 'idle' })

@@ -11,7 +11,7 @@
 
 import { api } from './client'
 import type { AddressParts, ShipToParts } from '@/lib/address'
-import type { ApiResponse, PageResponse, Invoice, InvoiceStats, InvoicePaymentRecord, InvoiceType, Prescription, ScheduleCheck, DrugRegister, CreditUse, Credits } from '@/types'
+import type { ApiResponse, PageResponse, Invoice, InvoiceStats, InvoicePaymentRecord, InvoiceType, Prescription, ScheduleCheck, DrugRegister, CreditUse, Credits, DocumentRevision } from '@/types'
 
 export interface InvoiceLineInput {
   itemId?: string; description: string; hsnSacCode?: string; quantity: string | number; unit?: string
@@ -58,7 +58,10 @@ export const invoicingApi = {
     (await api.get<ApiResponse<PageResponse<Invoice>>>('/invoices', { params: { ...p, ...(invoiceTypes?.length ? { invoiceTypes: invoiceTypes.join(',') } : {}) } })).data.data!,
   get: async (id: string) => (await api.get<ApiResponse<Invoice>>(`/invoices/${id}`)).data.data!,
   create: async (d: InvoiceInput) => (await api.post<ApiResponse<Invoice>>('/invoices', d)).data.data!,
-  update: async (id: string, d: InvoiceInput) => (await api.put<ApiResponse<Invoice>>(`/invoices/${id}`, d)).data.data!,
+  /** Saves a draft — or an issued document, for the people the company allows (Settings → Editing issued documents). */
+  update: async (id: string, d: InvoiceInput & { editReason?: string }) => (await api.put<ApiResponse<Invoice>>(`/invoices/${id}`, d)).data.data!,
+  /** The changes made to a document after it was issued, the latest first. */
+  revisions: async (id: string) => (await api.get<ApiResponse<DocumentRevision[]>>(`/invoices/${id}/revisions`)).data.data ?? [],
   issue: async (id: string) => (await api.post<ApiResponse<Invoice>>(`/invoices/${id}/issue`)).data.data!,
   /** The tax invoice for a quotation, proforma or delivery challan, drafted once and linked both ways. */
   convert: async (id: string) => (await api.post<ApiResponse<Invoice>>(`/invoices/${id}/convert`)).data.data!,

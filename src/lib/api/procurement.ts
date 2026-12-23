@@ -10,7 +10,7 @@
  */
 
 import { api } from './client'
-import type { ApiResponse, PageResponse, PurchaseOrder, Vendor } from '@/types'
+import type { ApiResponse, DocumentRevision, PageResponse, PurchaseOrder, Vendor } from '@/types'
 
 export const procurementApi = {
   purchaseOrders: {
@@ -18,6 +18,12 @@ export const procurementApi = {
       (await api.get<ApiResponse<PageResponse<PurchaseOrder>>>('/procurement/purchase-orders', { params: p })).data.data!,
     create: async (d: Partial<PurchaseOrder>) => (await api.post<ApiResponse<PurchaseOrder>>('/procurement/purchase-orders', d)).data.data!,
     get: async (id: string) => (await api.get<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}`)).data.data!,
+    /** Changes an order: a draft, or an issued one for the people the company allows, as the goods already received allow. */
+    update: async (id: string, d: Partial<PurchaseOrder> & { editReason?: string }) =>
+      (await api.put<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}`, d)).data.data!,
+    /** The changes made to an order after it was issued, the latest first. */
+    revisions: async (id: string) =>
+      (await api.get<ApiResponse<DocumentRevision[]>>(`/procurement/purchase-orders/${id}/revisions`)).data.data ?? [],
     updateStatus: async (id: string, status: PurchaseOrder['status']) =>
       (await api.patch<ApiResponse<PurchaseOrder>>(`/procurement/purchase-orders/${id}/status`, null, { params: { status } })).data.data!,
     /** Another number for an order (to keep the serial numbers in order), and why — kept in the audit log. */

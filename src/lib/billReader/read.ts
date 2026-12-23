@@ -115,6 +115,46 @@ export async function readInvoiceFile(file: File, opts: { ourGstin?: string; tod
 }
 
 /**
+ * A file for the AI Copilot to read (22 December 2026): its first pages as JPEG pictures (a PDF's at 1,600 pixels wide,
+ * a photo at most 2,000 pixels a side) and a PDF's own text — made here, in the browser, so the server sends the AI
+ * model pictures it can read. Refused, saying why, as the bill page refuses a file.
+ */
+export async function picturesForCopilot(file: File, onStep?: (s: string) => void): Promise<{ pages: Blob[]; text: string | null }> {
+  const problem = fileProblem(file)
+  if (problem) throw new ReadProblem(problem)
+  const step = onStep ?? (() => {})
+  const inside = await contentKind(file)
+  if (inside === 'heic') throw new ReadProblem(HEIC, true)
+  if (!inside) throw new ReadProblem('This file isn’t a PDF or a photo (JPEG, PNG or WebP) inside, whatever its name says.', true)
+  const jpeg = (c: HTMLCanvasElement) => new Promise<Blob>((res, rej) => c.toBlob(b => (b ? res(b) : rej(new ReadProblem('The page couldn’t be made into a picture.'))), 'image/jpeg', 0.85))
+  if (inside === 'pdf') {
+    step('Opening the PDF…')
+    const lib = await pdfjs()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let doc: any
+    try {
+      doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise
+    } catch (e: any) {
+      if (e?.name === 'PasswordException') throw new ReadProblem('This PDF is locked with a password. Open it, print it to a new PDF and attach that.')
+      throw new ReadProblem('This file couldn’t be opened as a PDF — it may be damaged.', true)
+    }
+    try {
+      const text = await pdfText(doc, 3)
+      const pages: Blob[] = []
+      for (let n = 1; n <= Math.min(3, doc.numPages); n++) {
+        step(`Preparing page ${n}…`)
+        pages.push(await jpeg(await pageCanvas(doc, n, 1600)))
+      }
+      return { pages, text: text.replace(/\s/g, '').length >= 40 ? text : null }
+    } finally {
+      doc.destroy?.()
+    }
+  }
+  step('Preparing the photo…')
+  return { pages: [await jpeg(await imageCanvas(file, 2000, false))], text: null }
+}
+
+/**
  * The file as it is to be kept with the bill: a photo over 3 MB (or over 2,400 pixels a side) saved again as a JPEG of
  * 2,400 pixels at most — still sharp enough to read; anything else as it is.
  */

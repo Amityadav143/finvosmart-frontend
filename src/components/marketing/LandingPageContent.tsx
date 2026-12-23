@@ -15,11 +15,14 @@ import { HOME_FAQ, PAGES, PLANS } from '@/lib/seo'
 import { SOLUTIONS_MENU, TOOLS_MENU, link } from '@/lib/siteNav'
 import { AskAssistantButton } from '@/components/assistant/WebsiteAssistant'
 import { LivePer, LivePrice, LiveShown, LiveUsers, MorePlans } from '@/components/marketing/LivePlans'
+import { ProductTour } from '@/components/marketing/ProductTour'
+import { SavingsCalculator } from '@/components/marketing/SavingsCalculator'
+import { CallbackForm } from '@/components/marketing/CallbackForm'
 import {
   ArrowRight, Play, Zap, LineChart, MessageCircle, Camera, RefreshCw, Building2,
   CreditCard, Globe, Package2, CheckCircle, Check, X, ChevronDown, TrendingUp,
   Users, DollarSign, FileText, ShoppingCart, Boxes, FolderOpen, BarChart3,
-  Settings, Shield, ShieldCheck, Sparkles, Clock, Layers, Calculator, BookOpen,
+  Settings, Shield, ShieldCheck, Sparkles, Clock, Layers, Calculator, BookOpen, Magnet, KanbanSquare, ListChecks,
 } from 'lucide-react'
 
 /*
@@ -80,6 +83,26 @@ const MODULE_TILES = [
   { label: 'All features', icon: <Sparkles size={22} />,    color: '#EC4899', href: '/features' },
 ]
 
+/** What it works with (the strip under the hero). */
+const INTEGRATIONS = [
+  { name: 'Razorpay', icon: <CreditCard size={16} aria-hidden /> },
+  { name: 'WhatsApp', icon: <MessageCircle size={16} aria-hidden /> },
+  { name: 'GST portal (file upload)', icon: <Shield size={16} aria-hidden /> },
+  { name: 'UPI', icon: <Zap size={16} aria-hidden /> },
+  { name: 'Any bank statement', icon: <Building2 size={16} aria-hidden /> },
+  { name: 'Your current software (via Excel)', icon: <RefreshCw size={16} aria-hidden /> },
+  { name: 'Excel / CSV', icon: <FileText size={16} aria-hidden /> },
+  { name: 'Open API', icon: <Globe size={16} aria-hidden /> },
+  { name: 'IndiaMART', icon: <Magnet size={16} aria-hidden /> },
+  { name: 'JustDial', icon: <Magnet size={16} aria-hidden /> },
+  { name: 'Google Ads lead forms', icon: <Magnet size={16} aria-hidden /> },
+  { name: 'Facebook & Instagram lead ads', icon: <Magnet size={16} aria-hidden /> },
+]
+
+/** Where a company's leads come in from by themselves (CRM → Lead sources). */
+const LEAD_SOURCES = ['Your website form', 'QR code & link', 'IndiaMART', 'JustDial', 'Google Ads lead forms', 'Facebook & Instagram lead ads',
+  'WhatsApp', 'Forwarded emails', 'Excel import', 'Any tool, through the API']
+
 /* ══════════════════════════════════════════════════════════════════════════ */
 export default function LandingPageContent() {
   const goldGrad: CSSProperties = { background: 'var(--btn-primary-bg)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }
@@ -95,13 +118,14 @@ export default function LandingPageContent() {
         {/* Ambient glows */}
         <div style={{ position: 'absolute', top: '-5%', left: '50%', transform: 'translateX(-50%)', width: '820px', height: '460px', background: 'radial-gradient(ellipse, var(--hero-glow) 0%, transparent 70%)', pointerEvents: 'none' }} />
         <div style={{ position: 'absolute', bottom: '0', right: '5%', width: '400px', height: '400px', background: 'radial-gradient(circle, var(--hero-glow-2) 0%, transparent 70%)', pointerEvents: 'none' }} />
+        <div className="lp-aurora" aria-hidden="true" />
 
         <div style={S.container()}>
           <div className="hero-grid" style={{ display: 'grid', gridTemplateColumns: '1.05fr 0.95fr', gap: '56px', alignItems: 'center' }}>
 
             {/* Left */}
             <div>
-              <div style={{ marginBottom: '26px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <div className="lp-in lp-in-1" style={{ marginBottom: '26px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <span style={S.tag()}>
                   <span style={{ width: '7px', height: '7px', background: '#22C55E', borderRadius: '50%', display: 'inline-block', boxShadow: '0 0 8px #22C55E' }} />
                   Version 1.0 — Live
@@ -111,7 +135,7 @@ export default function LandingPageContent() {
                 </span>
               </div>
               {/* One heading: what the product is (the words people search for), then the promise. */}
-              <h1 style={{ fontFamily: "'Instrument Serif', serif", fontWeight: 400, marginBottom: '24px' }}>
+              <h1 className="lp-in lp-in-2" style={{ fontFamily: "'Instrument Serif', serif", fontWeight: 400, marginBottom: '24px' }}>
                 <span style={{ display: 'block', fontFamily: 'var(--font-geist), system-ui, sans-serif', fontSize: '14px', fontWeight: 600, letterSpacing: '0.03em', lineHeight: 1.5, color: 'var(--gold)', marginBottom: '14px' }}>
                   GST billing, accounting, payroll &amp; HR software for Indian businesses
                 </span>
@@ -120,12 +144,12 @@ export default function LandingPageContent() {
                   <span style={goldGrad}>Now one platform.</span>
                 </span>
               </h1>
-              <p style={{ fontSize: '18px', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '26px', maxWidth: '510px' }}>
+              <p className="lp-in lp-in-3" style={{ fontSize: '18px', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '26px', maxWidth: '510px' }}>
                 FINVOSMART replaces your desktop accounting, your payroll app, WhatsApp billing and four more — with one connected system. Native <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>GST</strong>, <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>TDS</strong> and <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>payroll</strong>, built for Indian business from day one.
               </p>
 
               {/* Seven-tools-replaced strip — the all-in-one thesis, made concrete */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '36px' }}>
+              <div className="lp-in lp-in-4" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '36px' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500 }}>Replaces</span>
                 {['Desktop accounting', 'Payroll app', 'WhatsApp billing', 'CRM', 'Inventory tool', 'Excel sheets', 'BI tool'].map(tool => (
                   <span key={tool} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', padding: '4px 10px', borderRadius: '7px', background: 'var(--bg-card)', border: '1px solid var(--border)', textDecoration: 'line-through', textDecorationColor: 'var(--gold)', textDecorationThickness: '1.5px' }}>
@@ -136,7 +160,7 @@ export default function LandingPageContent() {
                   <ArrowRight size={12} aria-hidden /> FINVOSMART
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '44px' }}>
+              <div className="lp-in lp-in-4" style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '18px' }}>
                 <Link href="/register" className="lp-lift" style={{ ...S.btn(), background: 'var(--btn-primary-bg)', color: 'var(--text-on-gold)', boxShadow: 'var(--btn-primary-shadow)' }}>
                   Start Free Trial <ArrowRight size={16} aria-hidden />
                 </Link>
@@ -144,7 +168,10 @@ export default function LandingPageContent() {
                   <Play size={15} aria-hidden /> Book a Demo
                 </Link>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+              <p className="lp-in lp-in-5" style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '34px' }}>
+                Rather talk first? <a href="#callback" className="text-link">Ask for a call back</a> — in English or Hindi.
+              </p>
+              <div className="lp-in lp-in-5" style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
                 {['No credit card', '14-day free trial', 'We import your data free'].map(t => (
                   <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
                     <Check size={14} style={{ color: 'var(--ok-text)' }} aria-hidden /> {t}
@@ -154,7 +181,7 @@ export default function LandingPageContent() {
             </div>
 
             {/* Right — dashboard mockup (decorative) */}
-            <div className="hero-mockup" style={{ position: 'relative' }} aria-hidden="true">
+            <div className="hero-mockup lp-in lp-in-3" style={{ position: 'relative' }} aria-hidden="true">
               {/* Floating badges */}
               <div style={{ position: 'absolute', top: '-18px', left: '-24px', zIndex: 3, background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: '12px', padding: '10px 14px', fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)', animation: 'floaty 3.5s ease-in-out infinite' }}>
                 <span style={{ width: '7px', height: '7px', background: '#22C55E', borderRadius: '50%', display: 'inline-block', marginRight: '7px' }} />GSTR-2B checked
@@ -165,6 +192,9 @@ export default function LandingPageContent() {
               <div style={{ position: 'absolute', bottom: '14px', left: '-22px', zIndex: 3, background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: '12px', padding: '10px 14px', fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)', animation: 'floaty 3.5s ease-in-out infinite', animationDelay: '1.6s' }}>
                 <CheckCircle size={13} style={{ color: '#60A5FA', display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />GSTR-1 ready to upload
               </div>
+              <div style={{ position: 'absolute', bottom: '-22px', right: '8%', zIndex: 3, background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: '12px', padding: '10px 14px', fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)', animation: 'floaty 3.5s ease-in-out infinite', animationDelay: '2.2s' }}>
+                <Magnet size={13} style={{ color: '#0EA5E9', display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />New lead from IndiaMART
+              </div>
 
               {/* Browser frame */}
               <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: '16px', overflow: 'hidden', boxShadow: 'var(--shadow-lg)', position: 'relative', zIndex: 2 }}>
@@ -174,6 +204,7 @@ export default function LandingPageContent() {
                     <Shield size={10} style={{ color: '#22C55E', marginRight: '6px' }} />
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'Geist Mono, monospace' }}>finvosmart.com/dashboard</span>
                   </div>
+                  <span style={{ fontSize: '9px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--gold)', border: '1px solid var(--gold)', borderRadius: '100px', padding: '1px 7px' }}>Sample screen</span>
                 </div>
                 <div style={{ padding: '18px' }}>
                   {/* KPI grid */}
@@ -234,22 +265,27 @@ export default function LandingPageContent() {
       <section style={{ padding: '44px 0', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}>
         <div style={S.container()}>
           <p style={{ textAlign: 'center', fontSize: '12px', fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '26px' }}>Works with the tools you already use</p>
-          <ul style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '14px', listStyle: 'none' }}>
-            {[
-              { name: 'Razorpay', icon: <CreditCard size={16} aria-hidden /> },
-              { name: 'WhatsApp', icon: <MessageCircle size={16} aria-hidden /> },
-              { name: 'GST portal (file upload)', icon: <Shield size={16} aria-hidden /> },
-              { name: 'UPI', icon: <Zap size={16} aria-hidden /> },
-              { name: 'Any bank statement', icon: <Building2 size={16} aria-hidden /> },
-              { name: 'Your current software (via Excel)', icon: <RefreshCw size={16} aria-hidden /> },
-              { name: 'Excel / CSV', icon: <FileText size={16} aria-hidden /> },
-              { name: 'Open API', icon: <Globe size={16} aria-hidden /> },
-            ].map(t => (
-              <li key={t.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '100px', background: 'var(--bg-card)', border: '1px solid var(--border)', fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                <span style={{ color: 'var(--gold)', display: 'inline-flex' }}>{t.icon}</span>{t.name}
-              </li>
-            ))}
-          </ul>
+          <div className="lp-marquee">
+            <ul>
+              {[...INTEGRATIONS, ...INTEGRATIONS].map((t, i) => (
+                <li key={`${t.name}-${i}`} aria-hidden={i >= INTEGRATIONS.length || undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '100px', background: 'var(--bg-card)', border: '1px solid var(--border)', fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                  <span style={{ color: 'var(--gold)', display: 'inline-flex' }}>{t.icon}</span>{t.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ PRODUCT TOUR ═════════════════════════════════════════════════════ */}
+      <section style={{ ...S.section({ padding: '96px 0' }), background: 'var(--bg-base)' }} id="tour">
+        <div style={S.container()}>
+          <div className="reveal" style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto 40px' }}>
+            <span style={S.eyebrow()}>See it work</span>
+            <h2 style={S.h2()}>A quick tour of the screens you&apos;ll use every day</h2>
+            <p style={{ ...S.sub(), margin: '0 auto' }}>Pick one. The numbered points show what to notice — the figures on the screens are examples.</p>
+          </div>
+          <ProductTour />
         </div>
       </section>
 
@@ -294,6 +330,33 @@ export default function LandingPageContent() {
                 <div style={{ color: m.color, display: 'flex', justifyContent: 'center', marginBottom: '10px' }} aria-hidden="true">{m.icon}</div>
                 <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' }}>{m.label}</div>
               </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ LEADS: CAPTURE, BOARD, TASKS ═════════════════════════════════════ */}
+      <section style={{ ...S.section(), background: 'var(--bg-surface)' }} id="leads">
+        <div style={S.container()}>
+          <div className="reveal" style={{ textAlign: 'center', maxWidth: '760px', margin: '0 auto 34px' }}>
+            <span style={S.eyebrow()}>Leads & follow-ups</span>
+            <h2 style={S.h2()}>Every enquiry lands on one board — by itself</h2>
+            <p style={{ ...S.sub(), margin: '0 auto' }}>Connect where your enquiries come from once. Each becomes a lead with its source, given to the right person — and someone who asks again is added to their open lead, not entered twice.</p>
+          </div>
+          <div className="lc-sources reveal" aria-label="Where leads come in from">
+            {LEAD_SOURCES.map(src => <span key={src} className="lc-src"><i aria-hidden />{src}</span>)}
+          </div>
+          <div className="lc-flow lp-stagger">
+            {[
+              { icon: <Magnet size={22} aria-hidden />, color: '#0EA5E9', title: 'Captured, not copied', text: 'A form for your website with a link and a QR code to print; IndiaMART and JustDial enquiries; Google, Facebook and Instagram lead ads; WhatsApp messages and forwarded emails. Spam stays out; you see everything that came in.' },
+              { icon: <KanbanSquare size={22} aria-hidden />, color: '#7C3AED', title: 'Your pipeline, your stages', text: 'Drag a lead from Enquiry to Site visit to Quote sent — named your way. Each lead keeps its calls, notes and stage changes; a lost one keeps why, so you see what to fix.' },
+              { icon: <ListChecks size={22} aria-hidden />, color: '#16A34A', title: 'Follow-ups that happen', text: 'Give a task to someone on the lead, the customer or the project; they’re told, and reminded the morning it’s due. The team’s board shows what’s to do, doing and done.' },
+            ].map(c => (
+              <div key={c.title} className="lp-card" style={{ ...S.card({ padding: '26px' }), ...accent(c.color) }}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-surface)', color: c.color, marginBottom: '14px' }}>{c.icon}</div>
+                <h3 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>{c.title}</h3>
+                <p style={{ fontSize: '14.5px', color: 'var(--text-secondary)', lineHeight: 1.65 }}>{c.text}</p>
+              </div>
             ))}
           </div>
         </div>
@@ -361,7 +424,7 @@ export default function LandingPageContent() {
               { icon: <CheckCircle size={22} />,   color: '#16A34A', title: 'GST returns', desc: 'GSTR-1 and GSTR-3B worked out from your books, as files ready to upload on the GST portal.' },
               { icon: <LineChart size={22} />, color: '#8B5CF6', title: '13-week cash-flow forecast', desc: 'Week by week from your books — invoices as late as each customer usually pays, bills, salaries and taxes — with the week cash would run short.' },
               { icon: <Camera size={22} />, color: '#F59E0B', title: 'Supplier invoices read for you', desc: 'Upload the supplier’s PDF or a photo while recording a bill: number, date, supplier, GST and total are filled in to check.' },
-              { icon: <Sparkles size={22} />, color: '#E9C46A', wide: true, title: 'Ask Finvosmart — the AI assistant', desc: 'Ask how to do anything, in English, Hindi or Hinglish, and get the steps with a link to the page. Once your admin allows it, it answers from your own books too — who owes you the most, what is overdue, cash for the next 13 weeks — and never shows anyone more than their role allows. It only reads.' },
+              { icon: <Sparkles size={22} />, color: '#E9C46A', wide: true, title: 'AI Copilot — ask your business anything', desc: 'Ask how to do anything, in English, Hindi or Hinglish — typed or spoken — and get the steps with a link to the page. Once your admin allows it, it answers from your own books too — who owes you more than ₹50,000, profit and loss against last month, your GST for the month, who is absent today, stock to reorder — and never shows anyone more than their role allows. It can prepare a quotation, a lead or payment reminders for you; nothing is saved until you confirm.' },
             ].map(f => (
               <div key={f.title} className="lp-card reveal" style={{ ...S.card({ background: 'var(--bg-card)' }), ...accent(f.color), ...('wide' in f ? { gridColumn: '1 / -1' } : {}) }}>
                 <div style={{ width: '48px', height: '48px', borderRadius: '13px', background: f.color + '18', color: f.color, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '18px' }} aria-hidden="true">{f.icon}</div>
@@ -370,6 +433,18 @@ export default function LandingPageContent() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ═══ SAVINGS CALCULATOR ═══════════════════════════════════════════════ */}
+      <section style={{ ...S.section({ padding: '96px 0' }), background: 'var(--bg-surface)' }} id="savings">
+        <div style={S.container()}>
+          <div className="reveal" style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto 40px' }}>
+            <span style={S.eyebrow()}><Calculator size={13} aria-hidden /> Your numbers</span>
+            <h2 style={S.h2()}>What would one platform save you?</h2>
+            <p style={{ ...S.sub(), margin: '0 auto' }}>Tick the tools you pay for, say what they cost and how long your team spends typing the same thing twice. Nothing is sent anywhere — it&apos;s worked out on this page.</p>
+          </div>
+          <SavingsCalculator />
         </div>
       </section>
 
@@ -559,6 +634,9 @@ export default function LandingPageContent() {
                 <Link href="/contact" className="lp-lift" style={{ ...S.btn(), background: 'rgba(255,255,255,0.15)', color: 'var(--text-on-gold)', border: '1px solid rgba(255,255,255,0.45)' }}>
                   Talk to Sales
                 </Link>
+              </div>
+              <div id="callback" style={{ maxWidth: '640px', margin: '36px auto 0', scrollMarginTop: '96px' }}>
+                <CallbackForm />
               </div>
             </div>
           </div>

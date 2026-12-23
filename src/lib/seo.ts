@@ -165,11 +165,11 @@ export const PAGES: Record<PageKey, PageSeo> = {
  * when the content does — not on every deploy. Privacy and terms must equal LEGAL_VERSION.
  */
 export const CONTENT_UPDATED: Record<PageKey, string> = {
-  home: '2026-12-15', features: '2026-12-15', pricing: '2026-12-14', customPlan: '2026-12-14',
+  home: '2026-12-22', features: '2026-12-22', pricing: '2026-12-22', customPlan: '2026-12-22',
   about: '2026-11-21', contact: '2026-12-14', login: '2026-10-21', register: '2026-12-14',
-  privacy: '2026-12-08', terms: '2026-12-08',   // must equal LEGAL_VERSION (validated)
+  privacy: '2026-12-22', terms: '2026-12-22',   // must equal LEGAL_VERSION (validated)
   gstBilling: '2026-12-14', eInvoicing: '2026-12-08', gstCalculator: '2026-10-21',
-  switchToCloud: '2026-12-14', developers: '2026-12-14', gstinChecker: '2026-10-21',
+  switchToCloud: '2026-12-14', developers: '2026-12-22', gstinChecker: '2026-10-21',
   gstInvoiceFormat: '2026-10-21', accountingSoftware: '2026-12-14', payrollSoftware: '2026-12-14',
   hrmsSoftware: '2026-12-14', freeTools: '2026-12-08', gstDueDates: '2026-10-21', hindiHome: '2026-12-14',
   posBilling: '2026-12-14', onlineStore: '2026-12-14', inventorySoftware: '2026-12-14', purchaseSoftware: '2026-12-14', warrantySoftware: '2026-12-14', erpSoftware: '2026-12-14',
@@ -193,7 +193,8 @@ export const HOME_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   { q: "Can I migrate from my existing software?", a: "Yes, and our team does it for you, free, on every plan: send us your customers, suppliers, items, employees, opening balances and unpaid invoices and bills — as Excel sheets or what your current software exports — and we import them. Or import them yourself from Excel: every file is checked and previewed before anything is saved." },
   { q: "Do you support multiple branches and GSTINs?", a: "Branches, yes — Growth and Enterprise plans support as many branches and departments as you need. Each company in FINVOSMART files under one GSTIN, so a business registered in several states sets up each GSTIN as its own company." },
   { q: "What kind of support do I get?", a: "Every plan, the free trial too, includes support on WhatsApp and email in working hours, in English and Hindi; a free setup call with our team, booked for the day and time that suit you (the earliest is the next working day); and the free import of your data. Growth gets priority support; Enterprise gets a dedicated account manager with an SLA." },
-  { q: "Does Finvosmart have an AI assistant?", a: "Yes — “Ask Finvosmart”, on every plan. In the app it explains how to do things, step by step with a link to the page, in English, Hindi or Hinglish. Once a company admin allows it, it also answers from the company's own figures — overdue invoices, bills to pay, cash for the next 13 weeks, sales for a period, an item's stock, the next document number — and never shows anyone more than their role allows. It only reads, and Finvosmart keeps no conversation unless you email one to support. Most answers are worked out on Finvosmart's own servers, without sending your question anywhere." },
+  { q: "Can enquiries from IndiaMART, JustDial and my ads come in by themselves?", a: "Yes, on every plan. Connect each source once in CRM → Lead sources: a form for your website (with a link and a QR code to print), IndiaMART (pulled every ten minutes with your CRM key, or pushed), JustDial, Google Ads lead forms, Facebook and Instagram lead ads (your page connected once), your WhatsApp Business number, enquiries you forward by email, an Excel import, or any other tool through the API. Each enquiry lands on your pipeline board with its source and goes to the person you choose, or to your team in turn; someone who asks again is added to their open lead, not entered twice." },
+  { q: "Does Finvosmart have an AI assistant?", a: "Yes — “Ask Finvosmart” and the AI Copilot, on every plan. In the app it explains how to do things, step by step with a link to the page, in English, Hindi or Hinglish — typed or spoken. Once a company admin allows it, it also answers from the company's own figures — what customers owe, bills to pay, cash for the next 13 weeks, sales, profit and loss, the month's GST, stock to reorder, attendance and leave, leads, deliveries and projects — and never shows anyone more than their role and plan allow; each morning it sums up the day from your records. It can prepare a customer, a lead, a draft quotation or invoice, a purchase order or payment reminders for you to check — nothing is saved until you press Confirm. Most answers are worked out on Finvosmart's own servers, without sending your question anywhere." },
 ]
 
 /** What Finvosmart does, in a line each: the software's schema.org featureList, and the facts given to AI assistants (llms-full.txt). */
@@ -208,7 +209,9 @@ export const FEATURES = [
   'Payroll under the labour codes: PF, ESI, professional tax, TDS on salary and payslips',
   'HRMS: attendance register, leave, recruitment and performance reviews',
   'Bank statement matching and statements of account',
-  'CRM and sales pipeline, with quotations that become invoices',
+  'CRM with a drag-and-drop sales pipeline in your own stages, and quotations that become invoices',
+  'Lead capture: a website form with link and QR code, IndiaMART, JustDial, Google Ads and Facebook/Instagram lead ads, WhatsApp, forwarded emails, Excel and an API — repeat enquiries added to the open lead',
+  'Team tasks on a board, on leads, customers, projects and documents, with morning reminders',
   'Inventory that moves with invoices and supplier bills, kept by godown with transfers and stock counts; purchase orders',
   'Purchase store: gate entry, goods receipts (GRN) with quality inspection, returns to suppliers, and supplier bills matched to the order and receipt — held for payment when they don’t match',
   'Warranty claims from customers, passed on to the supplier the goods came from, with challans and credit notes',

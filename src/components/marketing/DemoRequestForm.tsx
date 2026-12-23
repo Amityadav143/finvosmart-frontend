@@ -15,9 +15,11 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react'
 import { PLANS } from '@/lib/seo'
 import { usePlatformInfo } from '@/lib/platformInfo'
 import { attributionForRequest } from '@/lib/attribution'
+import { callDays } from './CallbackForm'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'
 const SIZES = ['1–10 employees', '11–50 employees', '51–200 employees', '200+ employees']
+const DEMO_TIMES: Record<string, string> = { MORNING: 'Morning, 10 am – 1 pm', AFTERNOON: 'Afternoon, 1 – 4 pm', EVENING: 'Evening, 4 – 7 pm' }
 
 const inp: React.CSSProperties = { width: '100%', padding: '11px 14px', borderRadius: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)', fontSize: '14px', fontFamily: 'inherit', outline: 'none' }
 const lbl: React.CSSProperties = { display: 'block', fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '7px', fontWeight: 600 }
@@ -31,7 +33,10 @@ type Status = { kind: 'idle' | 'sending' | 'sent' } | { kind: 'error'; message: 
  * server can't be reached, the visitor gets a ready-written email instead.
  */
 export function DemoRequestForm() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', company: '', companySize: '', plan: 'Growth', message: '', website: '' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', company: '', companySize: '', plan: 'Growth', message: '', website: '',
+    day: '', time: 'MORNING', language: 'EN' })
+  // a demo can be booked from the next working day (the same days a setup call can be)
+  const demoDays = callDays().filter(d => d.label !== 'Today').slice(0, 10)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   // the sales email of the platform console (where demo requests go), for the ready-written email
   const platform = usePlatformInfo()
@@ -51,7 +56,8 @@ export function DemoRequestForm() {
     try {
       const res = await fetch(`${API_URL}/public/demo-requests`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, page: window.location.pathname, attribution: attributionForRequest() }),
+        body: JSON.stringify({ ...form, day: form.day || null, time: form.day ? form.time : null, language: form.day ? form.language : null,
+          page: window.location.pathname, attribution: attributionForRequest() }),
       })
       const data = await res.json().catch(() => null)
       if (res.ok && data?.success !== false) { setStatus({ kind: 'sent' }); return }
@@ -67,7 +73,9 @@ export function DemoRequestForm() {
         <CheckCircle2 size={48} style={{ color: 'var(--ok-text)', marginBottom: '16px' }} aria-hidden />
         <h2 style={{ fontFamily: "'Instrument Serif', serif", fontWeight: 400, fontSize: '26px', color: 'var(--text-primary)', marginBottom: '10px' }}>Thank you — we have your request</h2>
         <p style={{ fontSize: '15px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-          We&apos;ll reply to <strong style={{ color: 'var(--text-primary)' }}>{form.email}</strong> within 4 business hours to set up your demo.
+          {form.day
+            ? <>You asked for <strong style={{ color: 'var(--text-primary)' }}>{demoDays.find(d => d.value === form.day)?.label ?? form.day}, {DEMO_TIMES[form.time]?.toLowerCase()}</strong> — we&apos;ll confirm it by email to <strong style={{ color: 'var(--text-primary)' }}>{form.email}</strong>.</>
+            : <>We&apos;ll reply to <strong style={{ color: 'var(--text-primary)' }}>{form.email}</strong> within 4 business hours to set up your demo.</>}
         </p>
       </div>
     )
@@ -110,6 +118,24 @@ export function DemoRequestForm() {
               <option value="Not sure yet">Not sure yet</option>
             </select></div>
         </div>
+        <fieldset style={{ border: '1px solid var(--border)', borderRadius: '10px', padding: '12px 14px 14px', marginBottom: '14px' }} data-testid="demo-slot">
+          <legend style={{ ...lbl, padding: '0 6px', marginBottom: 0 }}>Pick a time for the demo (optional)</legend>
+          <div className="auto-grid-2" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 0.8fr', gap: '10px' }}>
+            <div><label htmlFor="dr-day" style={lbl}>Day</label>
+              <select id="dr-day" style={inp} value={form.day} onChange={set('day')}>
+                <option value="">We&apos;ll agree a time by email</option>
+                {demoDays.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+              </select></div>
+            <div><label htmlFor="dr-time" style={lbl}>Time</label>
+              <select id="dr-time" style={inp} value={form.time} onChange={set('time')} disabled={!form.day}>
+                {Object.entries(DEMO_TIMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select></div>
+            <div><label htmlFor="dr-lang" style={lbl}>Language</label>
+              <select id="dr-lang" style={inp} value={form.language} onChange={set('language')} disabled={!form.day}>
+                <option value="EN">English</option><option value="HI">Hindi</option>
+              </select></div>
+          </div>
+        </fieldset>
         <div style={{ marginBottom: '20px' }}>
           <label htmlFor="dr-message" style={lbl}>What would you like to see?</label>
           <textarea id="dr-message" style={{ ...inp, resize: 'vertical' }} rows={3} value={form.message} onChange={set('message')} maxLength={2000}

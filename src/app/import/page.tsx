@@ -17,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
   AlertOctagon, AlertTriangle, ArrowLeft, Building2, CheckCircle2, ChevronDown, ChevronRight, Download, FileSpreadsheet,
-  FileUp, Info, Lock, MinusCircle, Package, Receipt, Scale, Truck, UserCheck, Users,
+  FileUp, Info, Lock, Magnet, MinusCircle, Package, Receipt, Scale, Truck, UserCheck, Users,
 } from 'lucide-react'
 import { importsApi } from '@/lib/api/imports'
 import { errText } from '@/lib/purchases'
@@ -37,6 +37,7 @@ const GROUPS: { title: string; note?: string; cards: Card[] }[] = [
       { kind: 'suppliers', icon: Truck, blurb: 'With bank details, MSME (Udyam) status and TDS type.', after: { href: '/procurement/vendors', label: 'Open suppliers' } },
       { kind: 'items', icon: Package, blurb: 'Codes, HSN/SAC, GST rates, prices and the stock you hold today.', after: { href: '/inventory/items', label: 'Open inventory' } },
       { kind: 'employees', icon: Users, blurb: 'Joining dates, departments, PAN, bank and ESI details.', after: { href: '/hrms/employees', label: 'Open employees' } },
+      { kind: 'leads', icon: Magnet, blurb: 'Enquiries from a sheet or an old CRM — someone already on your board is left out.', after: { href: '/crm/leads', label: 'Open the pipeline' } },
     ],
   },
   {

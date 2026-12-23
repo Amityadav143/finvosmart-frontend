@@ -137,6 +137,8 @@ const PERMISSION_GROUPS = [
     { key:'ESIGN_USE',           label:'Use eSign' },
     { key:'AUTOMATIONS_VIEW',    label:'View Automations' },
     { key:'AUTOMATIONS_MANAGE',  label:'Manage Automations' },
+    { key:'TASKS_VIEW',          label:"See the whole team's tasks" },
+    { key:'TASKS_MANAGE',        label:'Manage tasks (give them to others, change anyone\'s)' },
     { key:'WHATSAPP_VIEW',       label:'View WhatsApp Hub' },
     { key:'WHATSAPP_SEND',       label:'Send via WhatsApp' },
   ]},

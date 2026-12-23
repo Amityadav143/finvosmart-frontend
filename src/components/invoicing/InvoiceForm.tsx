@@ -93,6 +93,9 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   const router = useRouter()
   const qc = useQueryClient()
   const editing = !!invoice
+  // an issued document being changed (22 December 2026): its kind, number and financial year stay; the reason is kept with it
+  const issuedEdit = editing && invoice!.status !== 'DRAFT'
+  const [editReason, setEditReason] = useState('')
   // a line's item typed but not in the item list: saved to it from the line (who may add items)
   const canAddItems = useCanAddItems()
 
@@ -305,14 +308,19 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
           reference: rx.reference?.trim() || null, date: rx.date || null,
         } : null,
       }
-      const saved = editing ? await invoicingApi.update(invoice!.id, body) : await invoicingApi.create(body)
+      const saved = editing
+        ? await invoicingApi.update(invoice!.id, issuedEdit ? { ...body, editReason: editReason.trim() || undefined } : body)
+        : await invoicingApi.create(body)
       return { saved, then }
     },
     onSuccess: ({ saved, then }) => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['inv-stats'] })
       qc.setQueryData(['invoice', saved.id], saved)
-      toast.success(editing ? 'Draft updated' : `Draft ${saved.invoiceNumber} saved`)
+      qc.invalidateQueries({ queryKey: ['invoice', saved.id] })
+      toast.success(issuedEdit ? `Changes to ${saved.invoiceNumber} saved` : editing ? 'Draft updated' : `Draft ${saved.invoiceNumber} saved`)
+      // what followed from changing an issued document: the books, stock, its status, the copy the customer has…
+      if (issuedEdit && saved.editNotes?.length) toast(saved.editNotes.join('\n'), { duration: 9000, icon: 'ℹ️' })
       router.push(`/invoicing/${saved.id}${then === 'send' ? '?send=1' : ''}`)
     },
     onError: (e: any) => toast.error(apiError(e, 'The invoice could not be saved')),
@@ -328,6 +336,8 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
   if (customer?.id && !shipSame && addressEmpty(shipTo)) problems.push('Enter the shipping address, or tick “Same as billing address”')
   if (!shipSame && shipTo.gstin?.trim() && !checkGstin(shipTo.gstin).valid) problems.push("The receiver's GSTIN isn't valid")
   if (dated && due && date && due < date) problems.push(validity ? "“Valid until” can't be before the date" : "The due date can't be before the invoice date")
+  if (issuedEdit && invoice!.financialYear && fy && fy !== invoice!.financialYear)
+    problems.push(`An issued document stays in financial year ${invoice!.financialYear} — date it within that year`)
   // an expired batch can't be billed (the server refuses it too)
   lines.forEach((l, i) => {
     if (type !== 'TAX_INVOICE' || !l.itemId || !l.batchId || !String(l.description).trim()) return
@@ -351,7 +361,13 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
               {Object.entries(DOC_LABEL).filter(([k]) => k !== 'OPENING_BALANCE').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
-          {editing ? (
+          {issuedEdit ? (
+            <div>
+              <label className="label" htmlFor="inv-number">Number</label>
+              <input id="inv-number" className="input h-10 font-mono" value={invoice!.invoiceNumber} readOnly disabled aria-describedby="inv-number-hint" />
+              <p id="inv-number-hint" className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>To change it, use “Change number” on the document.</p>
+            </div>
+          ) : editing ? (
             <div>
               <label className="label" htmlFor="inv-number">Number</label>
               <input id="inv-number" className="input h-10 font-mono" maxLength={30} value={number} placeholder={invoice!.invoiceNumber}
@@ -614,6 +630,14 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
         <Notice tone="amber">Your company has no GSTIN yet. You can save this draft, but add your GSTIN in <Link href="/settings/company" className="underline">Settings → Company</Link> before issuing invoices that charge GST.</Notice>
       )}
 
+      {issuedEdit && (
+        <div className="card space-y-2" data-testid="issued-edit-reason">
+          <label className="label" htmlFor="edit-reason">Why is it being changed? <span style={{ color: 'var(--text-muted)' }}>(optional — kept with the change)</span></label>
+          <input id="edit-reason" className="input h-10" maxLength={300} value={editReason} onChange={e => setEditReason(e.target.value)}
+            placeholder="e.g. Customer asked for 12 bags instead of 10" />
+        </div>
+      )}
+
       {/* ── Actions ───────────────────────────────────────────────────── */}
       <div className="sticky bottom-0 z-20 -mx-5 md:-mx-6 -mb-5 md:-mb-6 px-5 md:px-6 py-3 flex items-center justify-between gap-3 flex-wrap"
         style={{ background: 'var(--bg-elevated)', borderTop: '1px solid var(--border)' }}>
@@ -622,10 +646,13 @@ export function InvoiceForm({ invoice, defaultType = 'TAX_INVOICE', defaultCusto
         </p>
         <div className="flex items-center gap-2">
           <button className="btn-secondary h-10" onClick={() => router.back()}>Cancel</button>
-          <button className="btn-secondary h-10" onClick={() => save.mutate('view')} disabled={problems.length !== 0 || save.isPending}>
-            {save.isPending ? 'Saving…' : editing ? 'Save draft' : 'Save as draft'}
+          <button className={issuedEdit ? 'btn-primary h-10' : 'btn-secondary h-10'} onClick={() => save.mutate('view')} disabled={problems.length !== 0 || save.isPending}
+            data-testid="inv-save">
+            {save.isPending ? 'Saving…' : issuedEdit ? 'Save changes' : editing ? 'Save draft' : 'Save as draft'}
           </button>
-          <button className="btn-primary h-10" onClick={() => save.mutate('send')} disabled={problems.length !== 0 || !!sendProblem || save.isPending}>Save and send</button>
+          <button className={issuedEdit ? 'btn-secondary h-10' : 'btn-primary h-10'} onClick={() => save.mutate('send')} disabled={problems.length !== 0 || !!sendProblem || save.isPending}>
+            {issuedEdit ? 'Save and send again' : 'Save and send'}
+          </button>
         </div>
       </div>
     </div>

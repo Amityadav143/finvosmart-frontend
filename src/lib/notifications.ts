@@ -8,10 +8,7 @@
  * Unauthorized copying, distribution, modification, or use of this file,
  * via any medium, is strictly prohibited without prior written permission.
  */
-import {
-  AlertTriangle, BadgeCheck, CalendarClock, CalendarDays, ClipboardCheck, FileCheck2, Info, IndianRupee, PackageCheck, PackageMinus, Wallet, ShieldPlus,
-  type LucideIcon, ShieldAlert, Timer, FileSignature, Repeat, Receipt,
-} from 'lucide-react'
+import { AlertTriangle, BadgeCheck, CalendarClock, CalendarDays, ClipboardCheck, FileCheck2, Info, IndianRupee, PackageCheck, PackageMinus, Wallet, ShieldPlus, type LucideIcon, ShieldAlert, Timer, FileSignature, Repeat, Receipt, Workflow, Magnet, ListChecks } from 'lucide-react'
 
 /** How each kind of notification looks — the bell and the notifications page share this. */
 export const NOTIFICATION_TYPES: Record<string, { label: string; color: string; bg: string; icon: LucideIcon }> = {
@@ -36,6 +33,10 @@ export const NOTIFICATION_TYPES: Record<string, { label: string; color: string; 
   SALES:     { label: 'Sales',         color: '#15803D', bg: 'rgba(22,163,74,0.12)',   icon: BadgeCheck },
   // bank details changed — how payment fraud starts (ChangeAlerts on the server)
   SECURITY:  { label: 'Security',      color: '#B91C1C', bg: 'rgba(220,38,38,0.12)',   icon: ShieldAlert },
+  // what a person's automations tell them, and one paused (AutomationService, 22 December 2026)
+  AUTOMATION: { label: 'Automations',  color: '#6D28D9', bg: 'rgba(124,58,237,0.12)', icon: Workflow },
+  LEAD:       { label: 'Leads',        color: '#0369A1', bg: 'rgba(14,165,233,0.12)', icon: Magnet },
+  TASK:       { label: 'Tasks',        color: '#047857', bg: 'rgba(16,185,129,0.12)', icon: ListChecks },
   SYSTEM:    { label: 'System',        color: '#4B5563', bg: 'rgba(107,114,128,0.12)', icon: Info },
 }
 

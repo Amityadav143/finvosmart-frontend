@@ -136,8 +136,9 @@ const nextConfig = {
           // pop-ups (Google sign-in, Razorpay's checkout) may still answer the page that opened them; nothing else may
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
           { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
-          // the camera only for our own pages: scanning barcodes at the counter and in the stock scanner; the rest off
-          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), usb=(), serial=(), hid=(), midi=(), display-capture=(), browsing-topics=()' },
+          // the camera and the microphone only for our own pages: scanning barcodes at the counter and in the stock scanner, and
+          // speaking a question to the AI Copilot (17 December 2026); the rest off
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), usb=(), serial=(), hid=(), midi=(), display-capture=(), browsing-topics=()' },
         ],
       },
       {

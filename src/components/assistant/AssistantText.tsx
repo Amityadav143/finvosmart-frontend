@@ -16,8 +16,8 @@ import { ExternalLink } from 'lucide-react'
 import { linkTarget } from '@/lib/assistant'
 
 /**
- * An answer of the assistant, written with a little Markdown — paragraphs, numbered and bulleted lists, **bold** and
- * [links](/path) — turned into elements, never into HTML: whatever the text says is shown as text. A link to a page
+ * An answer of the assistant, written with a little Markdown — paragraphs, numbered and bulleted lists, small tables,
+ * **bold** and [links](/path) — turned into elements, never into HTML: whatever the text says is shown as text. A link to a page
  * of this site opens it; one to an official government site (the GST portal, income tax, PF, ESI…) opens that site
  * apart, marked as such; anything else (another website, a script) stays plain words.
  */
@@ -34,6 +34,17 @@ export function AssistantText({ text, onLink }: { text: string; onLink?: () => v
           const start = parseInt(r.lines[0].trim(), 10) || 1
           return <ol key={key} className="asst-list" start={start}>{r.lines.map((l, i) => <li key={i}>{inline(l.replace(NUMBERED, ''), onLink)}</li>)}</ol>
         }
+        if (r.kind === 'table') {
+          const t = table(r.lines)
+          return (
+            <div key={key} className="asst-table-wrap" role="region" aria-label="A table" tabIndex={0}>
+              <table className="asst-table">
+                {t.head && <thead><tr>{t.head.map((c, i) => <th key={i} scope="col">{inline(c, onLink)}</th>)}</tr></thead>}
+                <tbody>{t.body.map((row, ri2) => <tr key={ri2}>{row.map((c, i) => <td key={i}>{inline(c, onLink)}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          )
+        }
         return (
           <p key={key}>
             {r.lines.map((l, i) => <Fragment key={i}>{i > 0 && <br />}{inline(l.replace(/^#{1,6}\s+/, ''), onLink)}</Fragment>)}
@@ -47,12 +58,23 @@ export function AssistantText({ text, onLink }: { text: string; onLink?: () => v
 /** **bold** and [label](href) within a line. */
 const BULLET = /^\s*[-*•]\s+/
 const NUMBERED = /^\s*\d{1,2}[.)]\s+/
+const ROW = /^\s*\|.*\|\s*$/
+const RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
 
-/** The lines of a paragraph in runs: a bulleted list, a numbered list, or lines of text ("To do it:" then the steps). */
-function runs(lines: string[]): { kind: 'ul' | 'ol' | 'p'; lines: string[] }[] {
-  const out: { kind: 'ul' | 'ol' | 'p'; lines: string[] }[] = []
+/** A Markdown table's lines: its header (when a rule follows it) and its rows — at most 8 columns and 30 rows. */
+export function table(lines: string[]): { head: string[] | null; body: string[][] } {
+  const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim()).slice(0, 8)
+  const ruled = lines.length > 1 && RULE.test(lines[1])
+  const head = ruled ? cells(lines[0]) : null
+  const body = lines.slice(ruled ? 2 : 0).filter(l => !RULE.test(l)).slice(0, 30).map(cells)
+  return { head, body }
+}
+
+/** The lines of a paragraph in runs: a bulleted list, a numbered list, a table, or lines of text ("To do it:" then the steps). */
+function runs(lines: string[]): { kind: 'ul' | 'ol' | 'p' | 'table'; lines: string[] }[] {
+  const out: { kind: 'ul' | 'ol' | 'p' | 'table'; lines: string[] }[] = []
   for (const l of lines) {
-    const kind = BULLET.test(l) ? 'ul' : NUMBERED.test(l) ? 'ol' : 'p'
+    const kind = ROW.test(l) ? 'table' : BULLET.test(l) ? 'ul' : NUMBERED.test(l) ? 'ol' : 'p'
     const last = out[out.length - 1]
     if (last && last.kind === kind) last.lines.push(l)
     else out.push({ kind, lines: [l] })

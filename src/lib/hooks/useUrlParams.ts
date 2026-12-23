@@ -12,7 +12,8 @@
 import { useEffect } from 'react'
 
 /** The parameters other screens use to open a page in a certain state ("?expiry=soon": the batches about to expire, from the dashboard). */
-export const URL_ACTIONS = ['new', 'q', 'open', 'expiry'] as const
+// ask: a question for the AI Copilot, asked as its page opens (from the Automations page's examples)
+export const URL_ACTIONS = ['new', 'q', 'open', 'expiry', 'ask'] as const
 
 const URL_EVENT = 'finvo:url-params'
 

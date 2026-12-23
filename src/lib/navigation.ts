@@ -17,8 +17,7 @@ import {
   Timer, TrendingUp, Truck, UserCheck, Users, Wallet, Webhook, Zap, Activity, Camera, Bell, Lock, Wrench, UserCircle,
   Monitor, ShoppingBag, Store, Warehouse, ListChecks, ClipboardCheck, Settings2, DoorOpen, RotateCcw, CalendarClock, LifeBuoy, Hash,
   FileClock, ReceiptText,
-  type LucideIcon,
-} from 'lucide-react'
+  type LucideIcon, PencilLine, Radio } from 'lucide-react'
 
 /**
  * The app's navigation — the one place every page is named and placed. The menu, the page titles and the trail above
@@ -86,6 +85,8 @@ export const NAV_SECTIONS: NavSection[] = [
     id: 'home', label: 'Home', icon: LayoutDashboard,
     items: [
       { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: 'DASHBOARD_VIEW', keywords: 'home overview' },
+      { href: '/assistant', label: 'AI Copilot', icon: Sparkles, keywords: 'assistant ask AI agents morning briefing voice chat finance GST HR sales CRM purchases projects' },
+      { href: '/tasks', label: 'Tasks', icon: ListChecks, keywords: 'to do kanban board team follow up reminders assign' },
     ],
   },
   {
@@ -101,7 +102,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/warranty',              label: 'Warranty claims',      icon: ShieldPlus,         perm: 'WARRANTY_CLAIMS', keywords: 'warranty guarantee claim RMA faulty defective repair replacement service complaint after-sales supplier recovery' },
       { href: '/subscriptions',         label: 'Recurring invoices',   icon: Repeat,         perm: 'SUBSCRIPTIONS_VIEW', title: 'Recurring invoices' },
       { href: '/client-portal',         label: 'Client portal',        icon: Globe,          perm: 'PORTAL_VIEW' },
-      { href: '/crm/leads',             label: 'Leads',                icon: TrendingUp,     perm: 'CRM_VIEW', title: 'Leads pipeline', keywords: 'CRM pipeline prospects' },
+      { href: '/crm/leads',             label: 'Leads',                icon: TrendingUp,     perm: 'CRM_VIEW', title: 'Leads pipeline', keywords: 'CRM pipeline prospects kanban board stages enquiries' },
+      { href: '/crm/lead-sources',      label: 'Lead sources',         icon: Radio,          perm: 'CRM_ADMIN', module: '/crm/leads', keywords: 'lead capture website form QR code IndiaMART JustDial Facebook Instagram Google Ads WhatsApp email API Zapier Pabbly enquiries' },
       { href: '/whatsapp',              label: 'WhatsApp',             icon: MessageCircle,  perm: 'WHATSAPP_VIEW', keywords: 'messages reminders' },
     ],
   },
@@ -217,15 +219,16 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/settings/roles',        label: 'Roles & permissions', icon: ShieldCheck,   perm: 'SETTINGS_ROLES' },
       { href: '/settings/templates',    label: 'Document templates',  icon: Palette,       perm: 'SETTINGS_VIEW', keywords: 'invoice design logo signature border copies duplicate triplicate' },
       { href: '/settings/numbering',    label: 'Document numbering',  icon: Hash,          perm: 'SETTINGS_VIEW', keywords: 'invoice number series prefix serial sequence starting number purchase order PO number' },
+      { href: '/settings/document-editing', label: 'Editing issued documents', icon: PencilLine, perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'edit issued invoice change after issue revise quotation purchase order who can edit permission allow users lock' },
       { href: '/settings/email',        label: 'Email alerts',        icon: Mail,          perm: 'SETTINGS_COMPANY', keywords: 'reminders notifications' },
-      { href: '/settings/assistant',    label: 'AI assistant',        icon: Sparkles,      perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'chat bot ask help company data Claude' },
+      { href: '/settings/assistant',    label: 'AI assistant',        icon: Sparkles,      perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'chat bot ask help company data AI model Copilot changes to confirm keep conversations' },
       { href: '/settings/industry',     label: 'Industry',            icon: Factory,       perm: 'SETTINGS_VIEW', keywords: 'sector templates menus extra fields' },
       { href: '/settings/subscription', label: 'Plan & billing',      icon: CreditCard,    perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'subscription upgrade trial' },
       { href: '/import',                label: 'Import from Excel',   icon: FileUp,        perm: ['CRM_CREATE', 'PROCUREMENT_CREATE', 'INVENTORY_CREATE', 'FINANCE_CREATE', 'EMPLOYEE_CREATE'], keywords: 'upload customers suppliers items opening balances move from other software' },
       { href: '/setup-help',            label: 'Free setup help',     icon: LifeBuoy,      perm: 'SETTINGS_VIEW', keywords: 'setup call onboarding import my data for me support WhatsApp Hindi help', title: 'Free setup help' },
       { href: '/settings/audit-log',    label: 'Audit log',           icon: History,       perm: 'AUDIT_LOG_VIEW', keywords: 'who changed what' },
       { href: '/webhooks',              label: 'Webhooks',            icon: Webhook,       perm: ['SETTINGS_VIEW', 'SETTINGS_COMPANY'], keywords: 'integrations events' },
-      { href: '/automations',           label: 'Automations',         icon: Wrench,        perm: 'AUTOMATIONS_VIEW' },
+      { href: '/automations',           label: 'Automations',         icon: Wrench,        perm: ['AUTOMATIONS_VIEW', 'AUTOMATIONS_MANAGE'], keywords: 'schedule scheduled payment reminders automatic alerts every day week month morning briefing low stock overdue unusual' },
       { href: '/marketplace',           label: 'Marketplace & API',   icon: Plug,          perm: 'SETTINGS_VIEW' },
     ],
   },

@@ -248,7 +248,7 @@
     {
      "method": "PUT",
      "path": "/api/v1/invoices/{id}",
-     "summary": "Edit a draft",
+     "summary": "Edit a draft — or an issued document, for the people the company allows (Settings → Editing issued documents): ",
      "permissions": [
       "INVOICE_EDIT"
      ],
@@ -370,6 +370,13 @@
      "public": false
     },
     {
+     "method": "GET",
+     "path": "/api/v1/invoices/{id}/revisions",
+     "summary": "The changes made to a document after it was issued: who, when, from the page or the AI Copilot, why and what changed",
+     "permissions": [],
+     "public": false
+    },
+    {
      "method": "POST",
      "path": "/api/v1/invoices/{id}/send",
      "summary": "Send to the customer by email (PDF attached, view-and-pay link) and/or WhatsApp; drafts are issued first",
@@ -445,6 +452,13 @@
    "endpoints": [
     {
      "method": "GET",
+     "path": "/api/v1/crm/board",
+     "summary": "Board",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
      "path": "/api/v1/crm/customers",
      "summary": "Customers",
      "permissions": [],
@@ -475,6 +489,69 @@
       "CRM_EDIT",
       "CRM_ADMIN"
      ],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/crm/lead-sources",
+     "summary": "Page",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/crm/lead-sources",
+     "summary": "Create",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/crm/lead-sources/facebook/connect",
+     "summary": "Facebook url",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/crm/lead-sources/facebook/connect",
+     "summary": "Facebook back",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "PUT",
+     "path": "/api/v1/crm/lead-sources/rotation",
+     "summary": "Rotation",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "PUT",
+     "path": "/api/v1/crm/lead-sources/{id}",
+     "summary": "Update",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "DELETE",
+     "path": "/api/v1/crm/lead-sources/{id}",
+     "summary": "Delete",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/crm/lead-sources/{id}/key",
+     "summary": "New key",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/crm/lead-sources/{id}/log",
+     "summary": "Log",
+     "permissions": [],
      "public": false
     },
     {
@@ -520,11 +597,47 @@
      "public": false
     },
     {
+     "method": "GET",
+     "path": "/api/v1/crm/leads/{id}/activities",
+     "summary": "Activities",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/crm/leads/{id}/activities",
+     "summary": "Log",
+     "permissions": [
+      "CRM_CREATE",
+      "CRM_EDIT",
+      "CRM_ADMIN"
+     ],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/crm/leads/{id}/card",
+     "summary": "Card",
+     "permissions": [],
+     "public": false
+    },
+    {
      "method": "POST",
      "path": "/api/v1/crm/leads/{id}/convert",
      "summary": "Convert lead",
      "permissions": [
       "CRM_CREATE",
+      "CRM_ADMIN"
+     ],
+     "public": false
+    },
+    {
+     "method": "PATCH",
+     "path": "/api/v1/crm/leads/{id}/move",
+     "summary": "Move",
+     "permissions": [
+      "CRM_CREATE",
+      "CRM_EDIT",
       "CRM_ADMIN"
      ],
      "public": false
@@ -538,6 +651,99 @@
       "CRM_EDIT",
       "CRM_ADMIN"
      ],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/crm/stages",
+     "summary": "Stages",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "PUT",
+     "path": "/api/v1/crm/stages",
+     "summary": "Save stages",
+     "permissions": [
+      "CRM_ADMIN"
+     ],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-capture/api",
+     "summary": "Api",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-capture/email",
+     "summary": "Email",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-capture/google/{token}",
+     "summary": "Google",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-capture/indiamart/{token}",
+     "summary": "India mart",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/public/lead-capture/meta",
+     "summary": "Meta verify",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-capture/meta",
+     "summary": "Meta",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/public/lead-capture/whatsapp/{token}",
+     "summary": "Whats app verify",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-capture/whatsapp/{token}",
+     "summary": "Whats app",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/public/lead-forms/{token}",
+     "summary": "Form",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/public/lead-forms/{token}",
+     "summary": "Send",
+     "permissions": [],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/public/lead-forms/{token}/qr",
+     "summary": "Qr",
+     "permissions": [],
      "public": false
     }
    ]
@@ -743,6 +949,16 @@
      "public": false
     },
     {
+     "method": "PUT",
+     "path": "/api/v1/procurement/purchase-orders/{id}",
+     "summary": "Update p o",
+     "permissions": [
+      "PROCUREMENT_CREATE",
+      "PROCUREMENT_EDIT"
+     ],
+     "public": false
+    },
+    {
      "method": "POST",
      "path": "/api/v1/procurement/purchase-orders/{id}/close",
      "summary": "Close p o",
@@ -761,6 +977,13 @@
       "PROCUREMENT_EDIT",
       "PROCUREMENT_APPROVE"
      ],
+     "public": false
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/procurement/purchase-orders/{id}/revisions",
+     "summary": "Po revisions",
+     "permissions": [],
      "public": false
     },
     {

@@ -35,7 +35,8 @@ import { inventoryApi } from '@/lib/api/inventory'
 import { reorderQty } from '@/lib/inventory'
 import { DocumentNumberField } from '@/components/numbering/DocumentNumberField'
 import { numberProblem, PURCHASE_ORDER } from '@/lib/numbering'
-import { Plus, ShoppingCart, CheckCircle, Clock, FileText, Trash2, Hash } from 'lucide-react'
+import { Plus, ShoppingCart, CheckCircle, Clock, FileText, Trash2, Hash, Pencil } from 'lucide-react'
+import { RevisionList } from '@/components/docedit/RevisionList'
 import toast from 'react-hot-toast'
 
 const STATUS_CONFIG: Record<string,[string,string]> = {
@@ -92,7 +93,7 @@ const ACTION: Record<PurchaseOrderStatus, { label: string; done: string }> = {
 /** Orders goods are received against (and those already in — their receipts still show). */
 const RECEIVING: PurchaseOrderStatus[] = ['APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CLOSED']
 
-interface POLine { itemId?: string; description:string; hsnSacCode:string; quantity:string; unit:string; unitPrice:string; gstRate:string }
+interface POLine { id?: string; receivedQty?: number; itemId?: string; description:string; hsnSacCode:string; quantity:string; unit:string; unitPrice:string; gstRate:string }
 const BLANK_LINE: POLine = { description:'', hsnSacCode:'', quantity:'1', unit:'Nos', unitPrice:'', gstRate:'18' }
 /** Orders whose supplier bill can be entered: approved and later, not cancelled. */
 const BILLABLE: PurchaseOrderStatus[] = ['APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED']
@@ -147,6 +148,41 @@ export default function PurchaseOrdersPage(){
   const typedNumber = po.poNumber.trim()
   const numberBad = typedNumber ? numberProblem(typedNumber, PURCHASE_ORDER) : null
   const [renumbering, setRenumbering] = useState<PurchaseOrder | null>(null)
+  // an order being changed (22 December 2026): a draft, or an issued one for those the company allows
+  const [editing, setEditing] = useState<PurchaseOrder | null>(null)
+  const [editReason, setEditReason] = useState('')
+  const issuedEdit = !!editing && editing.status !== 'DRAFT'
+  const startEdit = (o: PurchaseOrder) => {
+    setEditing(o)
+    setEditReason('')
+    setPo({ vendorId: o.vendorId, vendorName: o.vendorName, poNumber: o.poNumber, poDate: o.poDate, expectedDeliveryDate: o.expectedDeliveryDate ?? '',
+      paymentTerms: o.paymentTerms ?? '', remarks: o.remarks ?? '' })
+    setLines((o.lineItems ?? []).map(l => ({ id: l.id, receivedQty: Number(l.receivedQty ?? 0), itemId: l.itemId ?? undefined, description: l.description,
+      hsnSacCode: l.hsnSacCode ?? '', quantity: String(l.quantity), unit: l.unit ?? 'Nos', unitPrice: String(l.unitPrice), gstRate: String(l.gstRate ?? 0) })))
+    setOpen(null)
+    setShowCreate(true)
+  }
+  const closeForm = () => { setShowCreate(false); setEditing(null); setPo(blankPo()); setLines([{ ...BLANK_LINE }]); setSeriesId(null) }
+  const updatePO = useMutation({
+    mutationFn: () => procurementApi.purchaseOrders.update(editing!.id, {
+      vendorId: po.vendorId, vendorName: po.vendorName, poDate: po.poDate, expectedDeliveryDate: po.expectedDeliveryDate || undefined,
+      paymentTerms: po.paymentTerms, remarks: po.remarks, departmentId: editing!.departmentId ?? null, projectId: editing!.projectId ?? null,
+      deliveryAddress: editing!.deliveryAddress ?? null, editReason: issuedEdit ? editReason.trim() || undefined : undefined,
+      lineItems: lines.filter(l => l.description && l.unitPrice).map(l => ({
+        id: l.id, itemId: l.itemId, description: l.description, hsnSacCode: l.hsnSacCode,
+        quantity: Number(l.quantity), unit: l.unit, unitPrice: Number(l.unitPrice), gstRate: Number(l.gstRate),
+      })),
+    } as any),
+    onSuccess: updated => {
+      refresh()
+      qc.invalidateQueries({ queryKey: ['purchase-order', updated.id] })
+      toast.success(issuedEdit ? `Changes to ${updated.poNumber} saved` : `${updated.poNumber} updated`)
+      if (updated.editNotes?.length) toast(updated.editNotes.join('\n'), { duration: 9000, icon: 'ℹ️' })
+      closeForm()
+      setOpen(updated)
+    },
+    onError: (e: any) => toast.error(errText(e, "Couldn't save the changes")),
+  })
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['purchase-orders'] })
@@ -228,10 +264,13 @@ export default function PurchaseOrdersPage(){
 
   const submitPO = () => {
     if (!po.vendorId) return toast.error('Select a vendor')
-    if (numberBad) return toast.error(`PO number: ${numberBad}`)
+    if (numberBad && !editing) return toast.error(`PO number: ${numberBad}`)
     if (!filled.length) return toast.error('Add at least one line with a description and price')
     if (filled.some(l => !(Number(l.quantity) > 0) || !(Number(l.unitPrice) > 0))) return toast.error('Quantities and prices must be more than zero')
     if (po.expectedDeliveryDate && po.expectedDeliveryDate < po.poDate) return toast.error('Expected delivery can’t be before the PO date')
+    const short = filled.find(l => (l.receivedQty ?? 0) > 0 && Number(l.quantity) < (l.receivedQty ?? 0))
+    if (short) return toast.error(`“${short.description}” has ${short.receivedQty} received already — its quantity can’t go below that`)
+    if (editing) return updatePO.mutate()
     createPO.mutate()
   }
 
@@ -349,11 +388,21 @@ export default function PurchaseOrdersPage(){
         subtitle={open ? `${formatDate(open.poDate)} · ${STATUS_LABEL[open.status]}${open.expectedDeliveryDate ? ` · delivery by ${formatDate(open.expectedDeliveryDate)}` : ''}` : ''}>
         {open && (
           <div className="space-y-4">
-            {open.status !== 'CANCELLED' && canAny(...NUMBER_PERMS(open)) && (
-              <div className="flex justify-end -mt-2">
-                <button type="button" className="btn-ghost h-8 px-2 text-xs" onClick={() => { setRenumbering(open); setOpen(null) }} data-testid="po-change-number">
-                  <Hash size={13} /> Change number
-                </button>
+            {(open.status !== 'CANCELLED' && canAny(...NUMBER_PERMS(open)) || (openFull?.id === open.id && !['CANCELLED', 'CLOSED'].includes(open.status)
+              && canAny('PROCUREMENT_CREATE', 'PROCUREMENT_EDIT'))) && (
+              <div className="flex justify-end gap-1 -mt-2">
+                {openFull?.id === open.id && !['CANCELLED', 'CLOSED'].includes(open.status) && canAny('PROCUREMENT_CREATE', 'PROCUREMENT_EDIT') && (
+                  <button type="button" className="btn-ghost h-8 px-2 text-xs" data-testid="po-edit" data-blocked={openFull.editBlocked ? 'yes' : 'no'}
+                    title={openFull.editBlocked ?? 'Change this order'}
+                    onClick={() => openFull.editBlocked ? toast(openFull.editBlocked, { icon: '🔒', duration: 7000 }) : startEdit(openFull)}>
+                    <Pencil size={13} /> Edit
+                  </button>
+                )}
+                {open.status !== 'CANCELLED' && canAny(...NUMBER_PERMS(open)) && (
+                  <button type="button" className="btn-ghost h-8 px-2 text-xs" onClick={() => { setRenumbering(open); setOpen(null) }} data-testid="po-change-number">
+                    <Hash size={13} /> Change number
+                  </button>
+                )}
               </div>
             )}
             <div className="table-wrap">
@@ -418,6 +467,10 @@ export default function PurchaseOrdersPage(){
                   : 'Its goods are being received on a goods receipt: once it is in stock, make the supplier’s bill from the receipt — matched to what was ordered and received.'}
               </p>
             )}
+            {openFull?.id === open.id && (openFull.revision ?? 0) > 0 && (
+              <RevisionList queryKey={['po-revisions', open.id, openFull.revision]} load={() => procurementApi.purchaseOrders.revisions(open.id)}
+                count={openFull.revision ?? 0} />
+            )}
             {actionsFor(open).length > 0 && (
               <div className="flex flex-wrap justify-end gap-2 pt-3" style={{borderTop:'1px solid var(--border)'}}>
                 {actionsFor(open).map(to => (
@@ -473,9 +526,16 @@ export default function PurchaseOrdersPage(){
       </Modal>
 
       {showCreate && (
-        <div className="modal-overlay" onClick={()=>setShowCreate(false)}>
-          <div className="modal-content" style={{ maxWidth:'720px' }} onClick={(e: any) =>e.stopPropagation()}>
-            <h3 className="text-lg font-semibold mb-4">Create Purchase Order</h3>
+        <div className="modal-overlay" onClick={closeForm}>
+          <div className="modal-content" style={{ maxWidth:'720px' }} onClick={(e: any) =>e.stopPropagation()} data-testid="po-form">
+            <h3 className="text-lg font-semibold mb-4">{editing ? `${issuedEdit ? 'Change' : 'Edit'} ${editing.poNumber}` : 'Create Purchase Order'}</h3>
+            {issuedEdit && (
+              <p className="text-sm rounded-xl px-3 py-2.5 mb-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--gold)', color: 'var(--text-secondary)' }}
+                data-testid="po-issued-notice">
+                You’re changing an issued order. Lines with goods received keep at least what came in; the change is kept on the order with
+                who made it and why.{['ORDERED', 'PARTIALLY_RECEIVED'].includes(editing!.status) ? ' Send the supplier the changed order.' : ''}
+              </p>
+            )}
             {reordering > 0 && (
               <p className="text-sm rounded-xl px-3 py-2.5 mb-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
                 Filled in from the {reordering} item{reordering === 1 ? '' : 's'} at or below the reorder level. Each quantity brings the item to twice its reorder level (at least its minimum order) — choose the supplier and adjust as needed.
@@ -493,9 +553,16 @@ export default function PurchaseOrdersPage(){
                   {vendors.map((v:any)=><option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
               </div>
-              {showCreate && (
+              {showCreate && !editing && (
                 <DocumentNumberField id="po-number" label="PO number" type={PURCHASE_ORDER} date={po.poDate} value={{ seriesId, number: po.poNumber }}
                   onChange={v => { setSeriesId(v.seriesId); setPo(p => ({ ...p, poNumber: v.number })) }} />
+              )}
+              {editing && (
+                <div>
+                  <label className="label" htmlFor="po-number">PO number</label>
+                  <input id="po-number" className="input h-10 font-mono" value={editing.poNumber} readOnly disabled />
+                  <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>To change it, use “Change number” on the order.</p>
+                </div>
               )}
               <div>
                 <label className="label" htmlFor="po-date">PO Date</label>
@@ -534,7 +601,8 @@ export default function PurchaseOrdersPage(){
                     onChange={e=>updateLine(i,'unitPrice',e.target.value)}/>
                   <input className="input h-9 w-16" placeholder="GST%" aria-label={`Line ${i+1} GST rate`} type="number" min="0" max="40" step="0.01" value={l.gstRate}
                     onChange={e=>updateLine(i,'gstRate',e.target.value)}/>
-                  <button className="btn-icon w-8 h-8" aria-label={`Remove line ${i+1}`} onClick={()=>removeLine(i)} disabled={lines.length===1}>
+                  <button className="btn-icon w-8 h-8" aria-label={`Remove line ${i+1}`} onClick={()=>removeLine(i)}
+                    disabled={lines.length===1 || (l.receivedQty ?? 0) > 0} title={(l.receivedQty ?? 0) > 0 ? `${l.receivedQty} received — it stays` : undefined}>
                     <Trash2 size={13}/>
                   </button>
                 </div>
@@ -542,15 +610,23 @@ export default function PurchaseOrdersPage(){
             </div>
             <button className="btn-ghost text-xs h-8 mb-3" onClick={addLine}><Plus size={13}/> Add line item
             </button>
+            {issuedEdit && (
+              <div className="mb-3">
+                <label className="label" htmlFor="po-edit-reason">Why is it being changed? <span style={{ color: 'var(--text-muted)' }}>(optional — kept with the change)</span></label>
+                <input id="po-edit-reason" className="input h-10" maxLength={300} value={editReason} onChange={e => setEditReason(e.target.value)}
+                  placeholder="e.g. Supplier revised the rate" data-testid="po-edit-reason" />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3" style={{ borderTop:'1px solid var(--border)' }}>
               <p className="text-sm" style={{ color:'var(--text-muted)' }}>
                 {inr(totals.subtotal)} + GST {inr(totals.tax)} = <b style={{ color:'var(--text-primary)' }}>{inr(totals.total)}</b>
               </p>
               <div className="flex gap-2">
-                <button className="btn-secondary h-10" onClick={()=>setShowCreate(false)}>Cancel</button>
-                <button className="btn-primary h-10" onClick={submitPO} disabled={createPO.isPending || !!numberBad}>
-                  {createPO.isPending ? 'Saving…' : 'Save as draft'}
+                <button className="btn-secondary h-10" onClick={closeForm}>Cancel</button>
+                <button className="btn-primary h-10" onClick={submitPO} disabled={createPO.isPending || updatePO.isPending || (!editing && !!numberBad)}
+                  data-testid="po-save">
+                  {createPO.isPending || updatePO.isPending ? 'Saving…' : editing ? (issuedEdit ? 'Save changes' : 'Save draft') : 'Save as draft'}
                 </button>
               </div>
             </div>

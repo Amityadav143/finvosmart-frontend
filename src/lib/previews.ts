@@ -11,7 +11,7 @@
 
 /**
  * Features that still run on demo data (the AI pages, client portal, demand forecast, e-signing,
- * automations, goods receipts, module and approval-workflow settings, marketplace
+ * goods receipts, module and approval-workflow settings, marketplace
  * and API keys) are
  * switched off unless NEXT_PUBLIC_PREVIEW_FEATURES=true — for a sales demo only, together with
  * PREVIEW_FEATURES=true on the server. Off, they are out of the menu, the search and the API.
@@ -20,11 +20,12 @@ export const PREVIEWS_ON = process.env.NEXT_PUBLIC_PREVIEW_FEATURES === 'true'
 
 export type PreviewFeature =
   | 'ai-cfo' | 'health-score' | 'fraud' | 'cashflow' | 'wellness' | 'bill-scanner'
-  | 'client-portal' | 'esign' | 'automations'
+  | 'client-portal' | 'esign'
   | 'integrations' | 'module-settings' | 'approval-workflows'
 
 /** Route prefixes (without the leading slash) of preview features: the route and everything under it. */
-const PREVIEW_ROUTES = ['ai', 'client-portal', 'esign', 'automations', 'marketplace',
+// (automations are real since 22 December 2026: reminders and alerts on a schedule, AutomationController)
+const PREVIEW_ROUTES = ['ai', 'client-portal', 'esign', 'marketplace',
   'settings/modules', 'settings/workflow']
 
 export function isPreviewRoute(href: string): boolean {
@@ -47,7 +48,6 @@ export const PREVIEW_INFO: Record<PreviewFeature, { name: string; instead?: { la
   'bill-scanner': { name: 'Bill Scanner', instead: { label: 'Record an expense', href: '/purchases/bills/new?type=EXPENSE', why: 'Bills and receipts are read as you record them: under Record expense or New bill, upload the PDF or a photo, and the number, date, supplier, GST and total are filled in for you to check.' } },
   'client-portal': { name: 'Client Portal', instead: { label: 'Go to invoices', href: '/invoicing', why: 'Every issued invoice already has a view-and-pay link your customer can open without logging in.' } },
   'esign': { name: 'Digital Signing' },
-  'automations': { name: 'Automations', instead: { label: 'Email alert settings', href: '/settings/email', why: 'Payment reminders and alerts are set up under Email Alerts.' } },
   'module-settings': { name: 'Module Settings', instead: { label: 'Roles and permissions', href: '/settings/roles', why: 'What each person sees in the app is decided by their role.' } },
   'approval-workflows': { name: 'Approval Workflows', instead: { label: 'Roles and permissions', href: '/settings/roles', why: 'Approvals happen where the document is — purchase orders, leave and payroll runs each have their own approve permission, given through roles.' } },
   'integrations': { name: 'Marketplace and API keys', instead: { label: 'Read the API reference', href: '/developers', why: 'Your own software can already use the API: sign in with a user account to get an access token. Every endpoint is listed in the API reference.' } },

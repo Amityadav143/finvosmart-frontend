@@ -13,15 +13,16 @@
  * Privacy Policy and Terms of Service content.
  *
  * Rules for this file:
- *  • Describe only data flows that really exist. (Voice transcription and e-signing
- *    are not integrated yet; when they are, add their providers to "sharing".)
+ *  • Describe only data flows that really exist. (E-signing is not integrated yet; when it
+ *    is, add its provider to "sharing". Voice in the AI Copilot is the browser's own
+ *    speech service: described under "The AI assistant".)
  *  • When you change either document, bump LEGAL_VERSION *and* TERMS_VERSION in
  *    backend AuthService.java — a test checks they match — and update LEGAL_UPDATED.
  *  • Have a lawyer review before relying on these documents.
  */
 
-export const LEGAL_VERSION = '2026-12-08'
-export const LEGAL_UPDATED = '8 December 2026'
+export const LEGAL_VERSION = '2026-12-22'
+export const LEGAL_UPDATED = '22 December 2026'
 
 export const LEGAL_ENTITY = {
   name: 'Navgrow Engineering Service Pvt. Ltd.',
@@ -44,7 +45,7 @@ export const PRIVACY: LegalDoc = {
   sections: [
     { id: 'roles', h2: 'Your data, and your business\'s data', paragraphs: [
       'When you create an account, sign in or contact us, we decide how your personal data is used. For that data, we are the Data Fiduciary under the DPDP Act.',
-      'Your business also uses Finvosmart to keep records about other people — customers, vendors and employees. For those records, your business is the Data Fiduciary. We process them only on your business\'s instructions, to provide the service, as a Data Processor. Requests about those records should go to the business that holds them, and we will help it respond.',
+      'Your business also uses Finvosmart to keep records about other people — customers, vendors, employees and people who enquire about its products (leads). For those records, your business is the Data Fiduciary. We process them only on your business\'s instructions, to provide the service, as a Data Processor. Requests about those records should go to the business that holds them, and we will help it respond.',
     ]},
     { id: 'collect', h2: 'Personal data we collect', bullets: [
       'Account details: your name, email address, mobile number (if you give it) and password. Passwords are stored only as a one-way bcrypt hash, which nobody — including us — can read.',
@@ -54,16 +55,16 @@ export const PRIVACY: LegalDoc = {
       'Security and usage data: IP address, browser type, sign-in times and server logs of requests to our service. For each signed-in device we keep its browser, IP address and when it was last used, so you can see your devices and sign any of them out.',
       'To give each business and person one free trial: a one-way hash (SHA-256) of the sign-up email address, mobile number and PAN — not the details themselves.',
       'If you subscribe: the plan, the users paid for on a plan priced for each user, the amounts, any discount code used, and Razorpay\'s reference for each payment. Card, UPI and bank details are entered with Razorpay, not with us, and we never see them.',
-      'Messages you send us, such as support requests — and, when you ask for a setup call or a data import in the app, the day, time and language that suit you, the number to call and your note. Files you send us to import are used only to import them into your account.',
+      'Messages you send us, such as support requests and requests for a demo or a call back on our website — and, when you ask for a setup call or a data import in the app (or a demo or a call back on our website), the day, time and language that suit you, the number to call and your note. Files you send us to import are used only to import them into your account.',
       'How you found us, if you sign up or ask for a demo: the campaign tags of the link that brought you (utm_source, utm_medium and the like), an ad\'s click ID, the name of the website you came from (not the page) and the page you landed on — see "Cookies and tracking".',
-      'Questions you ask the AI assistant, "Ask Finvosmart", and its answers. We pass them on to answer them and don\'t keep them — see "The AI assistant" below.',
+      'Questions you ask the AI assistant ("Ask Finvosmart" and the AI Copilot), its answers, and the changes you ask it to prepare. We use them to answer, and keep the conversation only if your company has chosen to keep conversations — see "The AI assistant" below.',
     ]},
     { id: 'use', h2: 'Why we use it', bullets: [
       'To create your account and company, and to sign you in securely.',
       'To provide the features you use — GST invoicing, e-invoicing, inventory, CRM, HR and the rest of Finvosmart.',
       'To send emails about your account: welcome messages, sign-in codes, password resets, your plan (trial and renewal reminders, payments) and important service updates — and, unless you turn them off, alerts that need you now (such as a bank account changed in your records) and a morning summary of what is due. Each alert and summary email has a link that turns it off, and you can choose on the Notifications page.',
       'To answer your questions and give support.',
-      'To answer questions you ask the AI assistant.',
+      'To answer questions you ask the AI assistant, and to prepare the changes you ask it for and save them when you confirm them.',
       'To keep the service secure: to detect abuse, prevent fraud and investigate incidents.',
       'To meet our legal obligations, such as keeping records required by law.',
     ], after: [
@@ -79,7 +80,8 @@ export const PRIVACY: LegalDoc = {
       'Google Ads, only if you came to us from a Google ad and then signed up: we may give Google back that ad click\'s ID and the time you signed up, so it can count the sign-up for the ad. Nothing else about you is sent.',
       'Razorpay, our payment partner, when you subscribe to a paid plan: the amount, your company name, and the name, email address and mobile number entered at checkout. Razorpay processes the payment under its own privacy policy.',
       'The Government of India\'s e-invoice (IRP) and e-way bill systems, only when you generate an e-invoice or e-way bill: the invoice details the law requires, including your customer\'s GSTIN.',
-      'Anthropic, which provides the AI model (Claude) the AI assistant may pass a question to, only when it does: what is described under "The AI assistant" below.',
+      'The provider of the AI model the AI assistant may pass a question to — Anthropic (Claude), OpenAI or Google (Gemini), whichever Finvosmart has set up — only when it does: what is described under "The AI assistant" below.',
+      'The email service that receives enquiries forwarded to a business\'s lead-capture email address, only if the business uses one: the forwarded email, which the service passes on to us — see "Leads your business collects" below.',
     ], after: [
       'We may also disclose personal data where the law requires it, for example to comply with a valid order from a court or government authority.',
     ]},
@@ -88,7 +90,7 @@ export const PRIVACY: LegalDoc = {
       'If you come to our website from a link with campaign tags or an ad\'s click ID, or from another website, your browser keeps — in its own storage, not in a cookie, for up to 90 days — those tags, the other website\'s name and the page you landed on. They stay on your device unless you sign up or ask for a demo; then they are sent with it and kept with your company\'s or your request\'s record, so we know which campaigns, search engines and websites bring customers. Clearing your browser\'s site data removes them.',
       'When you subscribe, the payment window is loaded from Razorpay, which may use its own cookies under Razorpay\'s privacy policy.',
       'Where Google sign-in is offered, the sign-in and sign-up pages load Google\'s button from Google, which may use Google\'s own cookies under Google\'s privacy policy.',
-      'A conversation with the AI assistant is kept in your browser\'s session storage for that tab only, so it stays while you move between pages. It is gone when the tab is closed, when you start a new conversation, or when you sign out.',
+      'A conversation with the AI assistant is kept in your browser\'s session storage for that tab only, so it stays while you move between pages. It is gone when the tab is closed, when you start a new conversation, or when you sign out — and it is kept on our server too only if your company keeps conversations (see "How long we keep it").',
     ]},
     { id: 'security', h2: 'How we protect it', bullets: [
       'Encrypted connections (HTTPS) between your browser and our servers.',
@@ -96,6 +98,7 @@ export const PRIVACY: LegalDoc = {
       'Role-based access, so each person sees only what their role allows.',
       'Strict separation between companies: one company can never see another company\'s data.',
       'Rate limits on sign-in and sign-up to stop automated attacks.',
+      'Keys and tokens a business gives us to collect its leads (its IndiaMART key, its Facebook pages\' tokens, its Google Ads key) are stored encrypted; a key for the leads API only as a one-way hash.',
     ], after: [
       'No system is perfectly secure. If a breach affects your personal data, we will inform you and the Data Protection Board of India as the DPDP Act requires.',
     ]},
@@ -103,7 +106,9 @@ export const PRIVACY: LegalDoc = {
       'We keep account and company data for as long as your account is open.',
       'When an account is closed, we delete or anonymise its personal data unless the law requires us to keep it longer — for example, tax records — or we need it to resolve a dispute. Before deleting a company\'s data, we give the business a chance to export it.',
       'We keep security logs for at least one year, as the DPDP Rules require.',
-      'We don\'t keep conversations with the AI assistant. Our server keeps only daily counts — how many questions were asked, how much of the AI model they used, and how many answers were marked helpful or not — not what was asked or answered.',
+      'The log of enquiries received from a business\'s lead sources (when, from where, what became of each, and the person\'s name and contact) is kept for 90 days. The leads themselves are the business\'s records: they stay until the business deletes them or closes its account.',
+      'A file attached in the AI Copilot is kept on our server for 24 hours, for the person who attached it only, and then deleted; if a bill made from it is confirmed, the file is kept with that bill, as a file attached on the bill\'s own page is.',
+      'Conversations with the AI assistant are kept on our server only if your company has turned on "Keep conversations" (Settings → AI assistant, off until a company admin turns it on): then each person\'s own are kept for 90 days after their last message, seen only by them, and deleted earlier when they delete them or when the company turns this off. Otherwise our server keeps only daily counts — how many questions were asked, how much of the AI model they used, and how many answers were marked helpful or not — not what was asked or answered. A change the assistant prepared, whether it was confirmed, and a log of which look-ups it ran for whom and with what outcome (not the figures found) are kept for about 13 months, as a record of what was done.',
     ]},
     { id: 'rights', h2: 'Your rights', paragraphs: ['Under the DPDP Act, you can:'], bullets: [
       'Ask for a summary of the personal data we hold about you and how we use it.',
@@ -122,20 +127,35 @@ export const PRIVACY: LegalDoc = {
     { id: 'children', h2: 'Children', paragraphs: [
       'Finvosmart is a tool for businesses and is not meant for anyone under 18. We do not knowingly collect children\'s personal data. If you believe a child has given us personal data, contact us and we will delete it.',
     ]},
+    { id: 'leads', h2: 'Leads your business collects', paragraphs: [
+      'A business can have enquiries come into Finvosmart by themselves (CRM → Lead sources). The person who enquires is the business\'s contact: the business is the Data Fiduciary for what they send, and we process it for the business, as for its other records. What comes in, from where:',
+    ], bullets: [
+      'Its website form, link and QR code: what the person types (name, mobile number, email, company, city, what they need and their message, as the business chose), the page and campaign tags the form was on, and the business\'s consent text if it added one. The form says which business it is for. To stop abuse, the sender\'s IP address is used, only in our server\'s memory and not kept, to limit how many enquiries one address can send; a hidden field and the time taken to fill the form are used to set spam aside.',
+      'IndiaMART and JustDial: the enquiries those services received for the business — sent by them to the address the business gave them, or, for IndiaMART, read from IndiaMART with the business\'s own CRM key.',
+      'Google Ads lead forms: what a person filled in the business\'s lead form on a Google ad, sent by Google with the business\'s key.',
+      'Facebook and Instagram lead ads: once a business\'s admin connects its Facebook pages, Meta tells us of each new lead on them and we read it from Meta with the page\'s token — only the leads of the pages connected. The business can disconnect a page at any time.',
+      'WhatsApp: messages sent to the business\'s WhatsApp Business number, which Meta passes on when the business sets this up.',
+      'Email: enquiries the business forwards to its own capture address, and leads its other tools send through its API key.',
+    ], after: [
+      'Each enquiry becomes a lead with its source, or is added to the open lead of someone who asked before. A person who wants to see, correct or erase what a business holds about them should ask that business; we will help it respond.',
+    ]},
     { id: 'assistant', h2: 'The AI assistant', paragraphs: [
-      'Finvosmart\'s website and app have an AI assistant, "Ask Finvosmart", that answers questions about Finvosmart, GST and running your business. Most questions are answered by Finvosmart\'s own server, from Finvosmart\'s own guide and pages — and, in the app, from the company\'s figures if the company allows it (below) — and nothing of them leaves Finvosmart. A question it can\'t answer itself may be passed to a model called Claude, provided by Anthropic, where Finvosmart has switched that on. Only then does our server send Anthropic:',
+      'Finvosmart\'s website and app have an AI assistant — "Ask Finvosmart", and in the app the AI Copilot — that answers questions about Finvosmart, GST and running your business. Most questions are answered by Finvosmart\'s own server, from Finvosmart\'s own guide and pages — and, in the app, from the company\'s figures if the company allows it (below) — and nothing of them leaves Finvosmart. A question it can\'t answer itself may be passed to an AI model, where Finvosmart has switched that on: Claude, by Anthropic; a model by OpenAI; or Gemini, by Google — whichever Finvosmart has set up (if one fails, another of these may answer instead). Only then does our server send that provider:',
     ], bullets: [
       'the conversation so far (the latest questions and answers) and the page it was asked from;',
       'in the app, also the first name of the person asking, their role and their company\'s name, so it can answer for them; and',
-      'only if the company has turned on "Answers from your company\'s figures" (Settings → AI assistant, off until a company admin turns it on): the figures needed for that answer — for example, which invoices are overdue, with the customer\'s name and the amount. It looks only at what the person asking may open in Finvosmart, and it can only read: it can\'t create, change, send, pay or delete anything.',
+      'only if the company has turned on "Answers from your company\'s figures" (Settings → AI assistant, off until a company admin turns it on): the figures needed for that answer — for example, which invoices are overdue, with the customer\'s name and the amount — and the details of a change the person asked it to prepare. It looks only at what the person asking may open in Finvosmart and their company\'s plan includes; and',
+      'a file the person attached in the AI Copilot (a supplier\'s bill or a receipt, as a photo or a PDF) — only in a company that allows answers from its figures: pictures of its first pages, and the text of a PDF, made in the person\'s own browser, so the AI model can read it.',
     ], after: [
-      'Anthropic processes these to write the answer, as our service provider under its commercial terms: it keeps them only for a limited time, and doesn\'t use them to train its models. Its servers are outside India, for example in the United States. Each answer says who wrote it: "Finvosmart" for our own server, "Claude (AI)" for Anthropic\'s model.',
-      'We don\'t keep the conversation (see "How long we keep it"). On the website, your IP address is used in memory to limit how many questions can be asked, and is not sent to Anthropic. A conversation reaches people only if you send it: "Email this chat to support" in the app sends it to our support team with your name and email, so we can reply; "Talk to our team" on the website sends the details you type to our sales team.',
+      'The provider processes these to write the answer, as our service provider under its business (paid) terms, under which it doesn\'t use them to train its models and keeps them only for a limited time (for example, to watch for abuse). Its servers are outside India, for example in the United States. Each answer says who wrote it: "Finvosmart" for our own server, or the AI model\'s name (such as "Claude (AI)").',
+      'The assistant never changes your records by itself. Where the company allows it, it can prepare a change you ask for — a customer, a lead, a supplier, a draft quotation or invoice, a draft purchase order, a project milestone, your own leave application, payment reminder emails, a change to an existing document, an automation, or a draft bill read from a file you attached — and show you exactly what will be saved. It is saved only when you press Confirm, once, and only if your role and your company\'s plan allow it on Finvosmart\'s pages. Payment reminders you confirm are emailed to your customers, as the invoice\'s own "Send reminder" does.',
+      'Voice: in the AI Copilot you can speak a question instead of typing it. Your browser turns your speech into text using its own speech service — in Google Chrome, for example, Google\'s — under the browser maker\'s terms; Finvosmart receives only the text, after you press Send, and never the recording. Answers read aloud use the voices on your own device.',
+      'We keep the conversation only if your company has turned on "Keep conversations" (see "How long we keep it"). On the website, your IP address is used in memory to limit how many questions can be asked, and is not sent to the AI provider. A conversation reaches people only if you send it: "Email this chat to support" in the app sends it to our support team with your name and email, so we can reply; "Talk to our team" on the website sends the details you type to our sales team.',
       'Please don\'t type passwords, OTPs, card or bank details, or Aadhaar numbers into the assistant. It will never ask for them.',
       'Links in its answers go to pages of Finvosmart or to the government\'s own sites (such as the GST portal), which open apart and have their own privacy policies.',
     ]},
     { id: 'storage', h2: 'Where your data is stored', paragraphs: [
-      'Your data is stored on servers operated by our hosting provider. Questions the AI assistant answers itself stay on our servers; those it passes to Claude are answered on Anthropic\'s servers outside India, as described above. Whenever personal data is transferred outside India, we do so only as permitted under Indian law.',
+      'Your data is stored on servers operated by our hosting provider. Questions the AI assistant answers itself stay on our servers; those it passes to an AI model are answered on that provider\'s servers outside India, as described above. Whenever personal data is transferred outside India, we do so only as permitted under Indian law.',
     ]},
     { id: 'changes', h2: 'Changes to this policy', paragraphs: [
       'When this policy changes, we will update the date at the top. For significant changes, we will also tell you by email or in the app.',
@@ -183,17 +203,18 @@ export const TERMS: LegalDoc = {
       'try to access other companies\' data, or our systems, without permission;',
       'disrupt the service, probe it for vulnerabilities, or overload it — for example with automated scraping or load testing — without our written permission;',
       'upload malware;',
-      'send spam or unsolicited messages using the WhatsApp or email features; or',
+      'send spam or unsolicited messages using the WhatsApp or email features;',
+      'collect leads, through a form or any lead source, from people who haven\'t agreed to be contacted, or without telling them who is collecting their details; or',
       'copy, resell or reverse-engineer the software.',
     ], after: [
       `If you find a security issue, please report it to ${E}.`,
     ]},
     { id: 'assistant', h2: 'The AI assistant', paragraphs: [
-      'The AI assistant, "Ask Finvosmart", answers questions itself from Finvosmart\'s own guide, pages and — where allowed — your figures, and, where switched on, with an AI model (Claude, by Anthropic). Its answers are written automatically and can be wrong or incomplete — check them, and any figures it gives, against your records before you rely on them. Like the rest of Finvosmart, it gives general information, not tax, legal or accounting advice.',
-      'It only reads: it can\'t change your records. A company admin decides whether it may answer from the company\'s figures, and it never shows anyone more than their role may open. To keep it available for everyone, the number of questions each company and each website visitor can ask in a day is limited. Don\'t use it to send anything unlawful, or to try to make it reveal or do what it is not meant to.',
+      'The AI assistant — "Ask Finvosmart" and the AI Copilot — answers questions itself from Finvosmart\'s own guide, pages and — where allowed — your figures, and, where switched on, with an AI model (Claude by Anthropic, a model by OpenAI, or Gemini by Google). Its answers are written automatically and can be wrong or incomplete — check them, and any figures it gives, against your records before you rely on them. Like the rest of Finvosmart, it gives general information, not tax, legal or accounting advice; GST figures it prepares are for checking, and returns are filed by you on the GST portal.',
+      'It never changes your records by itself. Where your company allows it, it can prepare a change you ask for and show you exactly what will be saved; the change is made only when you confirm it, and only if your role and your plan allow it. You are responsible for checking a change before you confirm it, as if you had made it on the page. A company admin decides whether it may answer from the company\'s figures, whether it may prepare changes, and whether conversations are kept; it never shows anyone more than their role may open. To keep it available for everyone, the number of questions each company and each website visitor can ask, and of changes it prepares, in a day is limited. Don\'t use it to send anything unlawful, or to try to make it reveal or do what it is not meant to.',
     ]},
     { id: 'third-party', h2: 'Third-party services', paragraphs: [
-      'Some features connect to services we do not control, such as the Government\'s GST, e-invoice and e-way bill systems, WhatsApp, Google and Anthropic (for the AI assistant). Their own terms apply, and we are not responsible for their availability or errors — for example, when a government portal is down.',
+      'Some features connect to services we do not control, such as the Government\'s GST, e-invoice and e-way bill systems, WhatsApp, Google, IndiaMART, JustDial and Meta (Facebook and Instagram lead ads, when you connect them to collect leads), and Anthropic, OpenAI or Google (for the AI assistant), and your browser\'s speech service (for voice). Their own terms apply, and we are not responsible for their availability or errors — for example, when a government portal is down.',
     ]},
     { id: 'availability', h2: 'Availability and changes', paragraphs: [
       'We work to keep Finvosmart available and secure, but we cannot promise it will be uninterrupted or error-free. We may carry out maintenance and change or improve features. If we remove a feature you rely on, we will try to give you reasonable notice.',

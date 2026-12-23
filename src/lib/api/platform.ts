@@ -97,8 +97,16 @@ export interface PaymentRow {
 export interface PaymentPage { items: PaymentRow[]; total: number; page: number; size: number; filter?: string; search?: string; totals: PaymentTotals }
 
 export type LeadFilter = 'NEW' | 'HANDLED'
+/** A website enquiry on the console's board: its column, and the campaign the visitor came from. */
+export interface EnquiryCard {
+  id: string; name: string; email?: string | null; phone?: string | null; company?: string | null; companySize?: string | null; plan?: string | null
+  message?: string | null; kind: 'DEMO' | 'CALLBACK'; preferredDay?: string | null; preferredTime?: string | null; language?: string | null
+  receivedAt?: string | null; stage: string; lostReason?: string | null; note?: string | null; channel?: string | null; source?: string | null
+  medium?: string | null; campaign?: string | null; callAt?: string | null
+}
+export interface EnquiryBoard { cards: EnquiryCard[]; stages: string[]; labels: Record<string, string> }
 /** DEMO: the website's contact form; CALL: a free setup call booked in the app; IMPORT: the team asked to import a company's data. */
-export type LeadKind = 'DEMO' | 'CALL' | 'IMPORT'
+export type LeadKind = 'DEMO' | 'CALL' | 'IMPORT' | 'CALLBACK'
 /** An enquiry: from the website's contact form, or a setup call or data import a company asked for in the app. */
 export interface LeadRow {
   id: string; name: string; email: string; phone?: string; company: string; companySize?: string; plan?: string; message?: string
@@ -314,6 +322,10 @@ export const platformApi = {
     need(await api.get<ApiResponse<LeadPage>>('/platform/leads', { params: { q: q || undefined, filter: filter || undefined, kind: kind || undefined, page } })),
   leadHandled: async (id: string, note: string) => need(await api.post<ApiResponse<ActionResult>>(`/platform/leads/${id}/handled`, { note })).result,
   leadReopen: async (id: string) => need(await api.post<ApiResponse<ActionResult>>(`/platform/leads/${id}/reopen`)).result,
+  /** The website's demos and call-backs as a board. */
+  leadBoard: async () => need(await api.get<ApiResponse<EnquiryBoard>>('/platform/leads/board')),
+  leadMove: async (id: string, stage: string, afterId: string | null, lostReason?: string) =>
+    need(await api.post<ApiResponse<ActionResult>>(`/platform/leads/${id}/move`, { stage, afterId, lostReason })).result,
   activity: async (kind: string, page: number) =>
     need(await api.get<ApiResponse<ActivityPage>>('/platform/activity', { params: { kind: kind || undefined, page } })),
   admins: async () => need(await api.get<ApiResponse<ConsoleAdmins>>('/platform/admins')),
@@ -347,13 +359,18 @@ export interface AssistantDay {
 /** The AI assistant over the last 30 days (newest day first), whether it answers now, and with which model. */
 export interface AssistantUsage {
   available: { website: boolean; app: boolean }
-  model: string
+  /** the AI model's provider (Anthropic, OpenAI, Google Gemini, an OpenAI-compatible service), its model, and the fallback */
+  provider?: string
+  model: string | null
+  fallback?: string
   totals: { website: number; app: number; inputTokens: number; cachedTokens: number; outputTokens: number; failed: number; helpful: number; unhelpful: number
-    inHouse: number; unanswered: number }
-  /** how it answers (the console's choice): IN_HOUSE, IN_HOUSE_FIRST or CLAUDE; and whether Claude may be asked (a key, a mode that uses it) */
+    inHouse: number; unanswered: number; estimatedCostUsd?: number }
+  /** how it answers (the console's choice): IN_HOUSE, IN_HOUSE_FIRST or CLAUDE (the AI model for everything); and whether the model may be asked */
   answering: 'IN_HOUSE' | 'IN_HOUSE_FIRST' | 'CLAUDE'
   claude: boolean
   days: AssistantDay[]
+  /** the Copilot's look-ups and changes, by agent and outcome (OK, DENIED_ROLE, DENIED_PLAN, CONFIRMED…) */
+  copilot?: { agent: string; outcome: string; count: number }[]
 }
 
 /** What "access" means, in words. */

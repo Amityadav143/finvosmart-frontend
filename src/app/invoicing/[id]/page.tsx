@@ -26,6 +26,7 @@ import { Notice } from '@/components/invoicing/InvoiceForm'
 import { usePermissions } from '@/lib/hooks/usePermissions'
 import { formatDate, apiError } from '@/lib/utils'
 import { DOC_LABEL, PAYMENT_MODES, inr, statusLabel, todayIST } from '@/lib/money'
+import { RevisionList } from '@/components/docedit/RevisionList'
 import { AddressText } from '@/components/ui/AddressFields'
 import { fromText } from '@/lib/address'
 import type { CreditDoc, CreditUse, Invoice, InvoicePaymentRecord } from '@/types'
@@ -206,6 +207,14 @@ function InvoiceDetail() {
               <Repeat size={15} />Repeat on a schedule</Link>
           )}
           {inv.status === 'DRAFT' && can('INVOICE_EDIT') && <button className="btn-secondary h-9" onClick={() => router.push(`/invoicing/${id}/edit`)}><Pencil size={15} />Edit</button>}
+          {/* an issued document: changed by those the company allows (Settings → Editing issued documents); others are told why not */}
+          {inv.status !== 'DRAFT' && inv.status !== 'CANCELLED' && can('INVOICE_EDIT') && (
+            <button className="btn-secondary h-9" data-testid="inv-edit-issued" data-blocked={inv.editBlocked ? 'yes' : 'no'}
+              title={inv.editBlocked ?? `Change this ${(DOC_LABEL[inv.invoiceType] ?? 'document').toLowerCase()} — the books, stock and payments follow`}
+              onClick={() => inv.editBlocked ? toast(inv.editBlocked, { icon: '🔒', duration: 7000 }) : router.push(`/invoicing/${id}/edit`)}>
+              <Pencil size={15} />Edit
+            </button>
+          )}
           {inv.status === 'DRAFT' && canAny('INVOICE_SEND', 'INVOICE_EDIT') && (
             <button className="btn-secondary h-9" disabled={issue.isPending} onClick={() => issue.mutate()} title="Issue without sending (e.g. handed over in person)">
               <FileCheck2 size={15} />{issue.isPending ? 'Issuing…' : 'Mark as issued'}
@@ -418,6 +427,8 @@ function InvoiceDetail() {
             {!inv.sentAt && !inv.viewedAt && !inv.reminderCount && active.length === 0 && !stockNote && <p style={{ color: 'var(--text-muted)' }}>Nothing yet.</p>}
             {stockNote && <p><Package size={13} className="inline mr-1.5" aria-hidden /><Link href="/inventory/stock" className="underline">{stockNote}</Link></p>}
           </div>
+
+          <RevisionList queryKey={['invoice-revisions', id, inv.revision ?? 0]} load={() => invoicingApi.revisions(id)} count={inv.revision ?? 0} />
 
           {inv.status !== 'CANCELLED' && active.length === 0 && usesStanding.length === 0 && canAny('INVOICE_DELETE', 'FINANCE_EDIT') && (
             <button className="btn-ghost h-9 text-sm w-full" style={{ color: '#dc2626' }} onClick={() => setModal('cancel')}><Ban size={14} />Cancel this {inv.invoiceType === 'TAX_INVOICE' || opening ? 'invoice' : 'document'}</button>
